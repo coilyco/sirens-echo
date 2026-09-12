@@ -66,8 +66,9 @@ Each definition explicitly selects its channel, game focus, MCP roster, and
 optional issue tracker. Sirens Echo may call the servers its roster mounts and
 reply in `#bots`. The CoilyCo profile names no channel. Both lanes name the
 tracker, mounting one MCP between them. **Do not state what the roster
-contains**: it is deploy-owned and unreadable from here, and prose here has
-been wrong about both its contents and its size.
+contains**: it is deploy-owned and unreadable from here, and prose here has been
+wrong about both its contents and its size. Its size is observable at runtime in
+the startup `capabilities` line, so read that rather than any page here.
 
 ## The game focus
 
