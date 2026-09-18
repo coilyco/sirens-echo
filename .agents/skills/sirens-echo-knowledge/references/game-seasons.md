@@ -23,9 +23,11 @@ carry away and this is what a swap must leave behind.
   question about the current cycle, its economy, its laws, its prices, or who
   is online has no world to answer about. Say it is off season, name the date,
   and stop.
-* **Nothing here says what happens on that date.** Whether a season opens then,
-  and on which cycle, is an announcement nobody has made yet. Do not describe
-  the date as a start, a wipe, or a return.
+* **The season reopens on that date, as cycle 15.** The cutover is booked and
+  was communicated to players in a cycle 15 brief written and corrected
+  15 September 2026: server moves from Eco 0.13.0.4 to 0.14.1, on a finalized
+  modlist of 23 kept, 7 benched. This bullet replaces an earlier claim that
+  nothing was announced yet, that claim was overtaken by the announcement.
 
 **After 2026-10-02 this file is stale.** A date that has passed is not evidence
 that a season opened. From that date the honest answer is that the schedule
