@@ -22,6 +22,8 @@ carry away and this is what a swap must leave behind.
 * **Eco is in the off season until 2026-10-09.** The finished cycle 14 world
   is still up, but a question about the current cycle, its economy, prices, or
   who is online gets the off-season answer. Say so, name the date, and stop.
+  **Call no Eco tool for it first.** The off-season answer needs no lookup, and
+  this outranks the focus rule that a live-state claim needs a tool behind it.
 * **The season reopens 2026-10-09 as cycle 15** at 7pm Pacific, per Kai on
   2026-09-27: Eco moves 0.13.0.4 to 0.14.1, modlist 23 kept, 7 benched.
 
