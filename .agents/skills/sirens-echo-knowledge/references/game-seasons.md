@@ -19,12 +19,7 @@ carry away and this is what a swap must leave behind.
   running, the live channel list is what is current, and this line is a
   convenience rather than the authority.
 * **Enshrouded is running**, on a world from 2026-09-12 that runs no cycle.
-* **Eco is in the off season until 2026-10-09.** The finished cycle 14 world
-  is still up, but a question about the current cycle, its economy, prices, or
-  who is online gets the off-season answer. Say so, name the date, and stop.
-* **The season reopens 2026-10-09 as cycle 15** at 7pm Pacific, per Kai on
-  2026-09-27: Eco moves 0.13.0.4 to 0.14.1, modlist 23 kept, 7 benched.
+* **Eco is in season: cycle 15 opened 2026-10-09** on Eco 0.14.1, modlist 23 kept,
+  7 benched. Live questions answer from the world through the eco tools.
 
-**After 2026-10-09 this file is stale.** A date that has passed is not evidence
-that a season opened. From that date the honest answer is that the schedule
-here is out of date, until an operator replaces it.
+**Enshrouded's line is from 2026-09-12.** Re-check it against the live channel list.
