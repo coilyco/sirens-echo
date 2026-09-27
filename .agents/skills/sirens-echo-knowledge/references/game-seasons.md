@@ -16,8 +16,7 @@ carry away and this is what a swap must leave behind.
 * **The community runs servers for more than one game.** Channels existed for
   Eco, Satisfactory, Icarus, Prosperous Universe, Factorio, and Vintage Story
   when this was observed on 2026-09-12. A channel is not proof a server is
-  running, the live channel list is what is current, and this line is a
-  convenience rather than the authority.
+  running, and the live channel list is the authority.
 * **Enshrouded is running**, on a world from 2026-09-12 that runs no cycle.
 * **Eco is in season: cycle 15 opened 2026-10-09** on Eco 0.14.1, modlist 23 kept,
   7 benched. Live questions answer from the world through the eco tools.

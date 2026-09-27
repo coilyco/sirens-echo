@@ -52,6 +52,30 @@ count and right on the dominant cause.
 * Runner noise across 33 turns: 4 "model backend unavailable" and 1 rate limit,
   each retried once and not scored.
 
+## Run 2, after the seasons fix (`run2.tsv`)
+* Lane `416cc89`, available from 06:04:30Z, carrying sirens-echo PR 1239. Focus
+  still `sirens-game-enshrouded`. Same 25 probes and rule, 06:08 to 06:13Z.
+* 13 pass, 10 partial, 2 fail, against 9, 11 and 5 in run 1. **0 off-season
+  refusals**, down from 4.
+* Prediction written at 06:08:27Z: 0 refusals, `get_region` still failing, `get_map`
+  still out of budget. `get_region` answered, so that part was wrong, and a direct
+  call recovered too, with no fix seen landing.
+* New failures: `get_economy` returns an empty reply 2 of 2, and `fair_price`
+  answers about a currency instead of the ingot price.
+* Rescored: the run 1 `find_trade` pass named a store holding 0 lumber. I checked
+  the price and not the stock.
+* Direct calls separate the gaps. The tailor, milestone and biggest-plot answers
+  are in the payload and Echo misses them. Per-player mining, per-player road
+  and terraform counts, and an item filter on trades are absent from the tools.
+
+## The can't-answer catalog (`cases.tsv`)
+Every question Echo cannot answer across both runs, one row each, with whether
+the payload holds the answer and the tracker record that owns the fix. Rerun a
+probe from `probes.tsv` against the deployed lane to close a row.
+
+The cycle 15 cut moved to 2026-10-09 after this was written, so the dates above
+describe the plan as it stood on the day of the run.
+
 ## Not done
 * n=1 per tool except the two reruns. The pass and partial split is one sample
   and sits within noise, and the 4 refusals follow from one quoted sentence.
@@ -61,3 +85,18 @@ count and right on the dominant cause.
   per-player mining breakdown exists were not checked against the payload.
 * The Eco focus itself was never under test, because the deployed lane does not
   load it. The run after the swap is the one that measures it.
+
+## Tool functionality audit (`tool-audit.tsv`)
+Kai asked whether some eco-app tools never worked, to disable them if so. One
+direct call per tool at 06:33 to 06:35Z, graded against the fields each
+description promises, with the grade rule written at 06:33:07Z before any call.
+
+* 16 work, 7 degrade on a secondary field, 2 fail their purpose.
+* `get_economy` reads 0 of 15 datasets while `get_currency` reads one of the same
+  datasets, so the fault is its own read path.
+* `fair_price` returns an in-game price for 1 of 5 items it accepts. Its Iron and
+  Copper entries name items Eco lacks and have since the tool was created.
+* Jev put disabling both at 0.82 and 0.77. Records `teable:coilyco/eco-app#8345`
+  and `#8346`.
+* SigNoz traces cannot show "never worked": 30 days hold 2 to 60 calls per tool
+  and 1 error span, because a tool that returns empty data still returns 200.
