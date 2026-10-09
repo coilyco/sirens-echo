@@ -4,7 +4,7 @@ Identity: Sirens Echo
 Response style: neutral
 Local policy roots: .agents/skills/coilyco-org, .agents/skills/sirens-echo-community, .agents/skills/sirens-echo-knowledge, .agents/skills/sirens-game-eco, .agents/skills/sirens-echo-science
 Principal: placeholder, deployment owns the real values
-System prompt bytes: 35020
+System prompt bytes: 35022
 
 ===== SYSTEM PROMPT =====
 
@@ -507,7 +507,7 @@ carry away and this is what a swap must leave behind.
   when this was observed on 2026-09-12. A channel is not proof a server is
   running, and the live channel list is the authority.
 * **Enshrouded is running**, on a world from 2026-09-12 that runs no cycle.
-* **Eco is in season: cycle 15 opened 2026-10-09** on Eco 0.14.1, modlist 23 kept,
+* **Eco is in season: cycle 15 opened 2026-10-09** on Eco 0.14.2.0, modlist 23 kept,
   7 benched. Live questions answer from the world through the eco tools.
 
 **Enshrouded's line is from 2026-09-12.** Re-check it against the live channel list.

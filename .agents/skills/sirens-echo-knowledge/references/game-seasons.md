@@ -18,7 +18,7 @@ carry away and this is what a swap must leave behind.
   when this was observed on 2026-09-12. A channel is not proof a server is
   running, and the live channel list is the authority.
 * **Enshrouded is running**, on a world from 2026-09-12 that runs no cycle.
-* **Eco is in season: cycle 15 opened 2026-10-09** on Eco 0.14.1, modlist 23 kept,
+* **Eco is in season: cycle 15 opened 2026-10-09** on Eco 0.14.2.0, modlist 23 kept,
   7 benched. Live questions answer from the world through the eco tools.
 
 **Enshrouded's line is from 2026-09-12.** Re-check it against the live channel list.
