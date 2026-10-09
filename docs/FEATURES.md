@@ -10,6 +10,7 @@ What ships today, and where each capability is documented.
   rate overrides, and CI validation.
 - Per-user, per-context, and global admission control over a pool of eight concurrent execution
   slots with a bounded queue behind it, one cooldown notice per window, and bounded lookups.
+- Slack adapter on the same transport seam: own workspace policy, **no Slack data stored**.
 - Coalescing lane folding a member's rapid comments into one turn behind **an acknowledgment per
   comment, one writer per member, selectable on the Discord summon path and off by default**.
 
@@ -45,7 +46,7 @@ What ships today, and where each capability is documented.
   its bytes**. Soft-reference replies with every Discord mention disabled, and an undelivered reply
   reported to the member once and never retried.
 - Private HTTP entrypoint over the same turn path, served as JSON and as an MCP tool, with W3C tracing
-  and Discord's admission policy. Transport-neutral coilyco profile with **no assumed domain, MCP,
+  and Discord admission, and [`POST /v1/message`](sirens-echo-transports.md) to **allowlisted channels**. Transport-neutral coilyco profile with **no assumed domain, MCP,
   automatic issue tracking, or default write surface**.
 - `/poll`, a free-form native Discord poll, gated like any other summon, **the member initiating rather
   than Echo**.
@@ -57,12 +58,12 @@ What ships today, and where each capability is documented.
   metrics sharing one `service.name`, **and kept on stdout so `kubectl logs` survives a SigNoz outage**.
 - Turn, latency, model-call, tool-call, admission, and failure metrics, plus a build-time closed
   exception catalog tagged by stage, outcome, and fault, **with caller and service faults split per code
-  so a new one cannot be silently unclassified**.
+  so a new one cannot be silently unclassified**. Crashes also go to Sentry.
 - A Discord turn span carrying the author, guild, channel, thread, and message ids, **and no direct
-  message contributing any of them**. A gateway heartbeat counting observed, admitted, and replied, **so
+  message contributing any of them**. A gateway heartbeat of observed, admitted, and replied, **so
   a quiet guild and a stopped ingress differ**.
-- Metrics-only liveness and non-generating route readiness. Workspace command execution and attachment
-  ingest recorded by verb and outcome, **with no arguments, output, filename, or content**.
+- Metrics-only liveness and non-generating route readiness, and **no arguments, output, filename, or
+  content** in command or attachment records.
 
 ## Configuration and deployment
 
@@ -72,21 +73,19 @@ What ships today, and where each capability is documented.
   injection **with no pod AWS permission**.
 - Deploy-selected job store: in-memory, a mounted directory, or Postgres. One worker Deployment, with an
   optional **replicated gateway intake feeding it via a Postgres queue**, so a rollout drops no message.
-  Full-SHA images on Forgejo OCI. **A main push publishing no image fails**, and hourly `image-coverage`
-  checks main's tip.
+  **A main push publishing no image fails**, and hourly `image-coverage` checks main's tip.
 
 ## Development gates
 
 - `just` recipes for build, policy, prompt snapshots, format, vet, test, tidy, run, evals, failure rates, pre-commit.
 - Every boundary this deployment holds **declared once** in `eval/attributes.yaml`, and
   `just attributes-check` fails when one no longer resolves.
-- Forgejo CI builds, checks policy, vets, tests, and runs pre-commit. Structure, skills, links, modules,
-  comments, secrets, and prompt all validated. **Entrypoint failures logged as severity-carrying JSON,
-  never bare stderr.**
+- Forgejo CI builds, checks policy, vets, tests, and runs pre-commit. **Entrypoint failures logged as
+  severity-carrying JSON, never bare stderr.**
 
 ## Deliberate exclusions
 
-Echo has **no moderation, account, role, announcement, issue-body edit, delete, reaction, schema, or
+The model has **no moderation, account, role, announcement, issue-body edit, delete, reaction, schema, or
 ambient-channel surface**, sends no unsolicited direct message, and owns no web or mobile UI.
 
 ## The pages

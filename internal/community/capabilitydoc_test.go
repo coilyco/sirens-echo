@@ -245,29 +245,16 @@ func agentReachesCapabilityDoc(t *testing.T, body string) bool {
 	return false
 }
 
-// The doc hands members a source link, so the address has to be the repository
-// this module actually is. A move breaks the module path and this with it.
-func TestCapabilityDocLinksThisRepository(t *testing.T) {
+// The repository is private, so the doc must not hand members a source link.
+func TestCapabilityDocDoesNotLinkPrivateSource(t *testing.T) {
 	t.Parallel()
-	raw, err := os.ReadFile(filepath.Join("..", "..", "go.mod"))
-	if err != nil {
-		t.Fatalf("read go.mod: %v", err)
-	}
-	module := ""
-	for _, line := range strings.Split(string(raw), "\n") {
-		if after, found := strings.CutPrefix(line, "module "); found {
-			module = strings.TrimSpace(after)
-			break
-		}
-	}
-	if module == "" {
-		t.Fatal("go.mod declares no module path")
-	}
-	link := "https://" + module + "/src/branch/main/"
 	for name, doc := range capabilityDocs(t) {
-		if !strings.Contains(doc, link) {
-			t.Errorf("%s does not give the link form %q; the module is %s",
-				name, link, module)
+		flat := strings.Join(strings.Fields(doc), " ")
+		if !strings.Contains(flat, "Its source is private, so offer no link to it") {
+			t.Errorf("%s does not say the source is private", name)
+		}
+		if strings.Contains(doc, "src/branch/main") {
+			t.Errorf("%s links a source path on the repository host", name)
 		}
 	}
 }

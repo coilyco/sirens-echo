@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/bwmarrin/discordgo"
+	"github.com/slack-go/slack"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
@@ -77,6 +78,8 @@ type Agent struct {
 	// lane batches a member's comments into one turn and drains batches across
 	// a pool. Nil is the serial execution slot, which is the shipped default.
 	lane *coalesceLane
+	// slack is the Slack transport, nil unless the deployment enables it.
+	slack *slackTransport
 }
 
 // NewAgent builds the independently deployable Sirens Echo runtime.
@@ -242,6 +245,16 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	if err := agent.buildJobRunner(); err != nil {
 		return nil, err
 	}
+	if cfg.SlackEnabled {
+		policy, err := LoadSlackAccessPolicy(cfg.SlackAccessPolicyPath)
+		if err != nil {
+			return nil, err
+		}
+		client := slack.New(cfg.SlackBotToken, slack.OptionAppLevelToken(cfg.SlackAppToken))
+		agent.slack = newSlackTransport(
+			agent, slackWebAPI{client: client}, slackSocketSource{client: client}, policy,
+		)
+	}
 	// After the handlers would need it and before Open can deliver anything.
 	if cfg.CoalesceEnabled && session != nil {
 		agent.buildCoalesceLane()
@@ -362,8 +375,11 @@ func resolveAccessPolicy(cfg Config) (*AccessPolicy, error) {
 // deploymentHarness attributes model calls to the ingress this deployment
 // actually has, rather than asserting Discord for every profile.
 func deploymentHarness(cfg Config) string {
-	if cfg.DiscordEnabled {
+	switch {
+	case cfg.DiscordEnabled:
 		return transportDiscord
+	case cfg.SlackEnabled:
+		return transportSlack
 	}
 	return transportHTTP
 }
@@ -549,28 +565,11 @@ func (a *Agent) Run(ctx context.Context) error {
 		a.recoverJobs(ctx)
 	}
 	a.reportInterruptedTurns(ctx)
-	if a.session != nil {
-		// Started before the gateway opens, so no summon arrives at a pool that
-		// is not yet draining batches.
-		if a.lane != nil {
-			a.lane.start(a.drain.root())
-		}
-		if a.cfg.DiscordGateway {
-			if err := a.session.Open(); err != nil {
-				return fmt.Errorf("Discord open: %w", err)
-			}
-			defer a.session.Close()
-		} else if err := a.connectDiscordREST(); err != nil {
-			return err
-		}
-		// A positive signal, so a quiet guild and a stopped gateway stop
-		// producing the same telemetry. See docs/sirens-echo-observability.md.
-		a.beats = &heartbeat{}
-		defer a.watchGateway(ctx)()
-		if a.events != nil {
-			a.startDiscordQueue(ctx)
-		}
+	stopTransports, err := startTransports(ctx, a.transports())
+	if err != nil {
+		return err
 	}
+	defer stopTransports()
 	if a.tools != nil {
 		// Supervised MCP connections outlive every turn, so shutdown is the only
 		// thing that closes them and stops any stdio child.
@@ -1381,18 +1380,18 @@ type spanTagger interface {
 	SpanAttributes() []attribute.KeyValue
 }
 
-// progressFor gives a Discord turn a progress line. Other transports answer
-// synchronously, so there is nothing to narrate to.
+// progressFor gives a turn a progress line where its transport can narrate one.
+// Other transports answer synchronously, so there is nothing to narrate to.
 func (a *Agent) progressFor(turn turnIO) *turnProgress {
-	discord, ok := turn.(*discordMessageTurn)
-	if !ok || discord.session == nil {
+	provider, ok := turn.(progressSinkProvider)
+	if !ok {
 		return nil
 	}
-	return newReportingTurnProgress(discordTurnProgress{
-		session: discord.session,
-		channel: discord.message.ChannelID,
-		message: discord.message,
-	}, a.telemetry, nil)
+	sink := provider.ProgressSink()
+	if sink == nil {
+		return nil
+	}
+	return newReportingTurnProgress(sink, a.telemetry, nil)
 }
 
 func (a *Agent) runTurn(
@@ -1442,6 +1441,14 @@ func (a *Agent) runTurn(
 		if turnErr != nil {
 			outcome = turnOutcomeError
 			a.telemetry.MarkSpanError(turnSpan, exceptionTurnFailed)
+			// A restart drains turns and is not a failure.
+			if class := failureCause(turnErr); class != causeShutdown {
+				traceID := ""
+				if sc := turnSpan.SpanContext(); sc.IsValid() {
+					traceID = sc.TraceID().String()
+				}
+				ReportTurnFailure(class, errorSummary(turnErr), turn.Transport(), a.cfg.Definition.AuditRole, turn.RequestID(), traceID)
+			}
 		}
 		a.telemetry.RecordTurn(turnCtx, outcome, time.Since(started))
 		turnSpan.End()
@@ -1526,8 +1533,8 @@ func (a *Agent) runTurn(
 		return a.finishWithSnap(turnCtx, turn, progress, key)
 	}
 	// A confident tool pick answers from the tool's reply template, no model call.
-	if text, ok := a.directToolReply(turnCtx, route, current.Content); ok {
-		return a.finishWithDirect(turnCtx, turn, text)
+	if texts, ok := a.directToolReply(turnCtx, route, current.Content); ok {
+		return a.finishWithDirect(turnCtx, turn, texts)
 	}
 
 	progress.Stage(turnCtx, stagePhraseThinking)
@@ -1612,9 +1619,9 @@ func (a *Agent) runTurn(
 	validateSpan.End()
 
 	// An agent that already answered through a tool declines to answer twice,
-	// and nothing else can express that. See docs/sirens-echo-reply-assembly.md.
+	// and marks the message instead. See docs/sirens-echo-reply-assembly.md.
 	if reply == "" {
-		return a.finishSilently(turnCtx, progress, result)
+		return a.finishSilently(turnCtx, turn, progress, result)
 	}
 
 	// A mark is the whole answer for a turn that needs no words. See
@@ -1661,10 +1668,11 @@ func (a *Agent) runTurn(
 	return nil
 }
 
-// finishSilently ends a turn that chose to produce no final text. The choice is
-// recorded, so chosen silence and a broken turn stay apart. See sirens-echo#895.
+// finishSilently ends a turn that chose no final text (#895). Silence is only a
+// reaction, so it still marks the message (#8364).
 func (a *Agent) finishSilently(
 	ctx context.Context,
+	turn turnIO,
 	progress *turnProgress,
 	result CompletionResult,
 ) error {
@@ -1673,7 +1681,15 @@ func (a *Agent) finishSilently(
 		"turn.reply.silent",
 		slog.Int("tool_calls", len(result.ToolCalls)),
 	)
+	recordReaction(turn, blankReplyReaction)
+	glyph := replyReactions[blankReplyReaction]
+	if target, markable := turn.(reactor); markable {
+		return a.finishByReacting(ctx, turn, progress, target, glyph)
+	}
 	a.settleWithSpan(ctx, progress.settleDelay(), progress.Settle)
+	if err := a.deliverOrReport(ctx, turn, glyph, nothingWithheld); err != nil {
+		return err
+	}
 	a.clearTurnMarks(ctx)
 	a.beats.reply()
 	return nil
@@ -1742,6 +1758,7 @@ func (a *Agent) failTurn(
 		slog.String("stage", stage),
 		slog.String("error_type", stage+"_failed"),
 		slog.String("failure_cause", failureCause(cause)),
+		slog.String("error_summary", errorSummary(cause)),
 		slog.String("notice", notice),
 	)
 	a.settleWithSpan(ctx, settleDelayFromContext(ctx), settleFromContext)
@@ -1954,6 +1971,18 @@ func (t *discordMessageTurn) Requester() string {
 }
 
 func (t *discordMessageTurn) Transport() string { return transportDiscord }
+
+// ProgressSink is the line this turn's reply replaces, or nil with no session.
+func (t *discordMessageTurn) ProgressSink() TurnProgressSink {
+	if t.session == nil {
+		return nil
+	}
+	return discordTurnProgress{
+		session: t.session,
+		channel: t.message.ChannelID,
+		message: t.message,
+	}
+}
 
 // SessionID shares a workspace with everyone in the thread, and falls back to
 // the channel pairing outside one. See docs/sirens-echo-scratchpad.md.

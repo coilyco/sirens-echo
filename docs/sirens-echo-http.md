@@ -5,13 +5,14 @@ listener, and a deployment can disable Discord and use this as its only ingress.
 JSON object with `author`, `content`, an optional `request_id`, and optional bounded `history`, and
 returns the validated reply without sending a Discord message. **It bypasses only Discord's channel,
 mention, and duplicate gates**: admission, Agent Proxy, MCP tool calls, response validation, grounding,
-and guarded Forgejo issue handling are unchanged.
+and guarded Forgejo issue handling are unchanged. The listener also serves `POST /v1/message`, a
+verbatim post to an allowlisted channel. See [transports](sirens-echo-transports.md#posting-a-message).
 
 The same turn is served over MCP at `/mcp` on the same listener, as a single `turn` tool taking
 `author`, `content`, and optional `history`, so a fleet client reaches Echo natively instead of learning
 this JSON contract. **`turn` bypasses nothing there either**, and its turns are labelled `mcp` in
 telemetry. One surface there is an exception and is off by default:
-[roster re-export](sirens-echo-mcp-reexport.md).
+[roster re-export](sirens-echo-transports.md#roster-re-export).
 Admission keys off `X-Sirens-Caller` when a client sends one and the declared MCP client name otherwise,
 so a client can still separate its own callers, and a caller-fixable problem comes back as an error
 result rather than a protocol error so the calling model can correct itself. **Rostering Echo into its

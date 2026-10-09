@@ -155,6 +155,8 @@ func NewTelemetry(ctx context.Context, cfg Config) (*Telemetry, error) {
 			telemetryScope,
 			otelslog.WithLoggerProvider(logSDK),
 		),
+		// Breadcrumbs for the next Sentry crash event; it never raises one itself.
+		crashBreadcrumbHandler{},
 	}})
 	telemetry, err := newTelemetry(logger, traceSDK, metricSDK)
 	if err != nil {
@@ -365,6 +367,11 @@ func (t *Telemetry) StartSpan(
 // Info emits one trace-correlated metadata log.
 func (t *Telemetry) Info(ctx context.Context, message string, attrs ...slog.Attr) {
 	t.log(ctx, slog.LevelInfo, message, attrs...)
+}
+
+// Warn emits one trace-correlated log for an expected, survivable event.
+func (t *Telemetry) Warn(ctx context.Context, message string, attrs ...slog.Attr) {
+	t.log(ctx, slog.LevelWarn, message, attrs...)
 }
 
 // Error emits one trace-correlated JSON error log.
