@@ -188,7 +188,7 @@ def oneline_parts(w, moon_frac=0.0):
 
 
 def mark_parts(w, moon_frac=0.0):
-    """SEED's colours: a teal planet with the line navy across it, and teal where it leaves as the ring."""
+    """SEED's colours: a green planet with the line navy across it, teal where it leaves as the ring, a green moon."""
     line, moon, gap = oneline_parts(w, moon_frac)
     planet = circle(*m.PLANET_C, m.PLANET_R)
     return {"planet": minus(planet, gap), "inside": inter(line, planet), "ring": minus(line, planet), "moon": moon}
@@ -198,7 +198,7 @@ def mark_layers(w, moon_frac=0.0, xf=None):
     parts = mark_parts(w, moon_frac)
     if xf:
         parts = {k: v.transform(*xf) for k, v in parts.items()}
-    return [(m.GREEN, parts["planet"]), (m.NAVY, parts["inside"]), (m.TEAL, parts["ring"]), (m.VIOLET, parts["moon"])]
+    return [(m.GREEN, parts["planet"]), (m.NAVY, parts["inside"]), (m.TEAL, parts["ring"]), (m.GREEN, parts["moon"])]
 
 
 def oneline_layers(w, ground=None, clip=None, moon_frac=0.0):
@@ -290,7 +290,7 @@ def scene(W, H, cx, cy, s, w=BOLD, text=None, rings=(2.5, 1.7)):
     layers += mark_layers(w, xf=(s, 0, 0, s, cx - pcx * s, cy - pcy * s))
     if text:
         a, b, _ = text
-        layers += [(m.TEAL, a), (INK, b)]
+        layers += [(m.TEAL, a), (m.GREEN, b)]  # "SEED" in the planet's green (COI-3893)
     clip = rounded_rect(0, 0, W, H, 0.001)
     return [(c, p if i == 0 else inter(p, clip)) for i, (c, p) in enumerate(layers)]
 

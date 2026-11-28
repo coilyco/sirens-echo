@@ -53,7 +53,7 @@ header{display:grid;grid-template-columns:560px 1fr 470px;align-items:center;gap
  background:linear-gradient(100deg,var(--navy) 0%,var(--deep) 60%,var(--violet) 100%);border-bottom:8px solid var(--teal)}
 .brand{display:flex;align-items:center;gap:24px}
 .planet{width:190px;height:auto}
-.word{font:700 70px/1 "Chakra Petch",sans-serif;color:var(--teal);white-space:nowrap}.word b{color:#fff}
+.word{font:700 70px/1 "Chakra Petch",sans-serif;color:var(--teal);white-space:nowrap}.word b{color:var(--green)}
 .tag{font:700 22px/1.25 "Chakra Petch",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-top:10px}
 .title{border:4px solid var(--teal);border-radius:26px;background:var(--deeper);padding:26px 30px 22px;text-align:center}
 .title h1{margin:0;font:700 66px/1.05 "Chakra Petch",sans-serif;color:#fff}

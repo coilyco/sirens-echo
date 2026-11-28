@@ -54,7 +54,7 @@ def mark_elems(w, draw=None, moon_phase=0.0, moon=True, uid="p", moon_scale=1.0)
     mr = w * 1.1 * moon_scale
     if draw is not None:
         mr *= max(0.0, min(1.0, (draw - 0.86) / 0.1))
-    moon_svg = (f'<circle cx="{m.f(mx)}" cy="{m.f(my)}" r="{m.f(mr)}" fill="{m.VIOLET}" '
+    moon_svg = (f'<circle cx="{m.f(mx)}" cy="{m.f(my)}" r="{m.f(mr)}" fill="{m.GREEN}" '
                 f'stroke="{m.P3}" stroke-width="{m.f(w / 2)}"/>') if moon and mr > 0 else ""
     pr = m.PLANET_R
     pcx, pcy = m.PLANET_C
