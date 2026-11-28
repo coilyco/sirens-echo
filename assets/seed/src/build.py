@@ -352,22 +352,16 @@ def emoji():
 
 def discord():
     """Role icons, sized to Discord's limits. The server keeps its Sirens icon and splash."""
-    import emoji as e
     outs = {}
     roles = ROOT / "discord" / "role-icons"
     roles.mkdir(parents=True, exist_ok=True)
-    for name in ("planet", "crescent", "spiral", "society-flag"):
-        svg = roles / f"{name}.svg"
+    for name in ("planet", "society-flag"):
         if name == "planet":
             layers, box = icon_layers(BOLD, bleed=False)
             svg = write_svg("discord/role-icons/planet.svg", layers, box, "Sirens SEED", out_w=64)
-        elif name == "society-flag":
+        else:
             fl, fb = circle_crop_layers()
             svg = write_svg("discord/role-icons/society-flag.svg", fl, fb, "Sirens SEED society flag", out_w=64)
-        elif name == "spiral":
-            svg.write_text(e.spiral())
-        else:
-            svg.write_text(getattr(e, name)())
         png = roles / f"{name}.png"
         render_png(svg, png, 64, 64)
         if png.stat().st_size > 256 * 1024:
