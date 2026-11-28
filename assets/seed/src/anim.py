@@ -58,7 +58,7 @@ def mark_elems(w, draw=None, moon_phase=0.0, moon=True, uid="p", moon_scale=1.0)
                 f'stroke="{m.P3}" stroke-width="{m.f(w / 2)}"/>') if moon and mr > 0 else ""
     pr = m.PLANET_R
     pcx, pcy = m.PLANET_C
-    body = [f'<circle cx="{pcx}" cy="{pcy}" r="{pr}" fill="{m.TEAL}"/>']
+    body = [f'<circle cx="{pcx}" cy="{pcy}" r="{pr}" fill="{m.GREEN}"/>']
     total = sum(_length(s) for s in segs)
     reveal = total * (1.0 if draw is None else draw)
     acc, drawn = 0.0, []

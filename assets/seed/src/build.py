@@ -198,7 +198,7 @@ def mark_layers(w, moon_frac=0.0, xf=None):
     parts = mark_parts(w, moon_frac)
     if xf:
         parts = {k: v.transform(*xf) for k, v in parts.items()}
-    return [(m.TEAL, parts["planet"]), (m.NAVY, parts["inside"]), (m.TEAL, parts["ring"]), (m.VIOLET, parts["moon"])]
+    return [(m.GREEN, parts["planet"]), (m.NAVY, parts["inside"]), (m.TEAL, parts["ring"]), (m.VIOLET, parts["moon"])]
 
 
 def oneline_layers(w, ground=None, clip=None, moon_frac=0.0):

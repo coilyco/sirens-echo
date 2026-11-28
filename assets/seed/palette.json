@@ -7,6 +7,10 @@
     "navy": "#1E2B53",
     "deep": "#1A0F48",
     "deeper": "#120939",
-    "deepest": "#0B0528"
+    "deepest": "#0B0528",
+    "green": "#6CDC85"
+  },
+  "notes": {
+    "green": "The planet body and the gradient's green end. Kai picked 'the same literal green that Treehouse uses', aterm-client --treehouse (COI-3893). Not on the flag."
   }
 }
