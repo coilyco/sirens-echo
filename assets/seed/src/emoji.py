@@ -123,7 +123,9 @@ def orbit_frames(n=48):
 
 def draw_frames():
     box = (170.0, 42.0, 428.0, 428.0)
-    return anim.draw_on(30.0, seconds=1.6, hold=1.0, fps=24, ground="circle", box=box)
+    frames = anim.draw_on(30.0, seconds=1.6, hold=1.0, fps=24, ground="circle", box=box)
+    hold = 24
+    return frames[-hold:] + frames[:-hold]
 
 
 STATIC = {"seed_planet": planet, "seed_crescent": crescent, "seed_wave": wave, "seed_moon": moon, "seed_heart": heart}
