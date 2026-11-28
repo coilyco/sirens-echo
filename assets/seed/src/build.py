@@ -381,6 +381,44 @@ def animation():
     return outs
 
 
+def stickers():
+    """The Discord sticker duo at 320x320 APNG, checked against Discord's 512 KiB sticker cap.
+
+    Every candidate builds until Kai picks one shimmer and one wave (COI-3861).
+    """
+    import io
+
+    from PIL import Image
+
+    import apng
+    import sticker
+    import wave
+
+    def raster(svg):
+        png = subprocess.run(["rsvg-convert", "-w", "320", "-h", "320"], input=svg.encode(),
+                             capture_output=True, check=True).stdout
+        return Image.open(io.BytesIO(png)).convert("RGBA")
+
+    d = ROOT / "discord" / "stickers"
+    d.mkdir(parents=True, exist_ok=True)
+    jobs = {
+        "seed_shimmer_orbit": (sticker.frames(fps=20, orbit=True), 20),
+        "seed_shimmer_still": (sticker.frames(fps=25, orbit=False, ground="none"), 25),
+    }
+    for form in wave.FORMS:
+        jobs[f"sirens_wave_{form}"] = (wave.frames(form, fps=20), 20)
+    outs = {}
+    for name, (svgs, fps) in jobs.items():
+        if len(svgs) / fps > 5:
+            raise SystemExit(f"{name} runs {len(svgs) / fps:.1f}s, over Discord's 5 second sticker cap")
+        png = d / f"{name}.png"
+        size = apng.write([raster(s) for s in svgs], png, fps=fps)
+        if size > 512 * 1024:
+            raise SystemExit(f"{png.name} is {size} bytes, over Discord's 512 KiB sticker cap")
+        outs[name] = png
+    return outs
+
+
 if __name__ == "__main__":
     stages = sys.argv[1:] or ["logo"]
     for stage in stages:

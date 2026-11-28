@@ -1,11 +1,43 @@
-"""Rough wave options: the B4 coil whale rides a wave. 320px, transparent ground. Scratch only."""
-import math, pathlib, subprocess, sys, tempfile, shutil
-sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import apng
-from shimmer_rough import whale, DEFS, TEAL, VIOLET, DEEP, sparkle
+"""The Sirens wave sticker: the B4 coil whale rides a wave. 320x320 APNG, transparent ground.
 
-VB = (-16.421, -19.791, 132.843, 132.843)
-X0, Y0, W, H = VB
+The whale's geometry is the Sirens B4 mark (COI-3713). Three forms of the wave are drafted
+while Kai picks one: a swell, a single breaker, and a sea drawn as one stroke.
+"""
+import math
+
+TEAL, VIOLET, DEEP = "#4ccdd2", "#6a3bf2", "#3b0896"
+RING = "M60.16 45.21A9.35 9.35 0 0 1 77.77 40.79A31.45 31.45 0 1 1 39.25 26.00C43.47 24.46 50.00 10.75 50.00 6.26"
+CURL = "M50 6.26V42.17A13.12 13.12 0 1 1 24.89 36.83"
+CUT = "M22.23 40.78A31.45 31.45 0 0 1 28.15 32.93"
+SW = 12.25
+
+DEFS = (f'<linearGradient id="tip" gradientUnits="userSpaceOnUse" x1="50" y1="4" x2="50" y2="30"><stop offset="0" stop-color="{VIOLET}"/>'
+        f'<stop offset=".35" stop-color="{VIOLET}"/><stop offset="1" stop-color="{TEAL}"/></linearGradient>'
+        f'<mask id="cut" maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140"><rect x="-20" y="-20" width="140" height="140" fill="#fff"/>'
+        f'<path d="{CUT}" fill="none" stroke="#000" stroke-width="15.25" stroke-linecap="round"/></mask>')
+
+
+def whale(extra="", body=True, strokes=True):
+    s = '<g transform="rotate(90 50 46.63)">'
+    if body:
+        s += f'<circle cx="50.001" cy="55.555" r="31.45" fill="{TEAL}" fill-opacity="0.16"/>'
+    if strokes:
+        s += (f'<g fill="none" stroke-width="{SW}" stroke-linecap="round" stroke-linejoin="round">'
+              f'<path mask="url(#cut)" stroke="{VIOLET}" d="{CURL}"/><path stroke="url(#tip)" d="{RING}"/></g>'
+              f'<circle cx="43.37" cy="72.63" r="3.4" fill="{TEAL}"/>')
+    return s + extra + "</g>"
+
+
+def sparkle(x, y, r, op):
+    if op <= 0:
+        return ""
+    p = f"M{x} {y - r}Q{x} {y} {x + r} {y}Q{x} {y} {x} {y + r}Q{x} {y} {x - r} {y}Q{x} {y} {x} {y - r}Z"
+    return f'<path d="{p}" fill="#fff" opacity="{op:.3f}"/>'
+
+
+
+VB4 = (-16.421, -19.791, 132.843, 132.843)
+X0, Y0, W, H = VB4
 WC = (41.1, 46.63)          # whale body centre after its 90 degree turn
 FOAM = "#bff4f5"
 TAU = 2 * math.pi
@@ -25,10 +57,9 @@ def sea(surface, fill_id="sea", foam=True):
 
 SEA_DEFS = (f'<linearGradient id="sea" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="115"><stop offset="0" stop-color="{TEAL}" stop-opacity=".75"/>'
             f'<stop offset="1" stop-color="{DEEP}" stop-opacity=".95"/></linearGradient>'
-            f'<linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".18" stop-color="#fff"/>'
-            f'<stop offset=".82" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+            # a round pool: a soft side fade stripes once frames share a palette
             f'<mask id="edge" maskUnits="userSpaceOnUse" x="{X0}" y="{Y0}" width="{W}" height="{H}">'
-            f'<rect x="{X0}" y="{Y0}" width="{W}" height="{H}" fill="url(#fade)"/></mask>')
+            f'<circle cx="{X0 + W / 2}" cy="{Y0 + H / 2}" r="{W / 2 - 1}" fill="#fff"/></mask>')
 
 
 def svg(body):
@@ -85,23 +116,9 @@ def opt_surf(i, n):
     slope = A * k * math.cos(k * WC[0] - TAU * t)
     return svg(placed(0, y - 70, math.degrees(math.atan(slope))) + line)
 
+FORMS = {"swell": opt_swell, "breaker": opt_curl, "oneline": opt_surf}
 
-def render(name, fn, seconds=2.4, fps=25, out=pathlib.Path(".")):
+
+def frames(form="swell", seconds=2.4, fps=20):
     n = int(seconds * fps)
-    tmp = pathlib.Path(tempfile.mkdtemp())
-    frames = []
-    for i in range(n):
-        (tmp / f"{i:03d}.svg").write_text(fn(i, n))
-        subprocess.run(["rsvg-convert", "-w", "320", "-h", "320", tmp / f"{i:03d}.svg", "-o", tmp / f"{i:03d}.png"], check=True)
-        frames.append(str(tmp / f"{i:03d}.png"))
-    size = apng.write(fps, str(out / f"{name}.png"), frames)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=0x313338:s=320x320", "-framerate", str(fps), "-i", tmp / "%03d.png",
-                    "-filter_complex", f"[0][1]overlay=shortest=1,select='not(mod(n,{max(1, n // 12)}))',scale=120:120,tile=6x2:padding=4:color=0x313338",
-                    "-frames:v", "1", out / f"{name}-sheet.png"], check=True)
-    shutil.rmtree(tmp)
-    print(name, size, "bytes")
-
-
-if __name__ == "__main__":
-    for name, fn in (("W1-swell", opt_swell), ("W2-breaker", opt_curl), ("W3-oneline", opt_surf)):
-        render(name, fn)
+    return [FORMS[form](i, n) for i in range(n)]
