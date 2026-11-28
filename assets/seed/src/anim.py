@@ -180,7 +180,8 @@ def emblem_svg(phase=None, band=()):
     """The in-game emblem (COI-3893). band is ((width, opacity, share, colour), ...), a light
     running round the ring from `phase`. It sits under the planet, which hides its near half
     as it hides the ring's."""
-    e = m.emblem()
+    # The dark logo: the spiral in the field it cuts through to, a periwinkle crescent.
+    e = m.emblem(crescent=m.PERIWINKLE, spiral=m.P1)
     if phase is None or not band:
         return e
     i = e.index("</g>") + 4

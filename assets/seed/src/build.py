@@ -80,6 +80,23 @@ def emblem_layers(clip=None):
     return [(c, inter(p, clip) if clip is not None else p) for c, p in layers]
 
 
+# Kai: one tone per logo, never a dark mark on a dark field (COI-3893).
+# Both cut the spiral through to the ground.
+VARIANTS = {
+    "dark": {"body": m.GREEN, "crescent": m.PERIWINKLE, "words": (m.PERIWINKLE, m.GREEN),
+             "ground": (m.P3, m.P2, m.P1)},
+    "light": {"body": m.GREEN_ON_LIGHT, "crescent": m.NAVY, "words": (m.NAVY, m.GREEN_ON_LIGHT),
+              "ground": ("#FFFFFF", None, None)},
+}
+
+
+def variant_layers(variant, clip=None):
+    v = VARIANTS[variant]
+    body = minus(union(ring(), planet()), spiral())
+    layers = [(v["body"], body), (v["crescent"], crescent())]
+    return [(c, inter(p, clip) if clip is not None else p) for c, p in layers]
+
+
 def flatten(layers):
     """Painter's order in, one disjoint path per color out."""
     covered = pathops.Path()
@@ -227,22 +244,23 @@ def icon_layers(w, bleed, moon_frac=-0.1):
     cx, cy = m.PLANET_C[0], 256.0
     r = 214.0 if bleed else 318.0
     disc = circle(cx, cy, r)
-    return [(m.P3, disc)] + emblem_layers(disc), (cx - r, cy - r, 2 * r, 2 * r)
+    return [(m.P3, disc)] + variant_layers("dark", disc), (cx - r, cy - r, 2 * r, 2 * r)
 
 
 def logo():
-    """The master mark is the in-game emblem (COI-3893): green planet and ring, navy spiral and wake."""
+    """The master mark is the in-game emblem (COI-3893), as a dark and a light logo."""
     outs = {}
     box = mark_box()
-    outs["mark"] = write_svg("logo/sirens-seed-mark.svg", emblem_layers(), box, "Sirens SEED", out_w=1200)
+    for variant in VARIANTS:
+        outs[f"mark-{variant}"] = write_svg(f"logo/sirens-seed-mark-{variant}.svg", variant_layers(variant), box,
+                                            "Sirens SEED", out_w=1200)
     for color, cname in ((m.GREEN, "green"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
         outs[f"mono-{cname}"] = write_svg(f"logo/sirens-seed-mono-{cname}.svg", mono(color), box,
                                           "Sirens SEED", out_w=1200)
-    stale = ROOT / "logo" / "sirens-seed-mono-teal.svg"
-    if stale.exists():
-        stale.unlink()
+    for stale in ("sirens-seed-mark", "sirens-seed-mono-teal"):
+        (ROOT / "logo" / f"{stale}.svg").unlink(missing_ok=True)
         for px in (2048, 1024, 512):
-            (ROOT / "logo" / "png" / f"sirens-seed-mono-teal-{px}.png").unlink(missing_ok=True)
+            (ROOT / "logo" / "png" / f"{stale}-{px}.png").unlink(missing_ok=True)
     outs["society-flag"] = write_svg("logo/sirens-seed-society-flag.svg", flag_layers(), flag_box(),
                                      "Sirens SEED society flag", out_w=1510)
     for name, svg in outs.items():
@@ -285,18 +303,28 @@ def wordmark(font, x, y, size, stacked, anchor="start"):
     return P(d1), P(d2), width
 
 
-def scene(W, H, cx, cy, s, w=BOLD, text=None, rings=(2.5, 1.7)):
-    """Banner layers: the flag's rings field centred on the mark, the mark, then the wordmark."""
+def tint(hexv, amount):
+    """A slot mixed toward white, amount 0..1 of the slot."""
+    rgb = [int(hexv[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c * amount + 255 * (1 - amount)):02X}" for c in rgb)
+
+
+def scene(W, H, cx, cy, s, w=BOLD, text=None, rings=(2.5, 1.7), variant="dark"):
+    """Banner layers: the field's rings centred on the mark, the mark, then the wordmark."""
+    v = VARIANTS[variant]
     rp = m.PLANET_R * s
-    layers = [(m.P3, rounded_rect(0, 0, W, H, 0.001)),
-              (m.P2, circle(cx, cy, rp * rings[0])),
-              (m.P1, circle(cx, cy, rp * rings[1]))]
+    ground, outer, inner = v["ground"]
+    if variant == "light":
+        outer, inner = tint(m.NAVY, 0.05), tint(m.NAVY, 0.09)
+    layers = [(ground, rounded_rect(0, 0, W, H, 0.001)),
+              (outer, circle(cx, cy, rp * rings[0])),
+              (inner, circle(cx, cy, rp * rings[1]))]
     pcx, pcy = m.PLANET_C
     xf = (s, 0, 0, s, cx - pcx * s, cy - pcy * s)
-    layers += [(c, p.transform(*xf)) for c, p in emblem_layers()]
+    layers += [(c, p.transform(*xf)) for c, p in variant_layers(variant)]
     if text:
         a, b, _ = text
-        layers += [(m.PERIWINKLE, a), (m.GREEN, b)]  # Jev picked periwinkle for "Sirens" (COI-3893)
+        layers += [(v["words"][0], a), (v["words"][1], b)]
     clip = rounded_rect(0, 0, W, H, 0.001)
     return [(c, p if i == 0 else inter(p, clip)) for i, (c, p) in enumerate(layers)]
 
@@ -327,9 +355,12 @@ def banner(font=None):
     text = wordmark(font, tx, 300, 150, stacked=True)
     if text[2] > room:
         text = wordmark(font, tx, 300, 150 * room / text[2], stacked=True)
-    outs["banner"] = export("banner/sirens-seed-banner.svg", scene(W, H, cx, 330, s, text=text), W, H, "Sirens SEED")
-    outs["banner-no-wordmark"] = export("banner/sirens-seed-banner-no-wordmark.svg", scene(W, H, W / 2 - (right - left) * 0.45, 330, 0.9), W, H,
-                                        "Sirens SEED")
+    for v in VARIANTS:
+        outs[f"banner-{v}"] = export(f"banner/sirens-seed-banner-{v}.svg", scene(W, H, cx, 330, s, text=text, variant=v),
+                                     W, H, "Sirens SEED")
+        outs[f"banner-no-wordmark-{v}"] = export(f"banner/sirens-seed-banner-no-wordmark-{v}.svg",
+                                                 scene(W, H, W / 2 - (right - left) * 0.45, 330, 0.9, variant=v), W, H,
+                                                 "Sirens SEED")
     W, H = 1500, 500
     s = 0.66
     cx = 70 + left * s
@@ -338,9 +369,16 @@ def banner(font=None):
     text = wordmark(font, tx, 290, 120, stacked=False)
     if text[2] > room:
         text = wordmark(font, tx, 290, 120 * room / text[2], stacked=False)
-    outs["header"] = export("banner/sirens-seed-header.svg", scene(W, H, cx, 262, s, text=text), W, H, "Sirens SEED")
-    outs["header-no-wordmark"] = export("banner/sirens-seed-header-no-wordmark.svg", scene(W, H, W / 2 - (right - left) * 0.38, 262, 0.76), W, H,
-                                        "Sirens SEED")
+    for v in VARIANTS:
+        outs[f"header-{v}"] = export(f"banner/sirens-seed-header-{v}.svg", scene(W, H, cx, 262, s, text=text, variant=v),
+                                     W, H, "Sirens SEED")
+        outs[f"header-no-wordmark-{v}"] = export(f"banner/sirens-seed-header-no-wordmark-{v}.svg",
+                                                 scene(W, H, W / 2 - (right - left) * 0.38, 262, 0.76, variant=v), W, H,
+                                                 "Sirens SEED")
+    for stale in ("banner", "banner-no-wordmark", "header", "header-no-wordmark"):
+        (ROOT / "banner" / f"sirens-seed-{stale}.svg").unlink(missing_ok=True)
+        for k in ("", "@2x"):
+            (ROOT / "banner" / "png" / f"sirens-seed-{stale}{k}.png").unlink(missing_ok=True)
     return outs
 
 

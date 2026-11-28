@@ -9,7 +9,8 @@
     "deeper": "#0E0738",
     "deepest": "#0B0528",
     "green": "#66DD8A",
-    "periwinkle": "#829AE9"
+    "periwinkle": "#829AE9",
+    "green-on-light": "#16682F"
   },
   "notes": {
     "green": "The planet and its ring. Treehouse green, the logo's #66DD8A, Kai's one green everywhere (COI-3903). The game renders it near #86DA92.",
@@ -17,8 +18,9 @@
     "deep": "Sampled: the flag field.",
     "deeper": "Sampled: the field's darker inner circle.",
     "deepest": "Not in the in-game logo. The banner and emoji ground, kept from COI-3836.",
-    "periwinkle": "Derived, not sampled: navy's hue (OKLCH 270) at L 0.70, the site accent and the word Sirens. 7.26:1 on deepest.",
+    "periwinkle": "Derived, not sampled: navy's hue (OKLCH 270) at L 0.70. The site accent, the word Sirens and the dark logo's crescent. 7.26:1 on deepest.",
     "teal": "Out of the logo since COI-3893. Kept for the clinic sheet's Pantry group and nothing in the mark.",
-    "violet": "Out of the logo. The orbit cut's sparks and the infographics' accents."
+    "violet": "Out of the logo. The orbit cut's sparks and the infographics' accents.",
+    "green-on-light": "Treehouse's light-mode green: the light logo's planet and ring, and the word SEED on light grounds. 6.87:1 on white."
   }
 }
