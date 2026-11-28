@@ -381,7 +381,7 @@ def discord():
     roles = ROOT / "discord" / "role-icons"
     roles.mkdir(parents=True, exist_ok=True)
     import emoji as e
-    for name, src in (("planet", icon), ("moon", None), ("crescent", None), ("spiral", None), ("society-flag", None)):
+    for name, src in (("planet", icon), ("crescent", None), ("spiral", None), ("society-flag", None)):
         svg = roles / f"{name}.svg"
         if name == "planet":
             svg = icon
