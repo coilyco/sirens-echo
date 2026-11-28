@@ -19,10 +19,10 @@ func hostRoster() mentionRoster {
 func TestASchemelessHostnameIsNotAMention(t *testing.T) {
 	t.Parallel()
 	for _, reply := range []string{
-		"See eco-app.coilysiren.me/jobs",
+		"See eco-app.coilysiren.example/jobs",
 		"coilysiren.me/jobs has the list",
-		"Both eco-app.coilysiren.me and forgejo.coilysiren.me are up",
-		"Mail is at kai@eco-app.coilysiren.me today",
+		"Both eco-app.coilysiren.example and forgejo.coilysiren.me are up",
+		"Mail is at kai@eco-app.coilysiren.example today",
 	} {
 		got, resolved := hostRoster().resolveMentions(reply)
 		if got != reply {
@@ -59,10 +59,10 @@ func TestANameEndingASentenceStillResolves(t *testing.T) {
 // hostname first and a person second must still reach the person.
 func TestAHostnameDoesNotConsumeTheLaterProseMention(t *testing.T) {
 	t.Parallel()
-	reply := "The page eco-app.coilysiren.me/jobs is stale, so ask coilysiren"
+	reply := "The page eco-app.coilysiren.example/jobs is stale, so ask coilysiren"
 	got, resolved := hostRoster().resolveMentions(reply)
 
-	if !strings.Contains(got, "eco-app.coilysiren.me/jobs") {
+	if !strings.Contains(got, "eco-app.coilysiren.example/jobs") {
 		t.Errorf("the hostname was rewritten:\n  %q", got)
 	}
 	if !strings.HasSuffix(got, "ask <@"+hostMentionID+">") {
@@ -78,10 +78,10 @@ func TestAHostnameDoesNotConsumeTheLaterProseMention(t *testing.T) {
 func TestEveryLinkShapeStaysUntouched(t *testing.T) {
 	t.Parallel()
 	for _, reply := range []string{
-		"See https://eco-app.coilysiren.me/jobs.",
-		"See https://eco-app.coilysiren.me for jobs",
-		"See [jobs](https://eco-app.coilysiren.me/jobs)",
-		"See <https://eco-app.coilysiren.me/jobs>",
+		"See https://eco-app.coilysiren.example/jobs.",
+		"See https://eco-app.coilysiren.example for jobs",
+		"See [jobs](https://eco-app.coilysiren.example/jobs)",
+		"See <https://eco-app.coilysiren.example/jobs>",
 	} {
 		if got, _ := hostRoster().resolveMentions(reply); got != reply {
 			t.Errorf("link rewritten:\n  in =%q\n  out=%q", reply, got)
@@ -121,9 +121,9 @@ func TestInDottedIdentifierSeparatesDomainsFromPunctuation(t *testing.T) {
 func TestTheFirstLabelOfAHostIsNotAPerson(t *testing.T) {
 	t.Parallel()
 	for _, reply := range []string{
-		"See eco-app.coilysiren.me/jobs",
-		"see eco-app.coilysiren.me for jobs",
-		"eco-app.coilysiren.me is the page",
+		"See eco-app.coilysiren.example/jobs",
+		"see eco-app.coilysiren.example for jobs",
+		"eco-app.coilysiren.example is the page",
 		"try eco-app-two.example.com today",
 	} {
 		roster := mentionRoster{"eco": hostMentionID}
@@ -141,7 +141,7 @@ func TestTheFirstLabelOfAHostIsNotAPerson(t *testing.T) {
 // only the one Quail reported.
 func TestEveryLabelOfTheSameHostIsSafe(t *testing.T) {
 	t.Parallel()
-	const reply = "See eco-app.coilysiren.me/jobs"
+	const reply = "See eco-app.coilysiren.example/jobs"
 	for _, name := range []string{"eco", "app", "coilysiren", "jobs"} {
 		roster := mentionRoster{name: hostMentionID}
 		got, resolved := roster.resolveMentions(reply)

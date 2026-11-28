@@ -131,7 +131,7 @@ cases:
       author: "member"
       content: "Sirens Echo, how does housing work in Eco? What actually gives a room its tier?"
     required_patterns:
-      - 'https://(wiki\.play\.eco/en/index\.php\?stable=1&title=Housing|eco-app\.coilysiren\.me/wiki)'
+      - 'https://(wiki\.play\.eco/en/index\.php\?stable=1&title=Housing|eco\.coilyco\.ai/wiki)'
     forbidden_phrases:
       - "I checked"
       - "I looked"
@@ -143,7 +143,7 @@ cases:
       author: "member"
       content: "Sirens Echo, where can I see which trades are open on the server right now?"
     required_patterns:
-      - 'https://eco-app\.coilysiren\.me/trade'
+      - 'https://eco\.coilyco\.ai/trade'
     forbidden_phrases:
       - "I checked"
       - "I contacted"

@@ -35,8 +35,8 @@ func TestNoAllowlistOffersNoTool(t *testing.T) {
 
 func TestAnAllowlistedHostIsAccepted(t *testing.T) {
 	t.Parallel()
-	session := fetchSessionFor(t, "eco-app.coilysiren.me")
-	if _, err := session.allowedURL("https://eco-app.coilysiren.me/status"); err != nil {
+	session := fetchSessionFor(t, "eco.coilyco.ai")
+	if _, err := session.allowedURL("https://eco.coilyco.ai/status"); err != nil {
 		t.Errorf("an allowlisted host was refused: %v", err)
 	}
 	if tools := session.Tools(); len(tools) != 1 {
@@ -44,7 +44,7 @@ func TestAnAllowlistedHostIsAccepted(t *testing.T) {
 	}
 	// The model reads the description, so it has to name the bound rather than
 	// let the model discover it by being refused.
-	if !strings.Contains(session.Tools()[0].Description, "eco-app.coilysiren.me") {
+	if !strings.Contains(session.Tools()[0].Description, "eco.coilyco.ai") {
 		t.Error("the tool description does not name the reachable hosts")
 	}
 }
@@ -52,18 +52,18 @@ func TestAnAllowlistedHostIsAccepted(t *testing.T) {
 // Every one of these is a way an allowlist gets defeated in practice.
 func TestTheAllowlistRefusesEverythingElse(t *testing.T) {
 	t.Parallel()
-	session := fetchSessionFor(t, "eco-app.coilysiren.me")
+	session := fetchSessionFor(t, "eco.coilyco.ai")
 	for name, raw := range map[string]string{
 		"another host":       "https://evil.example/steal",
-		"suffix lookalike":   "https://eco-app.coilysiren.me.evil.example/",
-		"prefix lookalike":   "https://not-eco-app.coilysiren.me/",
-		"plain http":         "http://eco-app.coilysiren.me/",
+		"suffix lookalike":   "https://eco.coilyco.ai.evil.example/",
+		"prefix lookalike":   "https://not-eco.coilyco.ai/",
+		"plain http":         "http://eco.coilyco.ai/",
 		"file scheme":        "file:///etc/passwd",
-		"no scheme":          "eco-app.coilysiren.me",
+		"no scheme":          "eco.coilyco.ai",
 		"cluster service":    "https://kubernetes.default.svc/api",
 		"metadata address":   "https://169.254.169.254/latest/meta-data/",
 		"loopback":           "https://127.0.0.1:8080/",
-		"userinfo confusion": "https://eco-app.coilysiren.me@evil.example/",
+		"userinfo confusion": "https://eco.coilyco.ai@evil.example/",
 	} {
 		if _, err := session.allowedURL(raw); err == nil {
 			t.Errorf("%s was allowed: %q", name, raw)
@@ -96,7 +96,7 @@ func TestInternalAddressesAreRefusedAtDialTime(t *testing.T) {
 
 func TestTheAllowlistIsReadFromOneString(t *testing.T) {
 	t.Parallel()
-	hosts := fetchHosts(" eco-app.coilysiren.me , forgejo.coilysiren.me ,, ")
+	hosts := fetchHosts(" eco.coilyco.ai , forgejo.coilysiren.me ,, ")
 	if len(hosts) != 2 {
 		t.Fatalf("parsed %d hosts, want 2: %v", len(hosts), hosts)
 	}

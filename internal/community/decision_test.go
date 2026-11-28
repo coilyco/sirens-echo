@@ -155,7 +155,7 @@ func TestValidateNeutralStyleAcceptsRegistryHosts(t *testing.T) {
 	t.Parallel()
 	for _, reply := range []string{
 		"Room tier follows the room's materials. https://wiki.play.eco/en/index.php?stable=1&title=Housing",
-		"Open trades are listed at https://eco-app.coilysiren.me/trade",
+		"Open trades are listed at https://eco.coilyco.ai/trade",
 		"Buy and sell prices are at https://eco-gnome.coilysiren.me/",
 		"Operator writing is published at https://www.coilysiren.me/",
 		"The simulation runs at https://galaxy-gen.coilysiren.me/",

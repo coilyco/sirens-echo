@@ -96,7 +96,7 @@ and a trailing dot before a space or the end of the reply is sentence punctuatio
 one still resolves.
 
 **The rule walks forward rather than reading the adjacent character**, because the *first* label of a
-host has nothing before it but a space, which is what prose looks like. In `eco-app.coilysiren.me` the
+host has nothing before it but a space, which is what prose looks like. In `eco-app.coilysiren.example` the
 name `coilysiren` sits after a dot and `eco` does not, so reading adjacency alone made the same host
 safe for one member and not for another. A hyphen joins labels, so the walk crosses one, and a hyphen
 that arrives at no dot is an ordinary word: **a member named `eco` is still reached in `eco-friendly

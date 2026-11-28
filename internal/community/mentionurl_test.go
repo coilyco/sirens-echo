@@ -12,7 +12,7 @@ import (
 // mentionURLCorpus is real reply shapes this service emits, paired with a
 // display name that collides with a component of the link.
 var mentionURLCorpus = map[string]string{
-	"eco":    "Open trades are listed at https://eco-app.coilysiren.me/trade",
+	"eco":    "Open trades are listed at https://eco.coilyco.ai/trade",
 	"wiki":   "See https://wiki.play.eco/en/index.php?stable=1&title=Housing",
 	"issues": "Filed at https://forgejo.coilysiren.me/coilyco-gaming/sirens-echo/issues/7",
 	"main":   "Source at https://forgejo.coilysiren.me/x/y/src/branch/main/file.go",
@@ -59,7 +59,7 @@ func TestTheProseNameResolvesAndTheLinkDoesNot(t *testing.T) {
 	t.Parallel()
 	roster := mentionRoster{}
 	roster.add("eco", "999")
-	link := "https://eco-app.coilysiren.me/trade"
+	link := "https://eco.coilyco.ai/trade"
 	out, resolved := roster.resolveMentions("eco posted this at " + link)
 	if !strings.Contains(out, link) {
 		t.Errorf("the link was rewritten: %q", out)
@@ -78,7 +78,7 @@ func TestALinkBeforeTheNameDoesNotConsumeTheResolution(t *testing.T) {
 	t.Parallel()
 	roster := mentionRoster{}
 	roster.add("eco", "999")
-	link := "https://eco-app.coilysiren.me/trade"
+	link := "https://eco.coilyco.ai/trade"
 	out, resolved := roster.resolveMentions("Trades are at " + link + " and eco confirmed it.")
 	if !strings.Contains(out, link) {
 		t.Errorf("the link was rewritten: %q", out)
@@ -162,8 +162,8 @@ func TestTheLeadAloneStopsEveryKnownShape(t *testing.T) {
 	t.Parallel()
 	lead := regexp.MustCompile(mentionLead + "coilysiren" + `\b`)
 	for name, text := range map[string]string{
-		"link":            "https://eco-app.coilysiren.me/jobs",
-		"schemeless host": "see eco-app.coilysiren.me for jobs",
+		"link":            "https://eco-app.coilysiren.example/jobs",
+		"schemeless host": "see eco-app.coilysiren.example for jobs",
 		"markup":          "<:coilysiren:123>",
 		"dotted":          "a.coilysiren.b",
 		"path":            "/repos/coilysiren/sirens-echo",
@@ -213,7 +213,7 @@ func TestTheFirstLabelOfASchemelessHostIsNotAPerson(t *testing.T) {
 	roster := mentionRoster{}
 	roster.add("eco", "999")
 	for name, reply := range map[string]string{
-		"hyphenated first label": "See eco-app.coilysiren.me/jobs",
+		"hyphenated first label": "See eco-app.coilysiren.example/jobs",
 		"bare first label":       "See eco.coilysiren.me/jobs",
 		"deeper host":            "try eco-app.staging.coilysiren.me now",
 	} {

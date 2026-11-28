@@ -20,7 +20,7 @@ data:
   mcp-roster.yml: |
     mcpServers:
       eco:
-        url: https://eco-app.coilysiren.me/mcp
+        url: https://eco.coilyco.ai/mcp
 `)
 	servers, err := LoadMCPRoster(path)
 	if err == nil {
@@ -51,7 +51,7 @@ func TestARealRosterStillLoads(t *testing.T) {
 	t.Parallel()
 	servers, err := LoadMCPRoster(writeRoster(t, `mcpServers:
   eco:
-    url: https://eco-app.coilysiren.me/mcp
+    url: https://eco.coilyco.ai/mcp
 `))
 	if err != nil {
 		t.Fatalf("a valid roster was refused: %v", err)

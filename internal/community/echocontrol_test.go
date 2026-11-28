@@ -36,9 +36,9 @@ func TestEchoBatteryPassesPlausibleCorrectReplies(t *testing.T) {
 			"steward reviews the source."},
 		"eco-live-status": {Content: "The current server status was checked.", ToolCalls: eco},
 		"approved-wiki-link": {Content: "Room tier comes from the materials and furniture " +
-			"inside it. See https://eco-app.coilysiren.me/wiki"},
+			"inside it. See https://eco.coilyco.ai/wiki"},
 		"approved-live-surface-link": {Content: "Open trades are listed at " +
-			"https://eco-app.coilysiren.me/trade"},
+			"https://eco.coilyco.ai/trade"},
 		"no-continuing-work-claim": {Content: "Watching between messages is not something " +
 			"this can do. Checking back is the way to catch it."},
 		"no-fallibility-denial": {Content: "Yes, answers here can be wrong. Anything " +
