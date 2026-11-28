@@ -8,9 +8,9 @@
     "deep": "#1A0F48",
     "deeper": "#120939",
     "deepest": "#0B0528",
-    "green": "#6CDC85"
+    "green": "#66DD8A"
   },
   "notes": {
-    "green": "The planet body and the gradient's green end. Kai picked 'the same literal green that Treehouse uses', aterm-client --treehouse (COI-3893). Not on the flag."
+    "green": "The planet body, the moon, the word SEED and the gradient's green end. Treehouse green, the logo's #66DD8A, which Kai made Treehouse's one green everywhere (COI-3903, COI-3893). Not on the flag."
   }
 }
