@@ -154,7 +154,7 @@ def render_png(svg, png, w, h=None):
     subprocess.run(cmd, check=True)
 
 
-WEIGHTS = {"regular": 20.0, "bold": 28.0}
+BOLD = 28.0
 TILE = (60.0, 40.0, 650.0, 440.0, 90.0)
 
 
@@ -233,21 +233,19 @@ def icon_layers(w, bleed, moon_frac=-0.1):
 
 def logo():
     outs = {}
-    for wname, w in WEIGHTS.items():
-        box = oneline_box(w)
-        tx, ty, tw, th, tr = TILE
-        outs[f"mark-{wname}"] = write_svg(f"logo/sirens-seed-mark-{wname}.svg", oneline_layers(w), box,
+    w = BOLD
+    box = oneline_box(w)
+    tx, ty, tw, th, tr = TILE
+    outs["mark"] = write_svg("logo/sirens-seed-mark.svg", oneline_layers(w), box, "Sirens SEED", out_w=1200)
+    outs["tile"] = write_svg("logo/sirens-seed-tile.svg", oneline_layers(w, ground=rounded_rect(tx, ty, tw, th, tr)),
+                             (tx, ty, tw, th), "Sirens SEED", out_w=1300)
+    for color, cname in ((m.TEAL, "teal"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
+        outs[f"mono-{cname}"] = write_svg(f"logo/sirens-seed-mono-{cname}.svg", oneline_mono(w, color), box,
                                           "Sirens SEED", out_w=1200)
-        outs[f"tile-{wname}"] = write_svg(f"logo/sirens-seed-tile-{wname}.svg",
-                                          oneline_layers(w, ground=rounded_rect(tx, ty, tw, th, tr)),
-                                          (tx, ty, tw, th), "Sirens SEED", out_w=1300)
-        for color, cname in ((m.TEAL, "teal"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
-            outs[f"mono-{cname}-{wname}"] = write_svg(f"logo/sirens-seed-mono-{cname}-{wname}.svg",
-                                                      oneline_mono(w, color), box, "Sirens SEED", out_w=1200)
-        for bleed in (False, True):
-            layers, ibox = icon_layers(w, bleed)
-            key = f"icon-{'bleed' if bleed else 'fit'}-{wname}"
-            outs[key] = write_svg(f"logo/sirens-seed-{key}.svg", layers, ibox, "Sirens SEED", out_w=1024)
+    for bleed in (False, True):
+        layers, ibox = icon_layers(w, bleed)
+        key = f"icon-{'bleed' if bleed else 'fit'}"
+        outs[key] = write_svg(f"logo/sirens-seed-{key}.svg", layers, ibox, "Sirens SEED", out_w=1024)
     outs["society-flag"] = write_svg("logo/sirens-seed-society-flag.svg", flag_layers(), flag_box(),
                                      "Sirens SEED society flag", out_w=1510)
     for name, svg in outs.items():
@@ -291,7 +289,7 @@ def wordmark(font, x, y, size, stacked, anchor="start"):
     return P(d1), P(d2), width
 
 
-def scene(W, H, cx, cy, s, w=WEIGHTS["regular"], text=None, rings=(2.5, 1.7)):
+def scene(W, H, cx, cy, s, w=BOLD, text=None, rings=(2.5, 1.7)):
     """Banner layers: the flag's rings field centred on the mark, the mark, then the wordmark."""
     rp = m.PLANET_R * s
     layers = [(m.P3, rounded_rect(0, 0, W, H, 0.001)),
@@ -365,13 +363,13 @@ def discord():
     """Server icon, animated icon, banner, invite splash and role icons, sized to Discord's limits."""
     import anim
     outs = {}
-    layers, box = icon_layers(WEIGHTS["bold"], bleed=False)
+    layers, box = icon_layers(BOLD, bleed=False)
     icon = write_svg("discord/server-icon.svg", layers, box, "Sirens SEED", out_w=1024)
     render_png(icon, ROOT / "discord" / "server-icon.png", 1024)
     outs["server-icon"] = ROOT / "discord" / "server-icon.png"
     cx, cy, r = box[0] + box[2] / 2, box[1] + box[3] / 2, box[2] / 2
     import hype
-    gif, mp4 = anim.render(hype.hype_loop(WEIGHTS["bold"], seconds=3.2, fps=20, ground="circle", box=box),
+    gif, mp4 = anim.render(hype.hype_loop(BOLD, seconds=3.2, fps=20, ground="circle", box=box),
                            ROOT / "discord" / "server-icon-animated", 512, fps=20, gif_colors=96)
     outs["server-icon-animated"] = gif
     mp4.unlink()
@@ -408,8 +406,8 @@ def animation():
     import anim
     import hype
     outs = {}
-    for name, frames in (("sirens-seed-loop", hype.hype_loop(WEIGHTS["regular"], seconds=3.2, fps=30)),
-                         ("sirens-seed-draw-on", hype.hype_draw_on(WEIGHTS["regular"]))):
+    for name, frames in (("sirens-seed-loop", hype.hype_loop(BOLD, seconds=3.2, fps=30)),
+                         ("sirens-seed-draw-on", hype.hype_draw_on(BOLD))):
         for p in anim.render(frames, ROOT / "animation" / name, 720, fps=30, gif_colors=128):
             outs[p.name] = p
     return outs

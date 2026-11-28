@@ -14,6 +14,7 @@ OUT = m.P3
 W = 128.0
 LINE = 11.0
 EDGE = 7.0
+BOLD = 28.0
 
 
 def _svg(body, vb=(0, 0, W, W)):
@@ -40,7 +41,7 @@ def _poly(pts):
 def planet():
     """The bleed icon at emoji size: a disc keeps it legible on both themes."""
     box = (170.0, 42.0, 428.0, 428.0)
-    return anim.frame(0.08, 30.0, ground="circle", pulse=False, box=box)
+    return anim.frame(0.08, BOLD, ground="circle", pulse=False, box=box)
 
 
 def crescent():
@@ -125,13 +126,13 @@ def spin_frames(n=36):
 def orbit_frames(n=36):
     """The moon zipping two laps with a motion trail while the rings thump."""
     box = (m.PLANET_C[0] - 300.0, m.PLANET_C[1] - 300.0, 600.0, 600.0)
-    return [hype.hype_frame(i / n, 30.0, ground="circle", box=box, spin=False, laps=2) for i in range(n)]
+    return [hype.hype_frame(i / n, BOLD, ground="circle", box=box, spin=False, laps=2) for i in range(n)]
 
 
 def draw_frames():
     """Draw fast, pop, sparkle. Starts on the finished mark, the frame Discord's picker shows."""
     box = (m.PLANET_C[0] - 300.0, m.PLANET_C[1] - 300.0, 600.0, 600.0)
-    frames = hype.hype_draw_on(30.0, fps=20, ground="circle", box=box)
+    frames = hype.hype_draw_on(BOLD, fps=20, ground="circle", box=box)
     hold = 18
     return frames[-hold:] + frames[:-hold]
 
