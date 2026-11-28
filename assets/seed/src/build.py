@@ -14,6 +14,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.svgLib.path import parse_path
 
 import mark as m
+import oneline as o
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -57,6 +58,7 @@ def circle(cx, cy, r):
 def ring():
     centre = P(m.ring_d(), rot(m.RING["rot"], m.RING["cx"], m.RING["cy"]))
     centre.stroke(m.RING["w"], pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    centre.convertConicsToQuads()
     return union(centre)
 
 
@@ -152,19 +154,250 @@ def render_png(svg, png, w, h=None):
     subprocess.run(cmd, check=True)
 
 
+WEIGHTS = {"regular": 20.0, "bold": 28.0}
+TILE = (60.0, 40.0, 650.0, 440.0, 90.0)
+
+
+def rounded_rect(x, y, w, h, r):
+    return P(f"M{x+r} {y} H{x+w-r} A{r} {r} 0 0 1 {x+w} {y+r} V{y+h-r} A{r} {r} 0 0 1 {x+w-r} {y+h} "
+             f"H{x+r} A{r} {r} 0 0 1 {x} {y+h-r} V{y+r} A{r} {r} 0 0 1 {x+r} {y}Z")
+
+
+def spaced(points, gap=2.0):
+    """Drop points closer than gap to the last kept one. Skia's boolean ops fail on near-duplicates."""
+    out = [points[0]]
+    for q in points[1:-1]:
+        if math.hypot(q[0] - out[-1][0], q[1] - out[-1][1]) >= gap:
+            out.append(q)
+    return out + [points[-1]]
+
+
+def stroked(points, w):
+    path = P(o.d_of(spaced(points)))
+    path.stroke(w, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    path.convertConicsToQuads()
+    return union(path)
+
+
+def oneline_parts(w, moon_frac=0.0):
+    """The line, with a gap knocked out round the moon, and the moon itself."""
+    line = union(*(stroked(s, w) for s in o.line_paths(o.best_join(), 0.8)))
+    mx, my = o.moon_pos(moon_frac)
+    mr = w * 1.1
+    return minus(line, circle(mx, my, mr + w / 2)), circle(mx, my, mr)
+
+
+def oneline_layers(w, ground=None, clip=None, moon_frac=0.0):
+    line, moon = oneline_parts(w, moon_frac)
+    layers = []
+    if ground is not None:
+        layers += [(m.P3, ground), (m.P1, circle(*m.PLANET_C, 160))]
+    layers += [(m.TEAL, line), (m.VIOLET, moon)]
+    if clip is not None:
+        layers = [(c, p if p is ground else inter(p, clip)) for c, p in layers]
+    return layers
+
+
+def oneline_mono(w, color):
+    line, moon = oneline_parts(w)
+    return [(color, union(line, moon))]
+
+
+def oneline_box(w, pad=None):
+    line, moon = oneline_parts(w)
+    x0, y0, x1, y1 = union(line, moon).bounds
+    pad = w if pad is None else pad
+    return (x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad)
+
+
+def icon_layers(w, bleed, moon_frac=-0.1):
+    """Round icon. Fit shows the whole mark, bleed crops the ring at the rim so the spiral reads larger."""
+    cx, cy = m.PLANET_C[0], 256.0
+    r = 214.0 if bleed else 318.0
+    disc = circle(cx, cy, r)
+    return oneline_layers(w, ground=disc, clip=disc, moon_frac=moon_frac), (cx - r, cy - r, 2 * r, 2 * r)
+
+
 def logo():
     outs = {}
-    outs["flag"] = write_svg("logo/sirens-seed-flag.svg", flag_layers(), flag_box(), "Sirens SEED", out_w=1510)
-    layers, box = circle_crop_layers()
-    outs["circle"] = write_svg("logo/sirens-seed-circle.svg", layers, box, "Sirens SEED", out_w=1024)
-    mb = mark_box()
-    outs["mark"] = write_svg("logo/sirens-seed-mark.svg", emblem_layers(), mb, "Sirens SEED", out_w=1200)
-    outs["mono-teal"] = write_svg("logo/sirens-seed-mono-teal.svg", mono(m.TEAL), mb, "Sirens SEED", out_w=1200)
-    outs["mono-white"] = write_svg("logo/sirens-seed-mono-white.svg", mono("#FFFFFF"), mb, "Sirens SEED", out_w=1200)
+    for wname, w in WEIGHTS.items():
+        box = oneline_box(w)
+        tx, ty, tw, th, tr = TILE
+        outs[f"mark-{wname}"] = write_svg(f"logo/sirens-seed-mark-{wname}.svg", oneline_layers(w), box,
+                                          "Sirens SEED", out_w=1200)
+        outs[f"tile-{wname}"] = write_svg(f"logo/sirens-seed-tile-{wname}.svg",
+                                          oneline_layers(w, ground=rounded_rect(tx, ty, tw, th, tr)),
+                                          (tx, ty, tw, th), "Sirens SEED", out_w=1300)
+        for color, cname in ((m.TEAL, "teal"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
+            outs[f"mono-{cname}-{wname}"] = write_svg(f"logo/sirens-seed-mono-{cname}-{wname}.svg",
+                                                      oneline_mono(w, color), box, "Sirens SEED", out_w=1200)
+        for bleed in (False, True):
+            layers, ibox = icon_layers(w, bleed)
+            key = f"icon-{'bleed' if bleed else 'fit'}-{wname}"
+            outs[key] = write_svg(f"logo/sirens-seed-{key}.svg", layers, ibox, "Sirens SEED", out_w=1024)
+    outs["society-flag"] = write_svg("logo/sirens-seed-society-flag.svg", flag_layers(), flag_box(),
+                                     "Sirens SEED society flag", out_w=1510)
     for name, svg in outs.items():
-        widths = (2048, 1024, 512) if name != "circle" else (1024, 512, 256, 128, 64)
-        for w in widths:
-            render_png(svg, ROOT / "logo" / "png" / f"sirens-seed-{name}-{w}.png", w)
+        widths = (1024, 512, 256, 128, 64) if name.startswith("icon") else (2048, 1024, 512)
+        for px in widths:
+            render_png(svg, ROOT / "logo" / "png" / f"sirens-seed-{name}-{px}.png", px)
+    return outs
+
+
+FONTS = {"chakra-petch": ("ChakraPetch-Bold.ttf", None)}
+WORDMARK_FONT = "chakra-petch"
+INK = "#EDEAFB"
+
+
+def placed(path, cx, cy, s):
+    """Move a path from the flag frame so the planet centre lands on (cx, cy) at scale s."""
+    pcx, pcy = m.PLANET_C
+    return path.transform(s, 0, 0, s, cx - pcx * s, cy - pcy * s)
+
+
+def wordmark(font, x, y, size, stacked, anchor="start"):
+    """Outlined 'Sirens' and 'SEED' as pathops paths, with their combined width and height."""
+    import textpath as tp
+    fpath, axes = FONTS[font]
+    fpath = str(pathlib.Path(__file__).resolve().parent / "fonts" / fpath)
+    if stacked:
+        _, w1 = tp.text_path(fpath, "Sirens", size, axes=axes)
+        _, w2 = tp.text_path(fpath, "SEED", size, tracking=0.06, axes=axes)
+        width = max(w1, w2)
+        x0 = x - width / 2 if anchor == "middle" else x
+        d1, _ = tp.text_path(fpath, "Sirens", size, x0, y, axes=axes)
+        d2, _ = tp.text_path(fpath, "SEED", size, x0, y + size * 0.98, tracking=0.06, axes=axes)
+        return P(d1), P(d2), width
+    _, w1 = tp.text_path(fpath, "Sirens", size, axes=axes)
+    _, w2 = tp.text_path(fpath, "SEED", size, tracking=0.06, axes=axes)
+    gap = size * 0.28
+    width = w1 + gap + w2
+    x0 = x - width / 2 if anchor == "middle" else x
+    d1, _ = tp.text_path(fpath, "Sirens", size, x0, y, axes=axes)
+    d2, _ = tp.text_path(fpath, "SEED", size, x0 + w1 + gap, y, tracking=0.06, axes=axes)
+    return P(d1), P(d2), width
+
+
+def scene(W, H, cx, cy, s, w=WEIGHTS["regular"], text=None, rings=(2.5, 1.7)):
+    """Banner layers: the flag's rings field centred on the mark, the mark, then the wordmark."""
+    rp = 160 * s
+    layers = [(m.P3, rounded_rect(0, 0, W, H, 0.001)),
+              (m.P2, circle(cx, cy, rp * rings[0])),
+              (m.P1, circle(cx, cy, rp * rings[1])),
+              (m.P2, circle(cx, cy, rp))]
+    line, moon = oneline_parts(w)
+    layers += [(m.TEAL, placed(line, cx, cy, s)), (m.VIOLET, placed(moon, cx, cy, s))]
+    if text:
+        a, b, _ = text
+        layers += [(m.TEAL, a), (INK, b)]
+    clip = rounded_rect(0, 0, W, H, 0.001)
+    return [(c, p if i == 0 else inter(p, clip)) for i, (c, p) in enumerate(layers)]
+
+
+def export(name, layers, W, H, title, scales=(1, 2), jpg=False):
+    svg = write_svg(name, layers, (0, 0, W, H), title, flat=False)
+    for k in scales:
+        suffix = "" if k == 1 else f"@{k}x"
+        png = ROOT / pathlib.Path(name).parent / "png" / f"{pathlib.Path(name).stem}{suffix}.png"
+        render_png(svg, png, int(W * k))
+        if jpg:
+            subprocess.run(["magick", str(png), "-quality", "92", str(png.with_suffix(".jpg"))], check=True)
+    return svg
+
+
+def banner(font=None):
+    font = font or WORDMARK_FONT
+    outs = {}
+    W, H = 1280, 640
+    size = 150
+    text = wordmark(font, 690, 300, size, stacked=True)
+    if text[2] > 520:
+        text = wordmark(font, 690, 300, size * 520 / text[2], stacked=True)
+    outs["banner"] = export("banner/sirens-seed-banner.svg", scene(W, H, 365, 330, 0.9, text=text), W, H, "Sirens SEED")
+    outs["banner-no-wordmark"] = export("banner/sirens-seed-banner-no-wordmark.svg", scene(W, H, 640, 330, 1.05), W, H,
+                                        "Sirens SEED")
+    W, H = 1500, 500
+    text = wordmark(font, 640, 290, 120, stacked=False)
+    if text[2] > 780:
+        text = wordmark(font, 640, 290, 120 * 780 / text[2], stacked=False)
+    outs["header"] = export("banner/sirens-seed-header.svg", scene(W, H, 330, 262, 0.78, text=text), W, H, "Sirens SEED")
+    outs["header-no-wordmark"] = export("banner/sirens-seed-header-no-wordmark.svg", scene(W, H, 750, 262, 0.85), W, H,
+                                        "Sirens SEED")
+    return outs
+
+
+def emoji():
+    """Every emoji at 128x128. Discord caps each at 256 KiB, checked here."""
+    import anim
+    import emoji as e
+    outs = {}
+    d = ROOT / "discord" / "emoji"
+    d.mkdir(parents=True, exist_ok=True)
+    for name, fn in e.STATIC.items():
+        svg = d / f"{name}.svg"
+        svg.write_text(fn())
+        render_png(svg, d / f"{name}.png", 128, 128)
+        outs[name] = d / f"{name}.png"
+    for name, (fn, fps) in e.ANIMATED.items():
+        gif, = anim.render(fn(), d / name, 128, fps=fps, mp4=False, gif_colors=64)
+        outs[name] = gif
+    for name, path in outs.items():
+        size = path.stat().st_size
+        if size >= 256 * 1024:
+            raise SystemExit(f"{path.name} is {size} bytes, over Discord's 256 KiB emoji cap")
+    return outs
+
+
+
+def discord():
+    """Server icon, animated icon, banner, invite splash and role icons, sized to Discord's limits."""
+    import anim
+    outs = {}
+    layers, box = icon_layers(WEIGHTS["bold"], bleed=False)
+    icon = write_svg("discord/server-icon.svg", layers, box, "Sirens SEED", out_w=1024)
+    render_png(icon, ROOT / "discord" / "server-icon.png", 1024)
+    outs["server-icon"] = ROOT / "discord" / "server-icon.png"
+    cx, cy, r = box[0] + box[2] / 2, box[1] + box[3] / 2, box[2] / 2
+    gif, mp4 = anim.render(anim.logo_loop(WEIGHTS["bold"], seconds=4, fps=20, ground="circle", box=box),
+                           ROOT / "discord" / "server-icon-animated", 512, fps=20, gif_colors=96)
+    outs["server-icon-animated"] = gif
+    mp4.unlink()
+    W, H = 1920, 1080
+    outs["server-banner"] = export("discord/server-banner.svg", scene(W, H, 960, 620, 1.55), W, H, "Sirens SEED",
+                                   scales=(1,))
+    outs["invite-splash"] = export("discord/invite-splash.svg", scene(W, H, 1500, 560, 2.1, rings=(2.2, 1.5)), W, H,
+                                   "Sirens SEED", scales=(1,), jpg=True)
+    roles = ROOT / "discord" / "role-icons"
+    roles.mkdir(parents=True, exist_ok=True)
+    import emoji as e
+    for name, src in (("planet", icon), ("moon", None), ("crescent", None), ("spiral", None), ("society-flag", None)):
+        svg = roles / f"{name}.svg"
+        if name == "planet":
+            svg = icon
+        elif name == "society-flag":
+            fl, fb = circle_crop_layers()
+            svg = write_svg("discord/role-icons/society-flag.svg", fl, fb, "Sirens SEED society flag", out_w=64)
+        elif name == "spiral":
+            svg.write_text(e.spin_frames(1)[0])
+        else:
+            svg.write_text(getattr(e, name)())
+        png = roles / f"{name}.png"
+        render_png(svg, png, 64, 64)
+        outs[f"role-{name}"] = png
+    for k, v in outs.items():
+        if k.startswith("role-") and v.stat().st_size > 256 * 1024:
+            raise SystemExit(f"{v.name} is over Discord's 256 KB role icon cap")
+    return outs
+
+
+def animation():
+    """The logo loop and the draw-on, as GIF and MP4."""
+    import anim
+    outs = {}
+    for name, frames in (("sirens-seed-loop", anim.logo_loop(WEIGHTS["regular"], seconds=4, fps=30)),
+                         ("sirens-seed-draw-on", anim.draw_on(WEIGHTS["regular"]))):
+        for p in anim.render(frames, ROOT / "animation" / name, 720, fps=30, gif_colors=128):
+            outs[p.name] = p
     return outs
 
 

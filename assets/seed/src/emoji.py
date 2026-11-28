@@ -1,0 +1,130 @@
+"""Discord emoji for the Sirens SEED pack, 128x128, drawn from the one-line mark's motifs.
+
+Transparent emoji carry a deep-purple sticker outline so the teal reads on Discord's light
+theme as well as its dark one. Each name is what members type between colons.
+"""
+import math
+
+import anim
+import mark as m
+import oneline as o
+
+OUT = m.P3
+W = 128.0
+LINE = 11.0
+EDGE = 7.0
+
+
+def _svg(body, vb=(0, 0, W, W)):
+    x, y, w, h = vb
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{m.f(x)} {m.f(y)} {m.f(w)} {m.f(h)}" '
+            f'width="128" height="128">{body}</svg>\n')
+
+
+def _sticker(d, w=LINE, color=m.TEAL, cap="round"):
+    """A stroked path twice: the outline underneath, the colour on top."""
+    base = f'fill="none" stroke-linecap="{cap}" stroke-linejoin="round" d="{d}"'
+    return (f'<path {base} stroke="{OUT}" stroke-width="{m.f(w + 2 * EDGE)}"/>'
+            f'<path {base} stroke="{color}" stroke-width="{m.f(w)}"/>')
+
+
+def _dot(x, y, r, color=m.VIOLET):
+    return f'<circle cx="{m.f(x)}" cy="{m.f(y)}" r="{m.f(r)}" fill="{color}" stroke="{OUT}" stroke-width="{m.f(EDGE)}"/>'
+
+
+def _poly(pts):
+    return "M" + " L".join(f"{m.f(x)} {m.f(y)}" for x, y in pts)
+
+
+def planet():
+    """The bleed icon at emoji size: a disc keeps it legible on both themes."""
+    box = (170.0, 42.0, 428.0, 428.0)
+    return anim.frame(0.08, 30.0, ground="circle", pulse=False, box=box)
+
+
+def crescent():
+    """A true crescent, outer disc minus an offset disc, with the violet moon held in its cup."""
+    R, r = 46.0, 40.0
+    ox, oy = 62.0, 66.0
+    hx, hy = 80.0, 48.0
+    dx, dy = hx - ox, hy - oy
+    dd = math.hypot(dx, dy)
+    a = (R * R - r * r + dd * dd) / (2 * dd)
+    h = math.sqrt(R * R - a * a)
+    mx, my = ox + a * dx / dd, oy + a * dy / dd
+    p1 = (mx + h * dy / dd, my - h * dx / dd)
+    p2 = (mx - h * dy / dd, my + h * dx / dd)
+    d = (f"M{m.f(p1[0])} {m.f(p1[1])} A{R} {R} 0 1 0 {m.f(p2[0])} {m.f(p2[1])} "
+         f"A{r} {r} 0 0 1 {m.f(p1[0])} {m.f(p1[1])}Z")
+    body = (f'<path d="{d}" fill="{m.TEAL}" stroke="{OUT}" stroke-width="{m.f(EDGE * 2)}" stroke-linejoin="round" '
+            f'paint-order="stroke"/>' + _dot(76, 54, 11))
+    return _svg(body)
+
+
+def wave():
+    """The little wave from the top of the mark, curling into a spiral the way the line does."""
+    pts = []
+    for i in range(61):
+        x = 10 + i * 1.3
+        pts.append((x, 92 - 10 * math.sin((x - 10) / 78 * math.pi * 1.4)))
+    cx, cy = 96.0, 62.0
+    ex, ey = pts[-1]
+    a0 = math.atan2(ey - cy, ex - cx)
+    r0 = math.hypot(ex - cx, ey - cy)
+    for k in range(1, 70):
+        a = a0 - k * 0.11
+        r = r0 * (1 - k / 82)
+        pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+    k = 96 / max(max(xs) - min(xs), max(ys) - min(ys))
+    ox, oy = 64 - k * (max(xs) + min(xs)) / 2, 64 - k * (max(ys) + min(ys)) / 2
+    fit = [(ox + k * x, oy + k * y) for x, y in pts]
+    return _svg(_sticker(_poly(fit), w=LINE + 1))
+
+
+def moon():
+    """The violet moon on a short arc of orbit."""
+    arc = [(64 + 48 * math.cos(math.radians(a)), 72 + 20 * math.sin(math.radians(a))) for a in range(200, 341, 4)]
+    return _svg(_sticker(_poly(arc)) + _dot(64, 60, 24))
+
+
+def heart():
+    """A heart drawn in one line, closed by the moon at its point."""
+    pts = []
+    for i in range(0, 361, 3):
+        t = math.radians(i)
+        x = 16 * math.sin(t) ** 3
+        y = -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
+        pts.append((64 + x * 3.0, 62 + y * 3.0))
+    return _svg(_sticker(_poly(pts[6:-6])) + _dot(64, 62 + 17 * 3.0 * 0.98, 10))
+
+
+def spin_frames(n=48):
+    """The flag's spiral turning one full revolution, on a deep disc."""
+    sp = o.spiral_line(a1=690)
+    cx, cy = m.SPIRAL_C
+    out = []
+    for i in range(n):
+        a = math.radians(360 * i / n)
+        c, s = math.cos(a), math.sin(a)
+        rot = [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c) for x, y in sp]
+        body = (f'<circle cx="{m.f(cx)}" cy="{m.f(cy)}" r="166" fill="{m.P3}"/>'
+                f'<circle cx="{m.f(cx)}" cy="{m.f(cy)}" r="150" fill="{m.P1}"/>'
+                f'<path d="{_poly(rot)}" fill="none" stroke="{m.TEAL}" stroke-width="30" stroke-linecap="round" '
+                f'stroke-linejoin="round"/>')
+        out.append(_svg(body, (cx - 168, cy - 168, 336, 336)))
+    return out
+
+
+def orbit_frames(n=48):
+    box = (170.0, 42.0, 428.0, 428.0)
+    return [anim.frame(i / n, 30.0, ground="circle", pulse=False, box=box) for i in range(n)]
+
+
+def draw_frames():
+    box = (170.0, 42.0, 428.0, 428.0)
+    return anim.draw_on(30.0, seconds=1.6, hold=1.0, fps=24, ground="circle", box=box)
+
+
+STATIC = {"seed_planet": planet, "seed_crescent": crescent, "seed_wave": wave, "seed_moon": moon, "seed_heart": heart}
+ANIMATED = {"seed_spin": (spin_frames, 24), "seed_orbit": (orbit_frames, 24), "seed_draw": (draw_frames, 24)}

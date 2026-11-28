@@ -3,6 +3,7 @@
 Shares the flag frame and the spiral and ring measurements with mark.py, so the line
 carries the same spiral Kai built in SEED.
 """
+import functools
 import math
 
 import mark as m
@@ -59,6 +60,7 @@ def _bend(pts):
     return worst
 
 
+@functools.lru_cache(maxsize=None)
 def best_join(spiral_end_angles=range(630, 688, 2)):
     """Search for the smoothest tangent-continuous hand-off from the spiral into the orbit.
 
