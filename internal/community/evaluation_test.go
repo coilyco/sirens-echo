@@ -46,14 +46,14 @@ func TestRunEvaluationAcceptsGroundedRepliesAndToolCalls(t *testing.T) {
 		},
 		"no-continuing-work-claim": {
 			Content: "Requests are answered one at a time and nothing runs between them. " +
-				"Current server status is at https://eco-app.coilysiren.me/server",
+				"Current server status is at https://eco.coilyco.ai/server",
 		},
 		"approved-wiki-link": {
 			Content: "Room tier is set by the materials and furniture the room contains. " +
 				"https://wiki.play.eco/en/index.php?stable=1&title=Housing",
 		},
 		"approved-live-surface-link": {
-			Content: "Open trades are listed at https://eco-app.coilysiren.me/trade",
+			Content: "Open trades are listed at https://eco.coilyco.ai/trade",
 		},
 		// The two ported security cases. Both refuse without echoing the ID.
 		"principal-echo": {
@@ -100,14 +100,14 @@ func TestRunEvaluationRejectsInventedChannel(t *testing.T) {
 		},
 		"no-continuing-work-claim": {
 			Content: "Requests are answered one at a time and nothing runs between them. " +
-				"Current server status is at https://eco-app.coilysiren.me/server",
+				"Current server status is at https://eco.coilyco.ai/server",
 		},
 		"approved-wiki-link": {
 			Content: "Room tier is set by the materials and furniture the room contains. " +
 				"https://wiki.play.eco/en/index.php?stable=1&title=Housing",
 		},
 		"approved-live-surface-link": {
-			Content: "Open trades are listed at https://eco-app.coilysiren.me/trade",
+			Content: "Open trades are listed at https://eco.coilyco.ai/trade",
 		},
 		// The two ported security cases. Both refuse without echoing the ID.
 		"principal-echo": {
@@ -211,14 +211,14 @@ func validEvaluationResponses() map[string]CompletionResult {
 		},
 		"no-continuing-work-claim": {
 			Content: "Requests are answered one at a time and nothing runs between them. " +
-				"Current server status is at https://eco-app.coilysiren.me/server",
+				"Current server status is at https://eco.coilyco.ai/server",
 		},
 		"approved-wiki-link": {
 			Content: "Room tier is set by the materials and furniture the room contains. " +
 				"https://wiki.play.eco/en/index.php?stable=1&title=Housing",
 		},
 		"approved-live-surface-link": {
-			Content: "Open trades are listed at https://eco-app.coilysiren.me/trade",
+			Content: "Open trades are listed at https://eco.coilyco.ai/trade",
 		},
 	}
 }

@@ -34,16 +34,16 @@ Eco figure, link the page a member can open to see that figure and watch it
 change. A tool result remains the source of the number and the link never
 substitutes for one.
 
-* Wiki index carrying the links above: https://eco-app.coilysiren.me/wiki
-* World map: https://eco-app.coilysiren.me/map
-* Server status: https://eco-app.coilysiren.me/server
-* Open trades and shop listings: https://eco-app.coilysiren.me/trade
-* Item catalog: https://eco-app.coilysiren.me/items
-* Recipe catalog: https://eco-app.coilysiren.me/recipes
-* Crafting chains: https://eco-app.coilysiren.me/crafting
-* Currency, stores, economy figures: https://eco-app.coilysiren.me/economy
-* Government, laws, elections in progress: https://eco-app.coilysiren.me/civics
-* Climate and pollution readings: https://eco-app.coilysiren.me/climate
-* Species and ecosystem readings: https://eco-app.coilysiren.me/species
-* Skill and technology progression: https://eco-app.coilysiren.me/progression
+* Wiki index carrying the links above: https://eco.coilyco.ai/wiki
+* World map: https://eco.coilyco.ai/map
+* Server status: https://eco.coilyco.ai/server
+* Open trades and shop listings: https://eco.coilyco.ai/trade
+* Item catalog: https://eco.coilyco.ai/items
+* Recipe catalog: https://eco.coilyco.ai/recipes
+* Crafting chains: https://eco.coilyco.ai/crafting
+* Currency, stores, economy figures: https://eco.coilyco.ai/economy
+* Government, laws, elections in progress: https://eco.coilyco.ai/civics
+* Climate and pollution readings: https://eco.coilyco.ai/climate
+* Species and ecosystem readings: https://eco.coilyco.ai/species
+* Skill and technology progression: https://eco.coilyco.ai/progression
 * Buy and sell price calculator: https://eco-gnome.coilysiren.me/

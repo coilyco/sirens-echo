@@ -21,15 +21,15 @@ type mentionPosition struct {
 // one position and moves the defect to the next is visible in one run.
 var mentionPositions = []mentionPosition{
 	// A link, every label and segment. urlSpan covers the whole span.
-	{"See https://eco-app.coilysiren.me/jobs", "eco", false, "host label inside a link"},
-	{"See https://eco-app.coilysiren.me/jobs", "app", false, "host label inside a link"},
-	{"See https://eco-app.coilysiren.me/jobs", "coilysiren", false, "host label inside a link"},
-	{"See https://eco-app.coilysiren.me/jobs", "jobs", false, "path segment inside a link"},
+	{"See https://eco-app.coilysiren.example/jobs", "eco", false, "host label inside a link"},
+	{"See https://eco-app.coilysiren.example/jobs", "app", false, "host label inside a link"},
+	{"See https://eco-app.coilysiren.example/jobs", "coilysiren", false, "host label inside a link"},
+	{"See https://eco-app.coilysiren.example/jobs", "jobs", false, "path segment inside a link"},
 
 	// The same address with no scheme, which urlSpan does not cover. The dotted
 	// labels are read as labels. The first one is issue 468's remaining row.
-	{"See eco-app.coilysiren.me/jobs", "coilysiren", false, "dotted label, not a person"},
-	{"See eco-app.coilysiren.me/jobs", "app", false, "dotted label, not a person"},
+	{"See eco-app.coilysiren.example/jobs", "coilysiren", false, "dotted label, not a person"},
+	{"See eco-app.coilysiren.example/jobs", "app", false, "dotted label, not a person"},
 
 	// The receipt, which rides on every tool-using turn.
 	{"x\n\n> 🔨 ✅ `eco.get_market`", "eco", false, "tool name in a code span"},
