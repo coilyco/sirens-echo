@@ -1,13 +1,14 @@
 """The orbit cut, the one animation in the pack, for Discord and gaming crowds.
 
 The planet holds still and bobs while the moon zips round on a motion trail, the rings
-thump, and a shockwave and sparkle burst open each loop. Every moving part completes
+thump, and each loop opens with rings of material thrown out flat along the ring plane. Every moving part completes
 whole cycles per loop, so the last frame meets the first.
 """
 import math
 
 import anim
 import mark as m
+import oneline as o
 
 PC = m.PLANET_C
 SQUARE = (PC[0] - 340.0, PC[1] - 340.0, 680.0, 680.0)
@@ -54,26 +55,55 @@ def rings(p, beats):
             f'<circle cx="{m.f(cx)}" cy="{m.f(cy)}" r="{m.f(m.PLANET_R * 1.7 * k)}" fill="{m.P1}"/>')
 
 
-def shockwave(u):
-    if u <= 0 or u >= 1:
-        return ""
-    cx, cy = PC
-    r = m.PLANET_R + 230 * out_cubic(u)
-    return (f'<circle cx="{m.f(cx)}" cy="{m.f(cy)}" r="{m.f(r)}" fill="none" stroke="{m.TEAL}" '
-            f'stroke-width="{m.f(22 * (1 - u))}" stroke-opacity="{m.f(0.9 * (1 - u))}"/>')
+def _ring_frame(inner):
+    R = o.RING
+    return f'<g transform="rotate({m.f(R["rot"])} {m.f(R["cx"])} {m.f(R["cy"])})">{inner}</g>'
 
 
-def burst(u, n=10, reach=190, size=34):
+def _half(inner, front, uid):
+    """Clip ring-plane art to its far half (behind the planet) or its near half (in front)."""
+    R = o.RING
+    y0 = R["cy"] if front else R["cy"] - 2000
+    clip = (f'<clipPath id="{uid}"><rect x="{m.f(R["cx"] - 2000)}" y="{m.f(y0)}" width="4000" height="2000"/>'
+            '</clipPath>')
+    return _ring_frame(f'{clip}<g clip-path="url(#{uid})">{inner}</g>')
+
+
+def ejection(u):
+    """Rings of material thrown out flat along the ring plane, not radially. Returns (back, front)."""
     if u <= 0 or u >= 1:
-        return ""
-    cx, cy = PC
+        return "", ""
+    R = o.RING
     out = []
+    for lag, color, width in ((0.0, m.TEAL, 26), (0.12, m.VIOLET, 16), (0.24, "#FFFFFF", 8)):
+        v = (u - lag) / (1 - lag)
+        if v <= 0:
+            continue
+        k = 0.8 + 0.75 * out_cubic(v)
+        out.append(f'<ellipse cx="{m.f(R["cx"])}" cy="{m.f(R["cy"])}" rx="{m.f(R["rx"] * k)}" '
+                   f'ry="{m.f(R["ry"] * k * (1 - 0.35 * v))}" fill="none" stroke="{color}" '
+                   f'stroke-width="{m.f(width * (1 - v))}" stroke-opacity="{m.f(0.95 * (1 - v))}"/>')
+    inner = "".join(out)
+    return _half(inner, False, "ejb"), _half(inner, True, "ejf")
+
+
+def debris(u, n=14, size=30):
+    """Sparks flung along the ring plane, spiralling outward. Returns (back, front)."""
+    if u <= 0 or u >= 1:
+        return "", ""
+    R = o.RING
+    a = math.radians(R["rot"])
+    back, front = [], []
     for i in range(n):
-        a = math.radians(i * 360 / n + 14 * (i % 3))
-        d = m.PLANET_R + 10 + reach * out_cubic(u) * (0.75 + 0.25 * ((i * 7) % 4) / 3)
-        r = size * (1 - u) ** 0.6 * (1.0 if i % 2 else 0.7)
-        out.append(star(cx + d * math.cos(a), cy + d * math.sin(a) * 0.8, r, 200 * u + i * 20, SPARK[i % 3], 1 - u * 0.4))
-    return "".join(out)
+        t0 = 2 * math.pi * i / n + 0.3 * (i % 3)
+        t = t0 + 0.9 * out_cubic(u)
+        k = 0.9 + (0.6 + 0.25 * ((i * 7) % 4) / 3) * out_cubic(u)
+        lx, ly = R["rx"] * k * math.cos(t), R["ry"] * k * (1 - 0.3 * u) * math.sin(t)
+        x = R["cx"] + lx * math.cos(a) - ly * math.sin(a)
+        y = R["cy"] + lx * math.sin(a) + ly * math.cos(a)
+        r = size * (1 - u) ** 0.6 * (1.0 if i % 2 else 0.65)
+        (front if ly > 0 else back).append(star(x, y, r, 200 * u + i * 20, SPARK[i % 3], 1 - u * 0.4))
+    return "".join(back), "".join(front)
 
 
 def twinkles(p, box):
@@ -88,15 +118,15 @@ def twinkles(p, box):
 
 
 def moon_trail(w, mp, speed, uid):
-    out = []
+    """Fading ghosts behind the moon. Returns (behind the planet, in front of it)."""
+    back, front = [], []
     if speed < 0.6:
-        return ""
+        return "", ""
     for k in range(4, 0, -1):
-        back, _, front, _, _ = anim.mark_elems(w, moon_phase=mp - k * 0.018 * speed, uid=f"{uid}t{k}",
-                                               moon_scale=1 - k * 0.15)
-        dot = front or back
-        out.append(f'<g opacity="{m.f(0.45 / k)}">{dot}</g>')
-    return "".join(out)
+        b, _, f, _, _ = anim.mark_elems(w, moon_phase=mp - k * 0.018 * speed, uid=f"{uid}t{k}",
+                                        moon_scale=1 - k * 0.15)
+        (front if f else back).append(f'<g opacity="{m.f(0.45 / k)}">{f or b}</g>')
+    return "".join(back), "".join(front)
 
 
 def hype_frame(p, w, ground="tile", box=None, laps=2):
@@ -110,13 +140,14 @@ def hype_frame(p, w, ground="tile", box=None, laps=2):
         parts.append(f'<circle cx="{m.f(x0 + W / 2)}" cy="{m.f(y0 + H / 2)}" r="{m.f(W / 2)}" fill="{m.P3}"/>')
     parts.append(rings(p, (0.0, 0.5)))
     parts.append(twinkles(p, box))
-    hit = seg(p, 0.0, 0.3)
-    parts.append(shockwave(hit))
+    hit = seg(p, 0.0, 0.45)
+    ej_back, ej_front = ejection(hit)
+    db_back, db_front = debris(hit)
     mp = laps * p
     back, body, front, _, _ = anim.mark_elems(w, moon_phase=mp, uid="main")
-    trail = moon_trail(w, mp, 2.2, "mt")
-    parts.append(group(back + body + trail + front, dy=-8 * math.sin(4 * math.pi * p)))
-    parts.append(burst(hit))
+    tr_back, tr_front = moon_trail(w, mp, 2.2, "mt")
+    bob = -8 * math.sin(4 * math.pi * p)
+    parts.append(group(ej_back + db_back + tr_back + back + body + ej_front + tr_front + front + db_front, dy=bob))
     return anim.wrap(parts, box, ground)
 
 
