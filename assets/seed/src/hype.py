@@ -1,8 +1,8 @@
-"""The loud cut of the animations, for Discord and gaming crowds.
+"""The orbit cut, the one animation in the pack, for Discord and gaming crowds.
 
-The mark crouches, spin-dashes a full turn with ghost trails, lands with an elastic pop,
-a shockwave and a sparkle burst, while the moon whips round with a motion trail. Every
-moving part completes whole cycles per loop, so the last frame meets the first.
+The planet holds still and bobs while the moon zips round on a motion trail, the rings
+thump, and a shockwave and sparkle burst open each loop. Every moving part completes
+whole cycles per loop, so the last frame meets the first.
 """
 import math
 
@@ -18,21 +18,8 @@ def seg(t, a, b):
     return max(0.0, min(1.0, (t - a) / (b - a)))
 
 
-def smooth(t):
-    return t * t * (3 - 2 * t)
-
-
 def out_cubic(t):
     return 1 - (1 - t) ** 3
-
-
-def elastic(t):
-    """Overshoot-and-settle from 0 to 1."""
-    if t <= 0:
-        return 0.0
-    if t >= 1:
-        return 1.0
-    return 2 ** (-9 * t) * math.sin((t - 0.075) * 2 * math.pi / 0.32) + 1
 
 
 def beat(p, at, width=0.035):
@@ -112,8 +99,8 @@ def moon_trail(w, mp, speed, uid):
     return "".join(out)
 
 
-def hype_frame(p, w, ground="tile", box=None, spin=True, laps=1):
-    """One frame of the loud loop, p in 0..1, on a square stage so a full turn never clips."""
+def hype_frame(p, w, ground="tile", box=None, laps=2):
+    """One frame of the orbit loop, p in 0..1."""
     box = box or SQUARE
     x0, y0, W, H = box
     parts = []
@@ -121,64 +108,18 @@ def hype_frame(p, w, ground="tile", box=None, spin=True, laps=1):
         parts.append(f'<rect x="{x0}" y="{y0}" width="{W}" height="{H}" fill="{m.P3}"/>')
     elif ground == "circle":
         parts.append(f'<circle cx="{m.f(x0 + W / 2)}" cy="{m.f(y0 + H / 2)}" r="{m.f(W / 2)}" fill="{m.P3}"/>')
-    land = 0.52
-    parts.append(rings(p, (land, 0.02) if spin else (0.0, 0.5)))
+    parts.append(rings(p, (0.0, 0.5)))
     parts.append(twinkles(p, box))
-    crouch = seg(p, 0.10, 0.22)
-    whirl = seg(p, 0.22, land)
-    pop = seg(p, land, 0.8)
-    angle = 360 * smooth(whirl) if spin else 0.0
-    sx = sy = 1.0
-    if spin and p < 0.22:
-        c = math.sin(math.pi * crouch * 0.5)
-        sx, sy = 1 + 0.09 * c, 1 - 0.14 * c
-    elif spin and p < land:
-        sx, sy = 1.06 - 0.06 * whirl, 0.88 + 0.12 * whirl
-    elif spin:
-        k = 0.2 * (1 - elastic(pop))
-        sx, sy = 1 + k, 1 + k * 0.8
-    dy = -6 * math.sin(2 * math.pi * p) if spin else -8 * math.sin(4 * math.pi * p)
-    mp = laps * p + (smooth(seg(p, 0.22, 0.62)) if spin else 0.0)
-    speed = 1 + (math.sin(math.pi * seg(p, 0.22, 0.62)) * 3 if spin else 1.2)
-    if spin and 0 < whirl < 1:
-        for k in (3, 2, 1):
-            _, body, _, _, _ = anim.mark_elems(w, moon=False, uid=f"g{k}")
-            parts.append(group(body, angle - k * 22 * math.sin(math.pi * whirl), sx, sy, dy, 0.16 * (4 - k) / 3))
-    parts.append(shockwave(pop if spin else seg(p, 0.0, 0.3)))
+    hit = seg(p, 0.0, 0.3)
+    parts.append(shockwave(hit))
+    mp = laps * p
     back, body, front, _, _ = anim.mark_elems(w, moon_phase=mp, uid="main")
-    trail = moon_trail(w, mp, speed, "mt")
-    parts.append(group(back + body + trail + front, angle, sx, sy, dy))
-    parts.append(burst(pop if spin else seg(p, 0.0, 0.3)))
+    trail = moon_trail(w, mp, 2.2, "mt")
+    parts.append(group(back + body + trail + front, dy=-8 * math.sin(4 * math.pi * p)))
+    parts.append(burst(hit))
     return anim.wrap(parts, box, ground)
 
 
 def hype_loop(w, seconds=3.2, fps=30, **kw):
     n = int(seconds * fps)
     return [hype_frame(i / n, w, **kw) for i in range(n)]
-
-
-def hype_draw_on(w, fps=30, ground="tile", box=None):
-    """Draw the line fast, then pop with a shockwave and a sparkle burst, then idle on twinkles."""
-    box = box or SQUARE
-    x0, y0, W, H = box
-    n_draw, n_pop, n_hold = int(0.7 * fps), int(0.8 * fps), int(0.9 * fps)
-    frames = []
-    total = n_draw + n_pop + n_hold
-    for i in range(total):
-        p = i / total
-        parts = []
-        if ground == "tile":
-            parts.append(f'<rect x="{x0}" y="{y0}" width="{W}" height="{H}" fill="{m.P3}"/>')
-        elif ground == "circle":
-            parts.append(f'<circle cx="{m.f(x0 + W / 2)}" cy="{m.f(y0 + H / 2)}" r="{m.f(W / 2)}" fill="{m.P3}"/>')
-        u_pop = (i - n_draw) / n_pop if i >= n_draw else 0.0
-        parts.append(rings(min(1.0, max(0.0, u_pop)) * 0.0 + (0.5 if i >= n_draw else 0.0), (0.5,) if 0 <= u_pop < 0.3 else ()))
-        parts.append(twinkles(p, box))
-        draw = out_cubic(min(1.0, (i + 1) / n_draw))
-        k = 0.22 * (1 - elastic(min(1.0, u_pop))) if i >= n_draw else 0.0
-        parts.append(shockwave(u_pop if i >= n_draw else 0))
-        back, body, front, _, _ = anim.mark_elems(w, draw=draw, moon_phase=0.0, uid="main")
-        parts.append(group(back + body + front, 0, 1 + k, 1 + k * 0.8))
-        parts.append(burst(u_pop if i >= n_draw else 0))
-        frames.append(anim.wrap(parts, box, ground))
-    return frames

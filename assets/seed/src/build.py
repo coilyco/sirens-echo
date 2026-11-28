@@ -369,7 +369,7 @@ def discord():
     outs["server-icon"] = ROOT / "discord" / "server-icon.png"
     cx, cy, r = box[0] + box[2] / 2, box[1] + box[3] / 2, box[2] / 2
     import hype
-    gif, mp4 = anim.render(hype.hype_loop(BOLD, seconds=3.2, fps=20, ground="circle", box=box),
+    gif, mp4 = anim.render(hype.hype_loop(BOLD, seconds=3.2, fps=20, ground="circle", box=box, laps=2),
                            ROOT / "discord" / "server-icon-animated", 512, fps=20, gif_colors=96)
     outs["server-icon-animated"] = gif
     mp4.unlink()
@@ -389,7 +389,7 @@ def discord():
             fl, fb = circle_crop_layers()
             svg = write_svg("discord/role-icons/society-flag.svg", fl, fb, "Sirens SEED society flag", out_w=64)
         elif name == "spiral":
-            svg.write_text(e.spin_frames(1)[0])
+            svg.write_text(e.spiral())
         else:
             svg.write_text(getattr(e, name)())
         png = roles / f"{name}.png"
@@ -402,14 +402,13 @@ def discord():
 
 
 def animation():
-    """The loud logo loop and the draw-on, as GIF and MP4."""
+    """The orbit loop, as GIF and MP4."""
     import anim
     import hype
     outs = {}
-    for name, frames in (("sirens-seed-loop", hype.hype_loop(BOLD, seconds=3.2, fps=30)),
-                         ("sirens-seed-draw-on", hype.hype_draw_on(BOLD))):
-        for p in anim.render(frames, ROOT / "animation" / name, 720, fps=30, gif_colors=128):
-            outs[p.name] = p
+    frames = hype.hype_loop(BOLD, seconds=3.2, fps=30, laps=2)
+    for p in anim.render(frames, ROOT / "animation" / "sirens-seed-loop", 720, fps=30, gif_colors=128):
+        outs[p.name] = p
     return outs
 
 
