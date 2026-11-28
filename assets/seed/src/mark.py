@@ -4,10 +4,14 @@ Every shape is placed in the flag screenshot's own pixel frame (flag spans x 5..
 y 5..510), so an overlay against the screenshot checks it directly. Callers place the
 result with a transform.
 """
+import json
 import math
+from pathlib import Path
 
-TEAL, VIOLET, NAVY, P1, P2, P3 = "#72CAD0", "#643DE9", "#1E2B53", "#1A0F48", "#120939", "#0B0528"
-PALETTE = dict(teal=TEAL, violet=VIOLET, navy=NAVY, deep=P1, deeper=P2, deepest=P3)
+# The six slots live in ../palette.json, the one copy coilyco/website vendors (COI-3894).
+PALETTE = json.loads((Path(__file__).resolve().parent.parent / "palette.json").read_text())["slots"]
+TEAL, VIOLET, NAVY = PALETTE["teal"], PALETTE["violet"], PALETTE["navy"]
+P1, P2, P3 = PALETTE["deep"], PALETTE["deeper"], PALETTE["deepest"]
 
 FLAG = dict(x0=5.0, y0=5.0, x1=760.0, y1=510.0, corner=22.0, border=36.0)
 FLAG_ARC_CX = FLAG["x1"] - (FLAG["y1"] - FLAG["y0"]) / 2

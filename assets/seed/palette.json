@@ -1,0 +1,12 @@
+{
+  "format": "sirens.seed.palette.v1",
+  "source": "Sampled from Kai's SEED society flag (COI-3836). The one copy: sirens-echo's generators read it through mark.py, and coilyco/website vendors it with a CI drift check (COI-3894).",
+  "slots": {
+    "teal": "#72CAD0",
+    "violet": "#643DE9",
+    "navy": "#1E2B53",
+    "deep": "#1A0F48",
+    "deeper": "#120939",
+    "deepest": "#0B0528"
+  }
+}
