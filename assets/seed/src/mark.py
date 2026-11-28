@@ -14,6 +14,7 @@ TEAL, VIOLET, NAVY = PALETTE["teal"], PALETTE["violet"], PALETTE["navy"]
 P1, P2, P3 = PALETTE["deep"], PALETTE["deeper"], PALETTE["deepest"]
 GREEN = PALETTE["green"]  # the planet and its ring, as in the in-game logo (COI-3893)
 PERIWINKLE = PALETTE["periwinkle"]
+GREEN_ON_LIGHT = PALETTE["green-on-light"]
 
 FLAG = dict(x0=5.0, y0=5.0, x1=760.0, y1=510.0, corner=22.0, border=36.0)
 FLAG_ARC_CX = FLAG["x1"] - (FLAG["y1"] - FLAG["y0"]) / 2
@@ -157,7 +158,7 @@ def ring_rot():
 _clip_n = 0
 
 
-def emblem(teal=GREEN, navy=NAVY, front_keyline=None, ring_front=False, ids=False):
+def emblem(teal=GREEN, navy=NAVY, front_keyline=None, ring_front=False, ids=False, crescent=None, spiral=None):
     """Planet, ring, crescent and spiral, in the flag's layer order (planet under crescent under spiral).
 
     ring_front draws the ring's near arc across the planet with a keyline in front_keyline,
@@ -171,8 +172,8 @@ def emblem(teal=GREEN, navy=NAVY, front_keyline=None, ring_front=False, ids=Fals
         f'<circle{gid("planet")} cx="{f(PLANET_C[0])}" cy="{f(PLANET_C[1])}" r="{f(PLANET_R)}" fill="{teal}"/>',
     ]
     parts += [
-        f'<path{gid("crescent")} d="{crescent_d()}" fill="{navy}"/>',
-        f'<g{gid("spiral")} fill="{navy}"><path d="{band}"/><circle cx="{f(hx)}" cy="{f(hy)}" r="{f(hr)}"/></g>',
+        f'<path{gid("crescent")} d="{crescent_d()}" fill="{crescent or navy}"/>',
+        f'<g{gid("spiral")} fill="{spiral or navy}"><path d="{band}"/><circle cx="{f(hx)}" cy="{f(hy)}" r="{f(hr)}"/></g>',
     ]
     if ring_front:
         kl = front_keyline or navy
