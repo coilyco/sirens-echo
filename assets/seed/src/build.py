@@ -360,29 +360,16 @@ def emoji():
 
 
 def discord():
-    """Server icon, animated icon, invite splash and role icons, sized to Discord's limits."""
-    import anim
+    """Role icons, sized to Discord's limits. The server keeps its Sirens icon and splash."""
+    import emoji as e
     outs = {}
-    layers, box = icon_layers(BOLD, bleed=False)
-    icon = write_svg("discord/server-icon.svg", layers, box, "Sirens SEED", out_w=1024)
-    render_png(icon, ROOT / "discord" / "server-icon.png", 1024)
-    outs["server-icon"] = ROOT / "discord" / "server-icon.png"
-    cx, cy, r = box[0] + box[2] / 2, box[1] + box[3] / 2, box[2] / 2
-    import hype
-    gif, mp4 = anim.render(hype.hype_loop(BOLD, seconds=3.2, fps=20, ground="circle", box=box, laps=2),
-                           ROOT / "discord" / "server-icon-animated", 512, fps=20, gif_colors=96)
-    outs["server-icon-animated"] = gif
-    mp4.unlink()
-    W, H = 1920, 1080
-    outs["invite-splash"] = export("discord/invite-splash.svg", scene(W, H, 1500, 560, 2.1, rings=(2.2, 1.5)), W, H,
-                                   "Sirens SEED", scales=(1,), jpg=True)
     roles = ROOT / "discord" / "role-icons"
     roles.mkdir(parents=True, exist_ok=True)
-    import emoji as e
-    for name, src in (("planet", icon), ("crescent", None), ("spiral", None), ("society-flag", None)):
+    for name in ("planet", "crescent", "spiral", "society-flag"):
         svg = roles / f"{name}.svg"
         if name == "planet":
-            svg = icon
+            layers, box = icon_layers(BOLD, bleed=False)
+            svg = write_svg("discord/role-icons/planet.svg", layers, box, "Sirens SEED", out_w=64)
         elif name == "society-flag":
             fl, fb = circle_crop_layers()
             svg = write_svg("discord/role-icons/society-flag.svg", fl, fb, "Sirens SEED society flag", out_w=64)
@@ -392,10 +379,9 @@ def discord():
             svg.write_text(getattr(e, name)())
         png = roles / f"{name}.png"
         render_png(svg, png, 64, 64)
+        if png.stat().st_size > 256 * 1024:
+            raise SystemExit(f"{png.name} is over Discord's 256 KB role icon cap")
         outs[f"role-{name}"] = png
-    for k, v in outs.items():
-        if k.startswith("role-") and v.stat().st_size > 256 * 1024:
-            raise SystemExit(f"{v.name} is over Discord's 256 KB role icon cap")
     return outs
 
 
