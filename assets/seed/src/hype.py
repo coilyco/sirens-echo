@@ -12,7 +12,7 @@ import oneline as o
 
 PC = m.PLANET_C
 SQUARE = (PC[0] - 340.0, PC[1] - 340.0, 680.0, 680.0)
-SPARK = (m.TEAL, m.VIOLET, "#FFFFFF")
+SPARK = (m.GREEN, m.PERIWINKLE, "#FFFFFF")
 
 
 def seg(t, a, b):
@@ -75,7 +75,7 @@ def ejection(u):
         return "", ""
     R = o.RING
     out = []
-    for lag, color, width in ((0.0, m.TEAL, 26), (0.12, m.VIOLET, 16), (0.24, "#FFFFFF", 8)):
+    for lag, color, width in ((0.0, m.GREEN, 26), (0.12, m.PERIWINKLE, 16), (0.24, "#FFFFFF", 8)):
         v = (u - lag) / (1 - lag)
         if v <= 0:
             continue
@@ -143,11 +143,10 @@ def hype_frame(p, w, ground="tile", box=None, laps=2):
     hit = seg(p, 0.0, 0.45)
     ej_back, ej_front = ejection(hit)
     db_back, db_front = debris(hit)
-    mp = laps * p
-    back, body, front, _, _ = anim.mark_elems(w, moon_phase=mp, uid="main")
-    tr_back, tr_front = moon_trail(w, mp, 2.2, "mt")
+    # The emblem has no moon (COI-3893), so a light orbits the ring in its place.
+    body = anim.emblem_svg(laps * p, ((1.0, 0.35, 0.14, m.GREEN), (0.55, 0.9, 0.08, "#FFFFFF")))
     bob = -8 * math.sin(4 * math.pi * p)
-    parts.append(group(ej_back + db_back + tr_back + back + body + ej_front + tr_front + front + db_front, dy=bob))
+    parts.append(group(ej_back + db_back + body + ej_front + db_front, dy=bob))
     return anim.wrap(parts, box, ground)
 
 

@@ -76,7 +76,7 @@ def crescent():
 
 
 def emblem_layers(clip=None):
-    layers = [(m.TEAL, ring()), (m.TEAL, planet()), (m.NAVY, crescent()), (m.NAVY, spiral())]
+    layers = [(m.GREEN, ring()), (m.GREEN, planet()), (m.NAVY, crescent()), (m.NAVY, spiral())]
     return [(c, inter(p, clip) if clip is not None else p) for c, p in layers]
 
 
@@ -223,21 +223,26 @@ def oneline_box(w, pad=None):
 
 
 def icon_layers(w, bleed, moon_frac=-0.1):
-    """Round icon. Fit shows the whole mark, bleed crops the ring at the rim so the spiral reads larger."""
+    """Round icon: the emblem on the deepest disc. Fit shows the whole ring, bleed crops it at the rim."""
     cx, cy = m.PLANET_C[0], 256.0
     r = 214.0 if bleed else 318.0
     disc = circle(cx, cy, r)
-    return oneline_layers(w, ground=disc, clip=disc, moon_frac=moon_frac), (cx - r, cy - r, 2 * r, 2 * r)
+    return [(m.P3, disc)] + emblem_layers(disc), (cx - r, cy - r, 2 * r, 2 * r)
 
 
 def logo():
+    """The master mark is the in-game emblem (COI-3893): green planet and ring, navy spiral and wake."""
     outs = {}
-    w = BOLD
-    box = oneline_box(w)
-    outs["mark"] = write_svg("logo/sirens-seed-mark.svg", oneline_layers(w), box, "Sirens SEED", out_w=1200)
-    for color, cname in ((m.TEAL, "teal"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
-        outs[f"mono-{cname}"] = write_svg(f"logo/sirens-seed-mono-{cname}.svg", oneline_mono(w, color), box,
+    box = mark_box()
+    outs["mark"] = write_svg("logo/sirens-seed-mark.svg", emblem_layers(), box, "Sirens SEED", out_w=1200)
+    for color, cname in ((m.GREEN, "green"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
+        outs[f"mono-{cname}"] = write_svg(f"logo/sirens-seed-mono-{cname}.svg", mono(color), box,
                                           "Sirens SEED", out_w=1200)
+    stale = ROOT / "logo" / "sirens-seed-mono-teal.svg"
+    if stale.exists():
+        stale.unlink()
+        for px in (2048, 1024, 512):
+            (ROOT / "logo" / "png" / f"sirens-seed-mono-teal-{px}.png").unlink(missing_ok=True)
     outs["society-flag"] = write_svg("logo/sirens-seed-society-flag.svg", flag_layers(), flag_box(),
                                      "Sirens SEED society flag", out_w=1510)
     for name, svg in outs.items():
@@ -287,10 +292,11 @@ def scene(W, H, cx, cy, s, w=BOLD, text=None, rings=(2.5, 1.7)):
               (m.P2, circle(cx, cy, rp * rings[0])),
               (m.P1, circle(cx, cy, rp * rings[1]))]
     pcx, pcy = m.PLANET_C
-    layers += mark_layers(w, xf=(s, 0, 0, s, cx - pcx * s, cy - pcy * s))
+    xf = (s, 0, 0, s, cx - pcx * s, cy - pcy * s)
+    layers += [(c, p.transform(*xf)) for c, p in emblem_layers()]
     if text:
         a, b, _ = text
-        layers += [(m.TEAL, a), (m.GREEN, b)]  # "SEED" in the planet's green (COI-3893)
+        layers += [(m.PERIWINKLE, a), (m.GREEN, b)]  # Jev picked periwinkle for "Sirens" (COI-3893)
     clip = rounded_rect(0, 0, W, H, 0.001)
     return [(c, p if i == 0 else inter(p, clip)) for i, (c, p) in enumerate(layers)]
 
@@ -307,22 +313,33 @@ def export(name, layers, W, H, title, scales=(1, 2), jpg=False):
 
 
 def banner(font=None):
+    """The emblem left, the wordmark after its right edge. The emblem is wider to the right of
+    its planet than the one-line mark was, so the text starts from its measured edge (COI-3893)."""
     font = font or WORDMARK_FONT
     outs = {}
+    x0, _, x1, _ = union(ring(), planet(), crescent(), spiral()).bounds
+    left, right = m.PLANET_C[0] - x0, x1 - m.PLANET_C[0]
     W, H = 1280, 640
-    size = 150
-    text = wordmark(font, 690, 300, size, stacked=True)
-    if text[2] > 520:
-        text = wordmark(font, 690, 300, size * 520 / text[2], stacked=True)
-    outs["banner"] = export("banner/sirens-seed-banner.svg", scene(W, H, 365, 330, 0.9, text=text), W, H, "Sirens SEED")
-    outs["banner-no-wordmark"] = export("banner/sirens-seed-banner-no-wordmark.svg", scene(W, H, 640, 330, 1.05), W, H,
+    s = 0.72
+    cx = 70 + left * s
+    tx = cx + right * s + 50
+    room = W - tx - 60
+    text = wordmark(font, tx, 300, 150, stacked=True)
+    if text[2] > room:
+        text = wordmark(font, tx, 300, 150 * room / text[2], stacked=True)
+    outs["banner"] = export("banner/sirens-seed-banner.svg", scene(W, H, cx, 330, s, text=text), W, H, "Sirens SEED")
+    outs["banner-no-wordmark"] = export("banner/sirens-seed-banner-no-wordmark.svg", scene(W, H, W / 2 - (right - left) * 0.45, 330, 0.9), W, H,
                                         "Sirens SEED")
     W, H = 1500, 500
-    text = wordmark(font, 640, 290, 120, stacked=False)
-    if text[2] > 780:
-        text = wordmark(font, 640, 290, 120 * 780 / text[2], stacked=False)
-    outs["header"] = export("banner/sirens-seed-header.svg", scene(W, H, 330, 262, 0.78, text=text), W, H, "Sirens SEED")
-    outs["header-no-wordmark"] = export("banner/sirens-seed-header-no-wordmark.svg", scene(W, H, 750, 262, 0.85), W, H,
+    s = 0.66
+    cx = 70 + left * s
+    tx = cx + right * s + 50
+    room = W - tx - 70
+    text = wordmark(font, tx, 290, 120, stacked=False)
+    if text[2] > room:
+        text = wordmark(font, tx, 290, 120 * room / text[2], stacked=False)
+    outs["header"] = export("banner/sirens-seed-header.svg", scene(W, H, cx, 262, s, text=text), W, H, "Sirens SEED")
+    outs["header-no-wordmark"] = export("banner/sirens-seed-header-no-wordmark.svg", scene(W, H, W / 2 - (right - left) * 0.38, 262, 0.76), W, H,
                                         "Sirens SEED")
     return outs
 

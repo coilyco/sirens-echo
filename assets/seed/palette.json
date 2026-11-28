@@ -1,16 +1,24 @@
 {
   "format": "sirens.seed.palette.v1",
-  "source": "Sampled from Kai's SEED society flag (COI-3836). The one copy: sirens-echo's generators read it through mark.py, and coilyco/website vendors it with a CI drift check (COI-3894).",
+  "source": "Sampled from Kai's in-game SEED society logo, 2026-11-28 (COI-3893), which replaced the earlier flag sample (COI-3836). The one copy: sirens-echo's generators read it through mark.py, and coilyco/website vendors it with a CI drift check (COI-3894).",
   "slots": {
     "teal": "#72CAD0",
     "violet": "#643DE9",
-    "navy": "#1E2B53",
-    "deep": "#1A0F48",
-    "deeper": "#120939",
+    "navy": "#1E2953",
+    "deep": "#180848",
+    "deeper": "#0E0738",
     "deepest": "#0B0528",
-    "green": "#66DD8A"
+    "green": "#66DD8A",
+    "periwinkle": "#829AE9"
   },
   "notes": {
-    "green": "The planet body, the moon, the word SEED and the gradient's green end. Treehouse green, the logo's #66DD8A, which Kai made Treehouse's one green everywhere (COI-3903, COI-3893). Not on the flag."
+    "green": "The planet and its ring. Treehouse green, the logo's #66DD8A, Kai's one green everywhere (COI-3903). The game renders it near #86DA92.",
+    "navy": "Sampled: the flag border, the spiral and the crescent wake.",
+    "deep": "Sampled: the flag field.",
+    "deeper": "Sampled: the field's darker inner circle.",
+    "deepest": "Not in the in-game logo. The banner and emoji ground, kept from COI-3836.",
+    "periwinkle": "Derived, not sampled: navy's hue (OKLCH 270) at L 0.70, the site accent and the word Sirens. 7.26:1 on deepest.",
+    "teal": "Out of the logo since COI-3893. Kept for the clinic sheet's Pantry group and nothing in the mark.",
+    "violet": "Out of the logo. The orbit cut's sparks and the infographics' accents."
   }
 }

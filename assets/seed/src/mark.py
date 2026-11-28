@@ -12,7 +12,8 @@ from pathlib import Path
 PALETTE = json.loads((Path(__file__).resolve().parent.parent / "palette.json").read_text())["slots"]
 TEAL, VIOLET, NAVY = PALETTE["teal"], PALETTE["violet"], PALETTE["navy"]
 P1, P2, P3 = PALETTE["deep"], PALETTE["deeper"], PALETTE["deepest"]
-GREEN = PALETTE["green"]  # the planet body, the moon and "SEED"; the flag emblem keeps teal
+GREEN = PALETTE["green"]  # the planet and its ring, as in the in-game logo (COI-3893)
+PERIWINKLE = PALETTE["periwinkle"]
 
 FLAG = dict(x0=5.0, y0=5.0, x1=760.0, y1=510.0, corner=22.0, border=36.0)
 FLAG_ARC_CX = FLAG["x1"] - (FLAG["y1"] - FLAG["y0"]) / 2
@@ -156,7 +157,7 @@ def ring_rot():
 _clip_n = 0
 
 
-def emblem(teal=TEAL, navy=NAVY, front_keyline=None, ring_front=False, ids=False):
+def emblem(teal=GREEN, navy=NAVY, front_keyline=None, ring_front=False, ids=False):
     """Planet, ring, crescent and spiral, in the flag's layer order (planet under crescent under spiral).
 
     ring_front draws the ring's near arc across the planet with a keyline in front_keyline,
