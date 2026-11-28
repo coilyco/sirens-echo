@@ -360,7 +360,7 @@ def emoji():
 
 
 def discord():
-    """Server icon, animated icon, banner, invite splash and role icons, sized to Discord's limits."""
+    """Server icon, animated icon, invite splash and role icons, sized to Discord's limits."""
     import anim
     outs = {}
     layers, box = icon_layers(BOLD, bleed=False)
@@ -374,8 +374,6 @@ def discord():
     outs["server-icon-animated"] = gif
     mp4.unlink()
     W, H = 1920, 1080
-    outs["server-banner"] = export("discord/server-banner.svg", scene(W, H, 960, 620, 1.55), W, H, "Sirens SEED",
-                                   scales=(1,))
     outs["invite-splash"] = export("discord/invite-splash.svg", scene(W, H, 1500, 560, 2.1, rings=(2.2, 1.5)), W, H,
                                    "Sirens SEED", scales=(1,), jpg=True)
     roles = ROOT / "discord" / "role-icons"
