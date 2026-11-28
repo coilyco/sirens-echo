@@ -413,6 +413,30 @@ def stickers():
     return outs
 
 
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+def guide():
+    """The clinic ingredient sheet: HTML from guide/clinic-ingredients.tsv, then a 2000px PNG."""
+    import tempfile
+
+    import clinic
+
+    d = ROOT / "guide"
+    page = d / "clinic-ingredients.html"
+    page.write_text(clinic.sheet(d / "clinic-ingredients.tsv"))
+    png = d / "clinic-ingredients.png"
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = pathlib.Path(tmp) / "raw.png"
+        subprocess.run([CHROME, "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=1",
+                        "--window-size=2000,3200", "--virtual-time-budget=8000", f"--screenshot={raw}",
+                        page.as_uri()], check=True, capture_output=True)
+        # trim the white below the sheet; 256 flat colours keep the file small
+        subprocess.run(["magick", str(raw), "-background", "white", "-trim", "+repage", "-strip", "+dither",
+                        "-colors", "256", str(png)], check=True)
+    return {"clinic-ingredients.html": page, "clinic-ingredients.png": png}
+
+
 if __name__ == "__main__":
     stages = sys.argv[1:] or ["logo"]
     for stage in stages:
