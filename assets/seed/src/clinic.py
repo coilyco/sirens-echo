@@ -2,65 +2,85 @@
 
 The rows are the clinic's market buy orders as Kai screenshotted them in #gaming-seed on
 2026-11-28 (COI-3873), kept in guide/clinic-ingredients.tsv: resource, refill to, max price
-per unit, reserved, status. The sheet shows the first three. The palette and type follow
-coilyco/website's src/sass/seed-ig.scss, so it sits beside the guide's own sheets.
+per unit, reserved, status. The sheet shows the first three. Colours are the SEED pack's six
+slots from mark.py (COI-3893), with tints mixed from them, and the type follows the guide.
 """
 import html
 import pathlib
+import re
+
+import mark as m
 
 GROUPS = (
-    ("Wood", "#c98a4b", ("Wood Pole", "Wood Peg", "Wood Planks", "Sanded Wood", "Lumber", "Wood Joint")),
-    ("Metal", "#2a9fd6", ("Iron Rod", "Iron Bolt", "Iron Plate", "Copper Wire", "Copper Pipe", "Steel Pipe",
+    ("Wood", "var(--navy)", ("Wood Pole", "Wood Peg", "Wood Planks", "Sanded Wood", "Lumber", "Wood Joint")),
+    ("Metal", "var(--violet)", ("Iron Rod", "Iron Bolt", "Iron Plate", "Copper Wire", "Copper Pipe", "Steel Pipe",
                           "Steel Bracket")),
-    ("Pantry", "#4ccdd2", ("Herbs", "Berries", "Mushroom", "Raw Algae", "Sugar", "Salt")),
-    ("Crafted", "#a58cff", ("Flaxa", "Flaxa Thread", "Fabric", "Plaxin", "Plaxin Sheet", "Glass")),
-    ("Chemistry and care", "#6a3bf2", ("Ethanol", "Antiseptics", "Surgical Knife", "Saline Drip", "Nutrient Drip")),
+    ("Pantry", "var(--teal)", ("Herbs", "Berries", "Mushroom", "Raw Algae", "Sugar", "Salt")),
+    ("Crafted", "var(--lilac)", ("Flaxa", "Flaxa Thread", "Fabric", "Plaxin", "Plaxin Sheet", "Glass")),
+    ("Chemistry and care", "var(--deep)", ("Ethanol", "Antiseptics", "Surgical Knife", "Saline Drip", "Nutrient Drip")),
 )
 
-WHALE = ('<svg class="whale" viewBox="-6 -10 112 112" aria-hidden="true"><g transform="rotate(90 50 46.63)">'
-         '<circle cx="50.001" cy="55.555" r="31.45" fill="#4b5a8a"/>'
-         '<g fill="none" stroke="#fff" stroke-width="12.25" stroke-linecap="round" stroke-linejoin="round">'
-         '<path d="M50 6.26V42.17A13.12 13.12 0 1 1 24.89 36.83"/>'
-         '<path d="M60.16 45.21A9.35 9.35 0 0 1 77.77 40.79A31.45 31.45 0 1 1 39.25 26.00C43.47 24.46 50.00 10.75 50.00 6.26"/>'
-         '</g><circle cx="43.37" cy="72.63" r="4" fill="#4b5a8a"/></g></svg>')
+def _mix(hex_, amount):
+    """A slot mixed toward white, amount 0..1 of the slot."""
+    rgb = [int(hex_[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(c * amount + 255 * (1 - amount)):02x}" for c in rgb)
+
+
+def tokens():
+    p = m.PALETTE
+    roots = {k: v for k, v in p.items()}
+    roots.update({"lilac": _mix(p["violet"], .55), "teal-16": _mix(p["teal"], .16), "violet-7": _mix(p["violet"], .07),
+                  "violet-12": _mix(p["violet"], .12), "violet-14": _mix(p["violet"], .14)})
+    return ":root{" + "".join(f"--{k}:{v};" for k, v in roots.items()) + "}"
+
+
+LOGO = pathlib.Path(__file__).resolve().parent.parent / "logo"
+
+
+def mark(cls):
+    """The SEED planet mark from the pack, inline, sized by CSS through `cls`."""
+    svg = (LOGO / "sirens-seed-mark.svg").read_text()
+    svg = re.sub(r"<title>.*?</title>", "", svg)
+    return re.sub(r'<svg ([^>]*?)width="[^"]*" height="[^"]*" role="img" aria-label="[^"]*"',
+                  rf'<svg class="{cls}" \1aria-hidden="true"', svg, count=1)
 
 CSS = """
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:#17132f;font-family:"Roboto",sans-serif}
-.sheet{width:2000px;background:radial-gradient(circle at 7% 88%,rgba(76,205,210,.16) 0 90px,transparent 92px),
- radial-gradient(circle at 94% 62%,rgba(106,59,242,.1) 0 120px,transparent 122px),linear-gradient(180deg,#e6f7f7,#ece6fb)}
+body{margin:0;background:#fff;color:var(--deepest);font-family:"Roboto",sans-serif}
+.sheet{width:2000px;background:radial-gradient(circle at 7% 88%,var(--teal-16) 0 90px,transparent 92px),
+ radial-gradient(circle at 94% 62%,var(--violet-12) 0 120px,transparent 122px),linear-gradient(180deg,var(--teal-16),var(--violet-14))}
 header{display:grid;grid-template-columns:560px 1fr 470px;align-items:center;gap:40px;padding:28px 56px;
- background:linear-gradient(100deg,#1b2a4a 0%,#2a1460 60%,#3b0896 100%);border-bottom:8px solid #4ccdd2}
+ background:linear-gradient(100deg,var(--navy) 0%,var(--deep) 60%,var(--violet) 100%);border-bottom:8px solid var(--teal)}
 .brand{display:flex;align-items:center;gap:24px}
-.whale{width:130px;height:130px}
-.word{font:700 88px/1 "Chakra Petch",sans-serif;background:linear-gradient(90deg,#4ccdd2,#a58cff);-webkit-background-clip:text;color:transparent}
-.tag{font:700 22px/1.25 "Chakra Petch",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#4ccdd2;margin-top:10px}
-.title{border:4px solid #4ccdd2;border-radius:26px;background:#120d2e;padding:26px 30px 22px;text-align:center}
+.planet{width:190px;height:auto}
+.word{font:700 70px/1 "Chakra Petch",sans-serif;color:var(--periwinkle);white-space:nowrap}.word b{color:var(--green)}
+.tag{font:700 22px/1.25 "Chakra Petch",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--teal);margin-top:10px}
+.title{border:4px solid var(--teal);border-radius:26px;background:var(--deeper);padding:26px 30px 22px;text-align:center}
 .title h1{margin:0;font:700 66px/1.05 "Chakra Petch",sans-serif;color:#fff}
-.title p{margin:14px 0 0;font:700 22px "Chakra Petch",sans-serif;letter-spacing:.08em;color:#4ccdd2;text-transform:uppercase}
-.aside{font:700 40px/1.15 "Caveat",cursive;color:#a58cff;transform:rotate(-3deg)}
+.title p{margin:14px 0 0;font:700 22px "Chakra Petch",sans-serif;letter-spacing:.08em;color:var(--teal);text-transform:uppercase}
+.aside{font:700 40px/1.15 "Caveat",cursive;color:var(--lilac);transform:rotate(-3deg)}
 main{padding:36px 56px 40px;display:grid;gap:30px}
-.intro{background:rgba(165,140,255,.18);border-radius:22px;padding:18px 28px;text-align:center;font-size:31px;color:#3b0896}
+.intro{background:rgba(165,140,255,.18);border-radius:22px;padding:18px 28px;text-align:center;font-size:31px;color:var(--violet)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;align-items:start}
 .card{background:#fff;border:5px solid var(--c);border-radius:30px;padding:22px 30px 18px}
 .card h2{margin:0 0 6px;display:flex;align-items:center;gap:14px;font:700 44px "Chakra Petch",sans-serif}
 .card h2 i{width:22px;height:22px;border-radius:50%;background:var(--c)}
 .cols,.row{display:grid;grid-template-columns:1fr 120px 150px;align-items:baseline}
-.cols{font:700 18px "Chakra Petch",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6c6890;padding:6px 0;border-bottom:2px solid #ebe5fd}
-.row{padding:9px 0;border-bottom:1px solid #f0edf9;font-size:31px}
+.cols{font:700 18px "Chakra Petch",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);padding:6px 0;border-bottom:2px solid var(--violet-12)}
+.row{padding:9px 0;border-bottom:1px solid var(--violet-7);font-size:31px}
 .row:last-child{border-bottom:0}
 .cols span+span,.row span+span{text-align:right;font-variant-numeric:tabular-nums}
-.keep{color:#6c6890}
-.pay{font:700 34px "Chakra Petch",sans-serif;color:#3b0896}
-.note{border:3px dashed #6a3bf2;border-radius:26px;padding:22px 28px;display:grid;gap:10px;align-content:start;background:rgba(255,255,255,.55)}
-.note p{margin:0;font:700 40px/1.15 "Caveat",cursive;color:#3b0896}
-footer{margin:0 56px 40px;border-radius:30px;background:linear-gradient(100deg,#120d2e,#3b0896);color:#fff;
- display:grid;grid-template-columns:110px 1fr auto;gap:28px;align-items:center;padding:26px 40px}
-footer .whale{width:100px;height:100px}
-footer h3{margin:0;font:700 34px "Chakra Petch",sans-serif;color:#4ccdd2}
+.keep{color:var(--navy)}
+.pay{font:700 34px "Chakra Petch",sans-serif;color:var(--violet)}
+.note{border:3px dashed var(--violet);border-radius:26px;padding:22px 28px;display:grid;gap:10px;align-content:start;background:rgba(255,255,255,.55)}
+.note p{margin:0;font:700 40px/1.15 "Caveat",cursive;color:var(--violet)}
+footer{margin:0 56px 40px;border-radius:30px;background:linear-gradient(100deg,var(--deeper),var(--violet));color:#fff;
+ display:grid;grid-template-columns:130px 1fr auto;gap:28px;align-items:center;padding:26px 40px}
+footer .planet{width:120px}
+footer h3{margin:0;font:700 34px "Chakra Petch",sans-serif;color:var(--teal)}
 footer ul{margin:8px 0 0;padding-left:28px;font-size:27px;line-height:1.4}
-footer .ver{margin-top:8px;color:#a58cff;font-size:24px}
-footer .hand{font:700 46px "Caveat",cursive;color:#a58cff}
+footer .ver{margin-top:8px;color:var(--lilac);font-size:24px}
+footer .hand{font:700 46px "Caveat",cursive;color:var(--lilac)}
 """
 
 
@@ -89,13 +109,13 @@ def sheet(tsv):
     fonts = ("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=Caveat:wght@700"
              "&family=Roboto:wght@400;700&display=block")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SEED clinic ingredients</title>
-<link rel="stylesheet" href="{fonts}"><style>{CSS}</style></head><body><div class="sheet" id="sheet">
-<header><div class="brand">{WHALE}<div><div class="word">Sirens</div><div class="tag">One trade each. Trade for the rest.</div></div></div>
+<link rel="stylesheet" href="{fonts}"><style>{tokens()}{CSS}</style></head><body><div class="sheet" id="sheet">
+<header><div class="brand">{mark("planet")}<div><div class="word">Sirens <b>SEED</b></div><div class="tag">One trade each. Trade for the rest.</div></div></div>
 <div class="title"><h1>Clinic Ingredients</h1><p>What the clinic buys for common medicine</p></div>
 <div class="aside">Keeps is the stock the clinic refills to. Pays up to is the most it pays, in coins, for one.</div></header>
 <main><div class="intro">The clinic buys these at the market, up to the price shown, until it has as many as it keeps.</div>
 <div class="grid">{"".join(cards)}</div></main>
-<footer>{WHALE}<div><h3>From the clinic's buy orders</h3><ul><li>{len(data)} ingredients, all on the COILYCO wallet.</li></ul>
+<footer>{mark("planet")}<div><h3>From the clinic's buy orders</h3><ul><li>{len(data)} ingredients, all on the COILYCO wallet.</li></ul>
 <div class="ver">SEED clinic // buy orders as of 2026-11-28</div></div><div class="hand">Stock the clinic, heal the town.</div></footer>
 </div></body></html>
 """

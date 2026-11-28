@@ -54,11 +54,11 @@ def mark_elems(w, draw=None, moon_phase=0.0, moon=True, uid="p", moon_scale=1.0)
     mr = w * 1.1 * moon_scale
     if draw is not None:
         mr *= max(0.0, min(1.0, (draw - 0.86) / 0.1))
-    moon_svg = (f'<circle cx="{m.f(mx)}" cy="{m.f(my)}" r="{m.f(mr)}" fill="{m.VIOLET}" '
+    moon_svg = (f'<circle cx="{m.f(mx)}" cy="{m.f(my)}" r="{m.f(mr)}" fill="{m.GREEN}" '
                 f'stroke="{m.P3}" stroke-width="{m.f(w / 2)}"/>') if moon and mr > 0 else ""
     pr = m.PLANET_R
     pcx, pcy = m.PLANET_C
-    body = [f'<circle cx="{pcx}" cy="{pcy}" r="{pr}" fill="{m.TEAL}"/>']
+    body = [f'<circle cx="{pcx}" cy="{pcy}" r="{pr}" fill="{m.GREEN}"/>']
     total = sum(_length(s) for s in segs)
     reveal = total * (1.0 if draw is None else draw)
     acc, drawn = 0.0, []
@@ -157,3 +157,38 @@ def draw_on(w, seconds=2.4, hold=1.2, fps=30, **kw):
     ease = lambda t: 1 - (1 - t) ** 3  # noqa: E731
     return ([frame(0.0, w, draw=ease(i / (n - 1)), pulse=False, **kw) for i in range(n)]
             + [frame(0.0, w, pulse=False, **kw)] * h)
+
+
+def ring_length():
+    """The ring's centre line, Ramanujan's ellipse perimeter."""
+    rx, ry = m.RING["rx"], m.RING["ry"]
+    h = ((rx - ry) / (rx + ry)) ** 2
+    return math.pi * (rx + ry) * (1 + 3 * h / (10 + math.sqrt(4 - 3 * h)))
+
+
+def ring_point(frac):
+    """A point `frac` of the way round the ring from its left end, in the flag frame."""
+    R = m.RING
+    t = math.pi + 2 * math.pi * frac
+    x, y = R["cx"] + R["rx"] * math.cos(t), R["cy"] + R["ry"] * math.sin(t)
+    a = math.radians(R["rot"])
+    dx, dy = x - R["cx"], y - R["cy"]
+    return R["cx"] + dx * math.cos(a) - dy * math.sin(a), R["cy"] + dx * math.sin(a) + dy * math.cos(a)
+
+
+def emblem_svg(phase=None, band=()):
+    """The in-game emblem (COI-3893). band is ((width, opacity, share, colour), ...), a light
+    running round the ring from `phase`. It sits under the planet, which hides its near half
+    as it hides the ring's."""
+    e = m.emblem()
+    if phase is None or not band:
+        return e
+    i = e.index("</g>") + 4
+    L = ring_length()
+    out = []
+    for width, op, share, colour in band:
+        seg = L * share
+        out.append(f'<g transform="{m.ring_rot()}"><path d="{m.ring_d()}" fill="none" stroke="{colour}" '
+                   f'stroke-opacity="{op}" stroke-width="{m.f(m.RING["w"] * width)}" stroke-linecap="round" '
+                   f'stroke-dasharray="{m.f(seg)} {m.f(L - seg)}" stroke-dashoffset="{m.f(-(phase % 1) * L)}"/></g>')
+    return e[:i] + "".join(out) + e[i:]
