@@ -118,5 +118,6 @@ How it runs:
 - [threads](docs/sirens-echo-threads.md) - serving several channels and guilds from one process.
 - [identity](docs/sirens-echo-identity.md) and [compose](docs/sirens-echo-compose.md) - who it says it is, and the role record behind that.
 - [justfile](justfile) - dev verbs, and catalog metadata.
+- [the Sirens SEED asset pack](assets/seed/) - logo, banner, Discord set and animation, built from Kai's SEED flag.
 
 Every doc is under [`docs/`](docs/), one page per surface.

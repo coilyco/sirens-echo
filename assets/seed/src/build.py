@@ -1,0 +1,389 @@
+"""Build the Sirens SEED pack's vector masters from mark.py.
+
+Run with `just seed-assets`. Every master is written as flat filled paths, one per color,
+so it opens the same in a browser, a design tool, or a rasteriser.
+"""
+import math
+import pathlib
+import subprocess
+import sys
+
+import pathops
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.pens.transformPen import TransformPen
+from fontTools.svgLib.path import parse_path
+
+import mark as m
+import oneline as o
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def P(d, xf=None):
+    path = pathops.Path()
+    pen = path.getPen()
+    parse_path(d, TransformPen(pen, xf) if xf else pen)
+    return path
+
+
+def rot(deg, cx, cy):
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return (c, s, -s, c, cx - c * cx + s * cy, cy - s * cx - c * cy)
+
+
+def op(a, b, kind):
+    return pathops.op(a, b, kind, fix_winding=True)
+
+
+def union(*ps):
+    out = pathops.Path()
+    for p in ps:
+        out = op(out, p, pathops.PathOp.UNION)
+    return out
+
+
+def minus(a, b):
+    return op(a, b, pathops.PathOp.DIFFERENCE)
+
+
+def inter(a, b):
+    return op(a, b, pathops.PathOp.INTERSECTION)
+
+
+def circle(cx, cy, r):
+    return P(m.circle_d(cx, cy, r))
+
+
+def ring():
+    centre = P(m.ring_d(), rot(m.RING["rot"], m.RING["cx"], m.RING["cy"]))
+    centre.stroke(m.RING["w"], pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    centre.convertConicsToQuads()
+    return union(centre)
+
+
+def planet():
+    return circle(*m.PLANET_C, m.PLANET_R)
+
+
+def spiral():
+    band, (hx, hy, hr) = m.spiral_band()
+    return union(P(band), circle(hx, hy, hr))
+
+
+def crescent():
+    return union(P(m.crescent_d()))
+
+
+def emblem_layers(clip=None):
+    layers = [(m.TEAL, ring()), (m.TEAL, planet()), (m.NAVY, crescent()), (m.NAVY, spiral())]
+    return [(c, inter(p, clip) if clip is not None else p) for c, p in layers]
+
+
+def flatten(layers):
+    """Painter's order in, one disjoint path per color out."""
+    covered = pathops.Path()
+    regions = []
+    for color, p in reversed(layers):
+        regions.append((color, minus(p, covered)))
+        covered = union(covered, p)
+    by_color = {}
+    for color, p in reversed(regions):
+        by_color[color] = union(by_color.get(color, pathops.Path()), p)
+    return [(c, p) for c, p in by_color.items() if p.area > 0.01]
+
+
+def d_of(path, xf):
+    pen = SVGPathPen(None, ntos=lambda v: m.f(v))
+    path.draw(TransformPen(pen, xf))
+    return pen.getCommands()
+
+
+def write_svg(name, layers, box, title, out_w=None, flat=True):
+    x, y, w, h = box
+    k = (out_w / w) if out_w else 1.0
+    xf = (k, 0, 0, k, -x * k, -y * k)
+    W, H = w * k, h * k
+    parts = flatten(layers) if flat else layers
+    body = "".join(f'<path fill="{c}" d="{d_of(p, xf)}"/>' for c, p in parts)
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {m.f(W)} {m.f(H)}" '
+           f'width="{m.f(W)}" height="{m.f(H)}" role="img" aria-label="{title}"><title>{title}</title>{body}</svg>\n')
+    out = ROOT / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(svg)
+    return out
+
+
+def flag_layers():
+    shape = P(m.flag_outline())
+    inner = P(m.flag_outline(inset=m.FLAG["border"]))
+    cx, cy = m.FIELD_C
+    r1, r2 = m.FIELD_RINGS
+    return ([(m.P1, shape), (m.P2, inter(circle(cx, cy, r1), shape)), (m.P3, inter(circle(cx, cy, r2), shape))]
+            + emblem_layers(shape) + [(m.NAVY, minus(shape, inner))])
+
+
+def flag_box():
+    F = m.FLAG
+    return (F["x0"], F["y0"], F["x1"] - F["x0"], F["y1"] - F["y0"])
+
+
+def circle_crop_layers():
+    cx, cy, r = (m.FLAG["x0"] + m.FLAG["x1"]) / 2, (m.FLAG["y0"] + m.FLAG["y1"]) / 2, (m.FLAG["y1"] - m.FLAG["y0"]) / 2
+    disc = circle(cx, cy, r)
+    fx, fy = m.FIELD_C
+    r1, r2 = m.FIELD_RINGS
+    layers = ([(m.P1, disc), (m.P2, inter(circle(fx, fy, r1), disc)), (m.P3, inter(circle(fx, fy, r2), disc))]
+              + emblem_layers(disc) + [(m.NAVY, minus(disc, circle(cx, cy, r - m.FLAG["border"])))])
+    return layers, (cx - r, cy - r, 2 * r, 2 * r)
+
+
+def mark_box(pad=12):
+    x0, y0, x1, y1 = union(ring(), planet(), crescent(), spiral()).bounds
+    return (x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad)
+
+
+def mono(color):
+    solid = minus(union(ring(), planet()), union(crescent(), spiral()))
+    return [(color, solid)]
+
+
+def render_png(svg, png, w, h=None):
+    png.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ["rsvg-convert", "-w", str(w)] + (["-h", str(h)] if h else []) + [str(svg), "-o", str(png)]
+    subprocess.run(cmd, check=True)
+
+
+BOLD = 28.0
+
+
+def rounded_rect(x, y, w, h, r):
+    return P(f"M{x+r} {y} H{x+w-r} A{r} {r} 0 0 1 {x+w} {y+r} V{y+h-r} A{r} {r} 0 0 1 {x+w-r} {y+h} "
+             f"H{x+r} A{r} {r} 0 0 1 {x} {y+h-r} V{y+r} A{r} {r} 0 0 1 {x+r} {y}Z")
+
+
+def spaced(points, gap=2.0):
+    """Drop points closer than gap to the last kept one. Skia's boolean ops fail on near-duplicates."""
+    out = [points[0]]
+    for q in points[1:-1]:
+        if math.hypot(q[0] - out[-1][0], q[1] - out[-1][1]) >= gap:
+            out.append(q)
+    return out + [points[-1]]
+
+
+def stroked(points, w):
+    path = P(o.d_of(spaced(points)))
+    path.stroke(w, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    path.convertConicsToQuads()
+    return union(path)
+
+
+def oneline_parts(w, moon_frac=0.0):
+    """The line, with a gap knocked out round the moon, the moon, and the gap itself."""
+    line = union(*(stroked(s, w) for s in o.line_paths(o.best_join(), 0.8)))
+    mx, my = o.moon_pos(moon_frac)
+    mr = w * 1.1
+    gap = circle(mx, my, mr + w / 2)
+    return minus(line, gap), circle(mx, my, mr), gap
+
+
+def mark_parts(w, moon_frac=0.0):
+    """SEED's colours: a teal planet with the line navy across it, and teal where it leaves as the ring."""
+    line, moon, gap = oneline_parts(w, moon_frac)
+    planet = circle(*m.PLANET_C, m.PLANET_R)
+    return {"planet": minus(planet, gap), "inside": inter(line, planet), "ring": minus(line, planet), "moon": moon}
+
+
+def mark_layers(w, moon_frac=0.0, xf=None):
+    parts = mark_parts(w, moon_frac)
+    if xf:
+        parts = {k: v.transform(*xf) for k, v in parts.items()}
+    return [(m.TEAL, parts["planet"]), (m.NAVY, parts["inside"]), (m.TEAL, parts["ring"]), (m.VIOLET, parts["moon"])]
+
+
+def oneline_layers(w, ground=None, clip=None, moon_frac=0.0):
+    layers = [(m.P3, ground)] if ground is not None else []
+    layers += mark_layers(w, moon_frac)
+    if clip is not None:
+        layers = [(c, p if p is ground else inter(p, clip)) for c, p in layers]
+    return layers
+
+
+def oneline_mono(w, color):
+    """One colour: the planet with the spiral cut out of it, as in SEED, plus the ring and the moon."""
+    parts = mark_parts(w)
+    return [(color, union(minus(parts["planet"], parts["inside"]), parts["ring"], parts["moon"]))]
+
+
+def oneline_box(w, pad=None):
+    parts = mark_parts(w)
+    x0, y0, x1, y1 = union(*parts.values()).bounds
+    pad = w if pad is None else pad
+    return (x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad)
+
+
+def icon_layers(w, bleed, moon_frac=-0.1):
+    """Round icon. Fit shows the whole mark, bleed crops the ring at the rim so the spiral reads larger."""
+    cx, cy = m.PLANET_C[0], 256.0
+    r = 214.0 if bleed else 318.0
+    disc = circle(cx, cy, r)
+    return oneline_layers(w, ground=disc, clip=disc, moon_frac=moon_frac), (cx - r, cy - r, 2 * r, 2 * r)
+
+
+def logo():
+    outs = {}
+    w = BOLD
+    box = oneline_box(w)
+    outs["mark"] = write_svg("logo/sirens-seed-mark.svg", oneline_layers(w), box, "Sirens SEED", out_w=1200)
+    for color, cname in ((m.TEAL, "teal"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
+        outs[f"mono-{cname}"] = write_svg(f"logo/sirens-seed-mono-{cname}.svg", oneline_mono(w, color), box,
+                                          "Sirens SEED", out_w=1200)
+    outs["society-flag"] = write_svg("logo/sirens-seed-society-flag.svg", flag_layers(), flag_box(),
+                                     "Sirens SEED society flag", out_w=1510)
+    for name, svg in outs.items():
+        for px in (2048, 1024, 512):
+            render_png(svg, ROOT / "logo" / "png" / f"sirens-seed-{name}-{px}.png", px)
+    return outs
+
+
+FONTS = {"chakra-petch": ("ChakraPetch-Bold.ttf", None)}
+WORDMARK_FONT = "chakra-petch"
+INK = "#EDEAFB"
+
+
+def placed(path, cx, cy, s):
+    """Move a path from the flag frame so the planet centre lands on (cx, cy) at scale s."""
+    pcx, pcy = m.PLANET_C
+    return path.transform(s, 0, 0, s, cx - pcx * s, cy - pcy * s)
+
+
+def wordmark(font, x, y, size, stacked, anchor="start"):
+    """Outlined 'Sirens' and 'SEED' as pathops paths, with their combined width and height."""
+    import textpath as tp
+    fpath, axes = FONTS[font]
+    fpath = str(pathlib.Path(__file__).resolve().parent / "fonts" / fpath)
+    if stacked:
+        _, w1 = tp.text_path(fpath, "Sirens", size, axes=axes)
+        _, w2 = tp.text_path(fpath, "SEED", size, tracking=0.06, axes=axes)
+        width = max(w1, w2)
+        x0 = x - width / 2 if anchor == "middle" else x
+        d1, _ = tp.text_path(fpath, "Sirens", size, x0, y, axes=axes)
+        d2, _ = tp.text_path(fpath, "SEED", size, x0, y + size * 0.98, tracking=0.06, axes=axes)
+        return P(d1), P(d2), width
+    _, w1 = tp.text_path(fpath, "Sirens", size, axes=axes)
+    _, w2 = tp.text_path(fpath, "SEED", size, tracking=0.06, axes=axes)
+    gap = size * 0.28
+    width = w1 + gap + w2
+    x0 = x - width / 2 if anchor == "middle" else x
+    d1, _ = tp.text_path(fpath, "Sirens", size, x0, y, axes=axes)
+    d2, _ = tp.text_path(fpath, "SEED", size, x0 + w1 + gap, y, tracking=0.06, axes=axes)
+    return P(d1), P(d2), width
+
+
+def scene(W, H, cx, cy, s, w=BOLD, text=None, rings=(2.5, 1.7)):
+    """Banner layers: the flag's rings field centred on the mark, the mark, then the wordmark."""
+    rp = m.PLANET_R * s
+    layers = [(m.P3, rounded_rect(0, 0, W, H, 0.001)),
+              (m.P2, circle(cx, cy, rp * rings[0])),
+              (m.P1, circle(cx, cy, rp * rings[1]))]
+    pcx, pcy = m.PLANET_C
+    layers += mark_layers(w, xf=(s, 0, 0, s, cx - pcx * s, cy - pcy * s))
+    if text:
+        a, b, _ = text
+        layers += [(m.TEAL, a), (INK, b)]
+    clip = rounded_rect(0, 0, W, H, 0.001)
+    return [(c, p if i == 0 else inter(p, clip)) for i, (c, p) in enumerate(layers)]
+
+
+def export(name, layers, W, H, title, scales=(1, 2), jpg=False):
+    svg = write_svg(name, layers, (0, 0, W, H), title, flat=False)
+    for k in scales:
+        suffix = "" if k == 1 else f"@{k}x"
+        png = ROOT / pathlib.Path(name).parent / "png" / f"{pathlib.Path(name).stem}{suffix}.png"
+        render_png(svg, png, int(W * k))
+        if jpg:
+            subprocess.run(["magick", str(png), "-quality", "92", str(png.with_suffix(".jpg"))], check=True)
+    return svg
+
+
+def banner(font=None):
+    font = font or WORDMARK_FONT
+    outs = {}
+    W, H = 1280, 640
+    size = 150
+    text = wordmark(font, 690, 300, size, stacked=True)
+    if text[2] > 520:
+        text = wordmark(font, 690, 300, size * 520 / text[2], stacked=True)
+    outs["banner"] = export("banner/sirens-seed-banner.svg", scene(W, H, 365, 330, 0.9, text=text), W, H, "Sirens SEED")
+    outs["banner-no-wordmark"] = export("banner/sirens-seed-banner-no-wordmark.svg", scene(W, H, 640, 330, 1.05), W, H,
+                                        "Sirens SEED")
+    W, H = 1500, 500
+    text = wordmark(font, 640, 290, 120, stacked=False)
+    if text[2] > 780:
+        text = wordmark(font, 640, 290, 120 * 780 / text[2], stacked=False)
+    outs["header"] = export("banner/sirens-seed-header.svg", scene(W, H, 330, 262, 0.78, text=text), W, H, "Sirens SEED")
+    outs["header-no-wordmark"] = export("banner/sirens-seed-header-no-wordmark.svg", scene(W, H, 750, 262, 0.85), W, H,
+                                        "Sirens SEED")
+    return outs
+
+
+def emoji():
+    """Every emoji at 128x128. Discord caps each at 256 KiB, checked here."""
+    import anim
+    import emoji as e
+    outs = {}
+    d = ROOT / "discord" / "emoji"
+    d.mkdir(parents=True, exist_ok=True)
+    for name, fn in e.STATIC.items():
+        svg = d / f"{name}.svg"
+        svg.write_text(fn())
+        render_png(svg, d / f"{name}.png", 128, 128)
+        outs[name] = d / f"{name}.png"
+    for name, (fn, fps) in e.ANIMATED.items():
+        gif, = anim.render(fn(), d / name, 128, fps=fps, mp4=False, gif_colors=64)
+        outs[name] = gif
+    for name, path in outs.items():
+        size = path.stat().st_size
+        if size >= 256 * 1024:
+            raise SystemExit(f"{path.name} is {size} bytes, over Discord's 256 KiB emoji cap")
+    return outs
+
+
+
+def discord():
+    """Role icons, sized to Discord's limits. The server keeps its Sirens icon and splash."""
+    outs = {}
+    roles = ROOT / "discord" / "role-icons"
+    roles.mkdir(parents=True, exist_ok=True)
+    for name in ("planet", "society-flag"):
+        if name == "planet":
+            layers, box = icon_layers(BOLD, bleed=False)
+            svg = write_svg("discord/role-icons/planet.svg", layers, box, "Sirens SEED", out_w=64)
+        else:
+            fl, fb = circle_crop_layers()
+            svg = write_svg("discord/role-icons/society-flag.svg", fl, fb, "Sirens SEED society flag", out_w=64)
+        png = roles / f"{name}.png"
+        render_png(svg, png, 64, 64)
+        if png.stat().st_size > 256 * 1024:
+            raise SystemExit(f"{png.name} is over Discord's 256 KB role icon cap")
+        outs[f"role-{name}"] = png
+    return outs
+
+
+def animation():
+    """The orbit loop, as GIF and MP4."""
+    import anim
+    import hype
+    outs = {}
+    frames = hype.hype_loop(BOLD, seconds=3.2, fps=30, laps=2)
+    for p in anim.render(frames, ROOT / "animation" / "sirens-seed-loop", 720, fps=30, gif_colors=128):
+        outs[p.name] = p
+    return outs
+
+
+if __name__ == "__main__":
+    stages = sys.argv[1:] or ["logo"]
+    for stage in stages:
+        result = globals()[stage]()
+        for k, v in (result or {}).items():
+            print(f"{stage}: {k} -> {v.relative_to(ROOT)}")
