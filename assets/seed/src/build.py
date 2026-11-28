@@ -155,7 +155,6 @@ def render_png(svg, png, w, h=None):
 
 
 BOLD = 28.0
-TILE = (60.0, 40.0, 650.0, 440.0, 90.0)
 
 
 def rounded_rect(x, y, w, h, r):
@@ -235,22 +234,14 @@ def logo():
     outs = {}
     w = BOLD
     box = oneline_box(w)
-    tx, ty, tw, th, tr = TILE
     outs["mark"] = write_svg("logo/sirens-seed-mark.svg", oneline_layers(w), box, "Sirens SEED", out_w=1200)
-    outs["tile"] = write_svg("logo/sirens-seed-tile.svg", oneline_layers(w, ground=rounded_rect(tx, ty, tw, th, tr)),
-                             (tx, ty, tw, th), "Sirens SEED", out_w=1300)
     for color, cname in ((m.TEAL, "teal"), ("#FFFFFF", "white"), (m.NAVY, "navy")):
         outs[f"mono-{cname}"] = write_svg(f"logo/sirens-seed-mono-{cname}.svg", oneline_mono(w, color), box,
                                           "Sirens SEED", out_w=1200)
-    for bleed in (False, True):
-        layers, ibox = icon_layers(w, bleed)
-        key = f"icon-{'bleed' if bleed else 'fit'}"
-        outs[key] = write_svg(f"logo/sirens-seed-{key}.svg", layers, ibox, "Sirens SEED", out_w=1024)
     outs["society-flag"] = write_svg("logo/sirens-seed-society-flag.svg", flag_layers(), flag_box(),
                                      "Sirens SEED society flag", out_w=1510)
     for name, svg in outs.items():
-        widths = (1024, 512, 256, 128, 64) if name.startswith("icon") else (2048, 1024, 512)
-        for px in widths:
+        for px in (2048, 1024, 512):
             render_png(svg, ROOT / "logo" / "png" / f"sirens-seed-{name}-{px}.png", px)
     return outs
 
