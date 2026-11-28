@@ -46,11 +46,37 @@ def moon_at(phase):
     return (x, y), not behind
 
 
+def mark_elems(w, draw=None, moon_phase=0.0, moon=True, uid="p", moon_scale=1.0):
+    """The mark as stroked SVG: moon-behind, then the planet and line, then moon-in-front."""
+    segs = o.line_paths(o.best_join(), 0.8)
+    attrs = f'fill="none" stroke-width="{m.f(w)}" stroke-linecap="round" stroke-linejoin="round"'
+    (mx, my), front = moon_at(moon_phase)
+    mr = w * 1.1 * moon_scale
+    if draw is not None:
+        mr *= max(0.0, min(1.0, (draw - 0.86) / 0.1))
+    moon_svg = (f'<circle cx="{m.f(mx)}" cy="{m.f(my)}" r="{m.f(mr)}" fill="{m.VIOLET}" '
+                f'stroke="{m.P3}" stroke-width="{m.f(w / 2)}"/>') if moon and mr > 0 else ""
+    pr = m.PLANET_R
+    pcx, pcy = m.PLANET_C
+    body = [f'<circle cx="{pcx}" cy="{pcy}" r="{pr}" fill="{m.TEAL}"/>']
+    total = sum(_length(s) for s in segs)
+    reveal = total * (1.0 if draw is None else draw)
+    acc, drawn = 0.0, []
+    for s in segs:
+        L = _length(s)
+        visible = _sub(s, 0, reveal - acc) if reveal < acc + L else s
+        if len(visible) > 1:
+            drawn.append(o.d_of(visible))
+        acc += L
+    body += [f'<path d="{d}" {attrs} stroke="{m.TEAL}"/>' for d in drawn]
+    body.append(f'<clipPath id="{uid}"><circle cx="{pcx}" cy="{pcy}" r="{pr}"/></clipPath>'
+                f'<g clip-path="url(#{uid})">' + "".join(f'<path d="{d}" {attrs} stroke="{m.NAVY}"/>' for d in drawn)
+                + "</g>")
+    return (moon_svg if not front else ""), "".join(body), (moon_svg if front else ""), total, segs
+
+
 def frame(phase, w, ground="tile", draw=None, pulse=True, moon=True, box=None):
     """One frame as SVG. draw 0..1 reveals the line along its length, for the draw-on cut."""
-    join = o.best_join()
-    segs = o.line_paths(join, 0.8)
-    attrs = f'fill="none" stroke-width="{m.f(w)}" stroke-linecap="round" stroke-linejoin="round"'
     parts = []
     x0, y0, W, H = box or (60, 40, 650, 440)
     if ground == "tile":
@@ -58,25 +84,8 @@ def frame(phase, w, ground="tile", draw=None, pulse=True, moon=True, box=None):
     elif ground == "circle":
         cx, cy, r = x0 + W / 2, y0 + H / 2, W / 2
         parts.append(f'<circle cx="{m.f(cx)}" cy="{m.f(cy)}" r="{m.f(r)}" fill="{m.P3}"/>')
-    (mx, my), front = moon_at(phase)
-    mr = w * 1.1
-    if draw is not None:
-        mr *= max(0.0, min(1.0, (draw - 0.86) / 0.1))
-    moon_svg = (f'<circle cx="{m.f(mx)}" cy="{m.f(my)}" r="{m.f(mr)}" fill="{m.VIOLET}" '
-                f'stroke="{m.P3}" stroke-width="{m.f(w / 2)}"/>')
-    if moon and mr > 0 and not front:
-        parts.append(moon_svg)
-    if ground in ("tile", "circle"):
-        parts.append(f'<circle cx="{m.PLANET_C[0]}" cy="{m.PLANET_C[1]}" r="160" fill="{m.P1}"/>')
-    total = sum(_length(s) for s in segs)
-    reveal = total * (1.0 if draw is None else draw)
-    acc = 0.0
-    for s in segs:
-        L = _length(s)
-        visible = _sub(s, 0, reveal - acc) if reveal < acc + L else s
-        if len(visible) > 1:
-            parts.append(f'<path d="{o.d_of(visible)}" {attrs} stroke="{m.TEAL}"/>')
-        acc += L
+    back, body, front, total, segs = mark_elems(w, draw, phase, moon)
+    parts += [back, body]
     if pulse and draw is None:
         head = total * phase
         tail_len = total * 0.18
@@ -89,12 +98,19 @@ def frame(phase, w, ground="tile", draw=None, pulse=True, moon=True, box=None):
                     parts.append(f'<path d="{o.d_of(seg)}" fill="none" stroke-width="{m.f(w * 0.45)}" '
                                  f'stroke-linecap="round" stroke="#FFFFFF" stroke-opacity=".75"/>')
             acc += L
-    if moon and mr > 0 and front:
-        parts.append(moon_svg)
+    parts.append(front)
+    return wrap(parts, (x0, y0, W, H), ground)
+
+
+def wrap(parts, box, ground):
+    x0, y0, W, H = box
     head = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{m.f(x0)} {m.f(y0)} {m.f(W)} {m.f(H)}">'
     if ground == "circle":
         cx, cy, r = x0 + W / 2, y0 + H / 2, W / 2
         return (head + f'<defs><clipPath id="c"><circle cx="{m.f(cx)}" cy="{m.f(cy)}" r="{m.f(r)}"/></clipPath></defs>'
+                + '<g clip-path="url(#c)">' + "".join(parts) + "</g></svg>\n")
+    if ground == "tile":
+        return (head + f'<defs><clipPath id="c"><rect x="{x0}" y="{y0}" width="{W}" height="{H}" rx="90"/></clipPath></defs>'
                 + '<g clip-path="url(#c)">' + "".join(parts) + "</g></svg>\n")
     return head + "".join(parts) + "</svg>\n"
 

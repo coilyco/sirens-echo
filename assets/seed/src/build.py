@@ -180,32 +180,45 @@ def stroked(points, w):
 
 
 def oneline_parts(w, moon_frac=0.0):
-    """The line, with a gap knocked out round the moon, and the moon itself."""
+    """The line, with a gap knocked out round the moon, the moon, and the gap itself."""
     line = union(*(stroked(s, w) for s in o.line_paths(o.best_join(), 0.8)))
     mx, my = o.moon_pos(moon_frac)
     mr = w * 1.1
-    return minus(line, circle(mx, my, mr + w / 2)), circle(mx, my, mr)
+    gap = circle(mx, my, mr + w / 2)
+    return minus(line, gap), circle(mx, my, mr), gap
+
+
+def mark_parts(w, moon_frac=0.0):
+    """SEED's colours: a teal planet with the line navy across it, and teal where it leaves as the ring."""
+    line, moon, gap = oneline_parts(w, moon_frac)
+    planet = circle(*m.PLANET_C, m.PLANET_R)
+    return {"planet": minus(planet, gap), "inside": inter(line, planet), "ring": minus(line, planet), "moon": moon}
+
+
+def mark_layers(w, moon_frac=0.0, xf=None):
+    parts = mark_parts(w, moon_frac)
+    if xf:
+        parts = {k: v.transform(*xf) for k, v in parts.items()}
+    return [(m.TEAL, parts["planet"]), (m.NAVY, parts["inside"]), (m.TEAL, parts["ring"]), (m.VIOLET, parts["moon"])]
 
 
 def oneline_layers(w, ground=None, clip=None, moon_frac=0.0):
-    line, moon = oneline_parts(w, moon_frac)
-    layers = []
-    if ground is not None:
-        layers += [(m.P3, ground), (m.P1, circle(*m.PLANET_C, 160))]
-    layers += [(m.TEAL, line), (m.VIOLET, moon)]
+    layers = [(m.P3, ground)] if ground is not None else []
+    layers += mark_layers(w, moon_frac)
     if clip is not None:
         layers = [(c, p if p is ground else inter(p, clip)) for c, p in layers]
     return layers
 
 
 def oneline_mono(w, color):
-    line, moon = oneline_parts(w)
-    return [(color, union(line, moon))]
+    """One colour: the planet with the spiral cut out of it, as in SEED, plus the ring and the moon."""
+    parts = mark_parts(w)
+    return [(color, union(minus(parts["planet"], parts["inside"]), parts["ring"], parts["moon"]))]
 
 
 def oneline_box(w, pad=None):
-    line, moon = oneline_parts(w)
-    x0, y0, x1, y1 = union(line, moon).bounds
+    parts = mark_parts(w)
+    x0, y0, x1, y1 = union(*parts.values()).bounds
     pad = w if pad is None else pad
     return (x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad)
 
@@ -280,13 +293,12 @@ def wordmark(font, x, y, size, stacked, anchor="start"):
 
 def scene(W, H, cx, cy, s, w=WEIGHTS["regular"], text=None, rings=(2.5, 1.7)):
     """Banner layers: the flag's rings field centred on the mark, the mark, then the wordmark."""
-    rp = 160 * s
+    rp = m.PLANET_R * s
     layers = [(m.P3, rounded_rect(0, 0, W, H, 0.001)),
               (m.P2, circle(cx, cy, rp * rings[0])),
-              (m.P1, circle(cx, cy, rp * rings[1])),
-              (m.P2, circle(cx, cy, rp))]
-    line, moon = oneline_parts(w)
-    layers += [(m.TEAL, placed(line, cx, cy, s)), (m.VIOLET, placed(moon, cx, cy, s))]
+              (m.P1, circle(cx, cy, rp * rings[1]))]
+    pcx, pcy = m.PLANET_C
+    layers += mark_layers(w, xf=(s, 0, 0, s, cx - pcx * s, cy - pcy * s))
     if text:
         a, b, _ = text
         layers += [(m.TEAL, a), (INK, b)]
@@ -358,7 +370,8 @@ def discord():
     render_png(icon, ROOT / "discord" / "server-icon.png", 1024)
     outs["server-icon"] = ROOT / "discord" / "server-icon.png"
     cx, cy, r = box[0] + box[2] / 2, box[1] + box[3] / 2, box[2] / 2
-    gif, mp4 = anim.render(anim.logo_loop(WEIGHTS["bold"], seconds=4, fps=20, ground="circle", box=box),
+    import hype
+    gif, mp4 = anim.render(hype.hype_loop(WEIGHTS["bold"], seconds=3.2, fps=20, ground="circle", box=box),
                            ROOT / "discord" / "server-icon-animated", 512, fps=20, gif_colors=96)
     outs["server-icon-animated"] = gif
     mp4.unlink()
@@ -391,11 +404,12 @@ def discord():
 
 
 def animation():
-    """The logo loop and the draw-on, as GIF and MP4."""
+    """The loud logo loop and the draw-on, as GIF and MP4."""
     import anim
+    import hype
     outs = {}
-    for name, frames in (("sirens-seed-loop", anim.logo_loop(WEIGHTS["regular"], seconds=4, fps=30)),
-                         ("sirens-seed-draw-on", anim.draw_on(WEIGHTS["regular"]))):
+    for name, frames in (("sirens-seed-loop", hype.hype_loop(WEIGHTS["regular"], seconds=3.2, fps=30)),
+                         ("sirens-seed-draw-on", hype.hype_draw_on(WEIGHTS["regular"]))):
         for p in anim.render(frames, ROOT / "animation" / name, 720, fps=30, gif_colors=128):
             outs[p.name] = p
     return outs
