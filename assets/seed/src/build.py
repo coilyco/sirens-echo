@@ -382,10 +382,7 @@ def animation():
 
 
 def stickers():
-    """The Discord sticker duo at 320x320 APNG, checked against Discord's 512 KiB sticker cap.
-
-    Every candidate builds until Kai picks one shimmer and one wave (COI-3861).
-    """
+    """The Discord sticker duo at 320x320 APNG, checked against Discord's 512 KiB and 5 s caps."""
     import io
 
     from PIL import Image
@@ -401,12 +398,9 @@ def stickers():
 
     d = ROOT / "discord" / "stickers"
     d.mkdir(parents=True, exist_ok=True)
-    jobs = {
-        "seed_shimmer_orbit": (sticker.frames(fps=20, orbit=True), 20),
-        "seed_shimmer_still": (sticker.frames(fps=25, orbit=False, ground="none"), 25),
-    }
-    for form in wave.FORMS:
-        jobs[f"sirens_wave_{form}"] = (wave.frames(form, fps=20), 20)
+    for old in d.glob("*.png"):
+        old.unlink()
+    jobs = {"seed_shimmer": (sticker.frames(fps=20), 20), "sirens_wave": (wave.frames(fps=20), 20)}
     outs = {}
     for name, (svgs, fps) in jobs.items():
         if len(svgs) / fps > 5:
