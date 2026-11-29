@@ -18,3 +18,4 @@ site-artifact/
 # Live eval output). raw/ is that output by name.
 /.eval-live/
 /eval/**/raw/
+__pycache__/
