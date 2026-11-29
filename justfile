@@ -38,6 +38,10 @@ smoke *ARGS:
 seed-assets *ARGS:
     @cd assets/seed/src && uv run --no-project --with skia-pathops==0.9.2 --with fonttools==4.69.1 --with pillow==12.3.0 python build.py "$@"
 
+# Rebuild the Sirens Eco brand pack from its vector source. Stages: logo, banner, discord.
+eco-assets *ARGS:
+    @cd assets/eco/src && uv run --no-project --with skia-pathops==0.9.2 --with fonttools==4.69.1 python build.py "$@"
+
 # Build the production container image locally.
 image *ARGS:
     @bash scripts/build-image-local.sh "$@"

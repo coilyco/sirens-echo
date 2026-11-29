@@ -1,0 +1,23 @@
+{
+  "format": "sirens.eco.palette.v1",
+  "source": "Sirens Eco brand pack, 2026-11-28 (COI-3986). The green is Kai's one green (COI-3903). Teal, violet, periwinkle and the night grounds are sampled from the Sirens Discord banners, so the two packs sit together.",
+  "slots": {
+    "green": "#66DD8A",
+    "teal": "#4CCDD2",
+    "violet": "#6A3BF2",
+    "periwinkle": "#A58CFF",
+    "night": "#080711",
+    "dusk": "#120D2E",
+    "sea": "#3B0896",
+    "deepest": "#0B0528",
+    "green-on-light": "#16682F",
+    "teal-on-light": "#1A6E74"
+  },
+  "notes": {
+    "green": "The crozier stroke and the start of the wordmark. 11.7:1 on night.",
+    "teal": "The end of the wordmark and the leaf tip, shared with Sirens. 10.46:1 on night.",
+    "violet": "The leaf base, the Sirens bill colour. Decorative only, 3.36:1 on night, never text.",
+    "green-on-light": "The light mark's stroke and the light wordmark's start. 6.87:1 on white.",
+    "teal-on-light": "The light wordmark's end and the light leaf tip. 5.95:1 on white."
+  }
+}
