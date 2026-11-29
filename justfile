@@ -42,6 +42,10 @@ seed-assets *ARGS:
 eco-assets *ARGS:
     @cd assets/eco/src && uv run --no-project --with skia-pathops==0.9.2 --with fonttools==4.69.1 python build.py "$@"
 
+# Render the Sirens Eco icon-round candidates and their review rasters into DIR (COI-3986).
+eco-candidates DIR:
+    @cd assets/eco/src && uv run --no-project --with skia-pathops==0.9.2 --with fonttools==4.69.1 python candidates.py "{{DIR}}"
+
 # Build the production container image locally.
 image *ARGS:
     @bash scripts/build-image-local.sh "$@"
