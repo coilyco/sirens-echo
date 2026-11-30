@@ -6,7 +6,8 @@ JSON object with `author`, `content`, an optional `request_id`, and optional bou
 returns the validated reply without sending a Discord message. **It bypasses only Discord's channel,
 mention, and duplicate gates**: admission, Agent Proxy, MCP tool calls, response validation, grounding,
 and guarded issue handling are unchanged. The listener also serves `POST /v1/message`, a
-verbatim post to an allowlisted channel. See [transports](sirens-echo-transports.md#posting-a-message).
+verbatim post to an allowlisted channel, and `POST /v1/forward`, a Discord forward between two. See
+[transports](sirens-echo-transports.md#posting-and-forwarding-a-message).
 
 The same turn is served over MCP at `/mcp` on the same listener, as a single `turn` tool taking
 `author`, `content`, and optional `history`, so a fleet client reaches Echo natively instead of learning
