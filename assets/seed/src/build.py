@@ -382,6 +382,64 @@ def banner(font=None):
     return outs
 
 
+# Each aspect ratio is its own layout, drawn once as an SVG at its first size and rendered
+# to every size that shares the ratio, so nothing is stretched or letterboxed (COI-4089).
+DESKTOP = {"16x9": ((1920, 1080), (2560, 1440), (3840, 2160)),
+           "16x10": ((1920, 1200), (2560, 1600)),
+           "21x9": ((3440, 1440),)}
+
+
+def desktop_scene(W, H, variant, text_on, font=None):
+    """The banner's composition on a W x H frame 640 high: the group centred, shrunk to leave margin."""
+    x0, _, x1, _ = union(ring(), planet(), crescent(), spiral()).bounds
+    left, right = m.PLANET_C[0] - x0, x1 - m.PLANET_C[0]
+    if not text_on:
+        z = 0.8
+        s = 0.9 * z
+        # halfway between centring the emblem and the rings, which sit on the planet
+        return scene(W, H, W / 2 - (right - left) * s / 4, H / 2 + 10 * z, s, variant=variant)
+    font = font or WORDMARK_FONT
+    width = wordmark(font, 0, 0, 150, stacked=True)[2]
+    group = (left + right) * 0.72 + 50 + width
+    z = min(0.8, 0.75 * W / group)
+    s = 0.72 * z
+    cx = (W - group * z) / 2 + left * s
+    text = wordmark(font, cx + right * s + 50 * z, H / 2 - 20 * z, 150 * z, stacked=True)
+    return scene(W, H, cx, H / 2 + 10 * z, s, text=text, variant=variant)
+
+
+def desktop():
+    """Wallpapers from the banner art, dark and light, with and without the wordmark."""
+    outs = {}
+    for ratio, sizes in DESKTOP.items():
+        bw, bh = sizes[0]
+        W, H = 640 * bw / bh, 640.0
+        for v in VARIANTS:
+            for text_on in (True, False):
+                tag = f"{'' if text_on else 'no-wordmark-'}{v}"
+                svg = write_svg(f"desktop/sirens-seed-desktop-{tag}-{ratio}.svg", desktop_scene(W, H, v, text_on),
+                                (0, 0, W, H), "Sirens SEED", out_w=bw, flat=False)
+                outs[svg.name] = svg
+                for w, h in sizes:
+                    png = ROOT / "desktop" / "png" / f"sirens-seed-desktop-{tag}-{w}x{h}.png"
+                    render_png(svg, png, w, h)
+                    outs[png.name] = png
+    return outs
+
+
+def desktop_loop():
+    """The calm cut full screen at 16:9 with no text, dark, as H.264 MP4 only (COI-4089)."""
+    import anim
+    import calm
+    frames = calm.calm_loop()
+    outs = {}
+    for w, h in ((1920, 1080), (3840, 2160)):
+        stem = ROOT / "animation" / f"sirens-seed-desktop-loop-dark-{w}x{h}"
+        for p in anim.render(frames, stem, w, fps=30, gif=False):
+            outs[p.name] = p
+    return outs
+
+
 def emoji():
     """Every emoji at 128x128. Discord caps each at 256 KiB, checked here."""
     import anim
