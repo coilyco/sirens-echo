@@ -66,10 +66,6 @@ constant time. `turn` is unchanged and still needs none.
 token offers tools that refuse every caller. That is deliberate: a half-configured deployment should
 fail closed, especially on a NodePort that by design refuses nobody at the network layer.
 
-This is the existing token actually enforced on a new path rather than the real authentication #1025
-says probably wants landing first. If that is judged insufficient, the flag staying off is the safe
-state.
-
 **Naming.** Tools keep the `server__tool` name `proxyToolName` already gives them, so the collision rule guarding
 the model's own tool list guards this surface too. Twelve servers offering `find` stay twelve
 addressable tools rather than one nobody chose.
@@ -97,20 +93,23 @@ budget as a turn, so a tool client cannot outspend the guilds it shares a deploy
   stays true of the servers. This changes what one lane's own listener offers, and that README wants a
   matching edit if any lane turns this on.
 
-## Posting a message
+## Posting and forwarding a message
 
-`POST /v1/message` posts `{"channel","content"}` verbatim to a Discord channel as the bot, with no
-credential, no model, and no grounding or content gate. **The allowlist and the mention policy are the
-whole boundary.** The model cannot call it.
+`POST /v1/message` posts `{"channel","content"}` verbatim to a Discord channel as the bot, and
+`POST /v1/forward` sends `{"from","message_id","to"}` (optional `thread_id`) as a native Discord forward,
+author and attachments intact. Neither has a credential, a model, or a grounding or content gate. **The
+allowlist and the mention policy are the whole boundary.** The model cannot call either.
 
 * **Allowlist.** `SIRENS_ECHO_MESSAGE_CHANNEL_<SLUG>` holds a channel id. The caller's `channel` loses one
   leading `#`, is upper-cased, and `-` becomes `_`, so `gaming-arpgs` reads `..._GAMING_ARPGS`. Read at
   startup: empty reaches nothing, a non-numeric id stops the boot. Anything else is `403` naming the slug
-  sent, never the variables.
+  sent, never the variables. A forward resolves both `from` and `to` here.
+* **Threads.** A thread id is not durable config, so a forward's `thread_id` is admitted only when Discord
+  reports it as a thread under the `to` channel, which is how a forum post is reached. Else `403`.
 * **Send.** `allowed_mentions.parse` is empty, so `@everyone` arrives as text. Send Unicode emoji, since
   Discord does not expand `:x:` in bot content. Content over `SIRENS_ECHO_REPLY_LIMIT` is `400`.
-* **Refusals.** `405`, `400` for a bad or blank body, `502` for a Discord failure (status and code
-  logged, no body), `503` with Discord off. `httpmessage_test.go` asserts each.
+* **Refusals.** `405`, `400` for a bad or blank body or a non-id, `502` for a Discord failure (status and
+  code logged, no body), `503` with Discord off. `httpmessage_test.go` and `httpforward_test.go` assert each.
 * **Not here.** Admission control, so only Discord's rate limit bounds a looping caller.
 
 ## Related

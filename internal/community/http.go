@@ -61,6 +61,7 @@ func (a *Agent) HTTPHandler() http.Handler {
 	// A post is an outbound action, so it sits beside the turn path rather than
 	// inside it. Other actions arrive as their own paths with their own allowlists.
 	mux.Handle(httpMessagePath, instrumentHTTPRoute(telemetry, httpMessagePath, a.handleHTTPMessage))
+	mux.Handle(httpForwardPath, instrumentHTTPRoute(telemetry, httpForwardPath, a.handleHTTPForward))
 	// Submit, poll, and cancel share the turn path's network boundary.
 	mux.Handle("/v1/jobs", instrumentHTTPRoute(telemetry, "/v1/jobs", a.handleJobs))
 	mux.Handle(jobsPath, instrumentHTTPRoute(telemetry, jobsPath, a.handleJob))
