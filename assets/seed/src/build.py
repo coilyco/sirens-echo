@@ -440,6 +440,75 @@ def desktop_loop():
     return outs
 
 
+# Zebra TC77, 720x1280 portrait (COI-4143). Android's status bar covers the top 48 px, its
+# nav buttons the bottom 96 px, so the art centres between them, not in the frame.
+HANDHELD = ((720, 1280), (1440, 2560))
+HANDHELD_BARS = (48.0, 96.0)
+GIF_PX, GIF_FPS = (720, 1280), 12
+
+
+def handheld_place(text_on, font=None):
+    """Planet centre, scale, and wordmark for the 720x1280 portrait frame."""
+    W, H = 720.0, 1280.0
+    top, bottom = HANDHELD_BARS
+    x0, _, x1, _ = union(ring(), planet(), crescent(), spiral()).bounds
+    left, right = m.PLANET_C[0] - x0, x1 - m.PLANET_C[0]
+    mid = (top + H - bottom) / 2
+    if not text_on:
+        s = 0.8
+        return W / 2 - (right - left) * s / 4, mid, s, None
+    font = font or WORDMARK_FONT
+    s, size, gap = 0.72, 132.0, 70.0
+    probe = wordmark(font, 0, 0, size, stacked=True)
+    tb = union(probe[0], probe[1]).bounds
+    th = tb[3] - tb[1]
+    eh = m.PLANET_R * 2 * s
+    y_top = mid - (eh + gap + th) / 2
+    cy = y_top + eh / 2
+    cx = W / 2 - (right - left) * s / 4
+    text = wordmark(font, W / 2, y_top + eh + gap - tb[1], size, stacked=True, anchor="middle")
+    return cx, cy, s, text
+
+
+def handheld():
+    """Portrait stills for the TC77 from the desktop art, dark and light, with and without the wordmark."""
+    outs = {}
+    W, H = 720.0, 1280.0
+    for v in VARIANTS:
+        for text_on in (True, False):
+            tag = f"{'' if text_on else 'no-wordmark-'}{v}"
+            cx, cy, s, text = handheld_place(text_on)
+            svg = write_svg(f"handheld/sirens-seed-handheld-{tag}-9x16.svg", scene(W, H, cx, cy, s, text=text, variant=v),
+                            (0, 0, W, H), "Sirens SEED", out_w=720, flat=False)
+            outs[svg.name] = svg
+            for w, h in HANDHELD:
+                png = ROOT / "handheld" / "png" / f"sirens-seed-handheld-{tag}-{w}x{h}.png"
+                render_png(svg, png, w, h)
+                outs[png.name] = png
+    return outs
+
+
+def handheld_loop():
+    """The calm cut on the handheld's 9:16 frame, dark, no text, placed exactly as the still is.
+    MP4 at the screen's own 720x1280 only, plus a GIF small enough to send in Discord (COI-4143)."""
+    import anim
+    import calm
+    cx, cy, s, _ = handheld_place(False)
+    box = (m.PLANET_C[0] - cx / s, m.PLANET_C[1] - cy / s, 720 / s, 1280 / s)
+    outs = {}
+    stem = ROOT / "animation" / "sirens-seed-handheld-loop-dark-720x1280"
+    for p in anim.render(calm.calm_loop(box=box), stem, 720, fps=30, gif=False):
+        outs[p.name] = p
+    gif_stem = ROOT / "animation" / f"sirens-seed-handheld-loop-dark-{GIF_PX[0]}x{GIF_PX[1]}"
+    gif, = anim.render(calm.calm_loop(box=box, fps=GIF_FPS), gif_stem, GIF_PX[0], fps=GIF_FPS, mp4=False,
+                       gif_colors=64)
+    if gif.stat().st_size >= 10_000_000:
+        raise SystemExit(f"{gif.name} is {gif.stat().st_size} bytes, over Discord's 10 MB upload cap")
+    outs[gif.name] = gif
+    return outs
+
+
+
 def emoji():
     """Every emoji at 128x128. Discord caps each at 256 KiB, checked here."""
     import anim
