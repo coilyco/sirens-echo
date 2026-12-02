@@ -163,7 +163,7 @@ for role in $community_roles; do
 done
 
 # A vendored core personality is a checked mirror, not a fork: each body must
-# match what the embedded roster bakes. See docs/sirens-echo-person.md.
+# match what the embedded roster bakes. See agent/compose/person/README.md.
 for vendored in "$person_dir"/definitions/skills/personality-*/SKILL.md; do
     [ -e "$vendored" ] || continue
     slug=$(basename "$(dirname "$vendored")")

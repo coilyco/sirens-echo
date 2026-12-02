@@ -38,6 +38,10 @@ smoke *ARGS:
 seed-assets *ARGS:
     @cd assets/seed/src && uv run --no-project --with skia-pathops==0.9.2 --with fonttools==4.69.1 --with pillow==12.3.0 python build.py "$@"
 
+# Run the SEED forum sync once. Dry unless -write. See docs/sirens-echo-seed.md.
+seed-sync *ARGS:
+    @go run ./cmd/sirens-echo-seed "$@"
+
 # Build the production container image locally.
 image *ARGS:
     @bash scripts/build-image-local.sh "$@"

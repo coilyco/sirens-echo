@@ -580,6 +580,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	// A retention policy that is configured and never fires is no policy, so
 	// the sweeper starts with the service. See sirens-echo#156.
 	defer a.sweepSessions(ctx)()
+	defer a.keepSeedBoard(ctx)()
 	httpServer := &http.Server{
 		Addr:              a.cfg.HTTPListenAddr,
 		Handler:           a.HTTPHandler(),

@@ -47,6 +47,7 @@ func NewIdentifierGuard(cfg Config, roster []MCPServerDefinition) *IdentifierGua
 	}
 	guard.addEndpoint(cfg.AgentProxyURL)
 	guard.addOpaque(cfg.DiscordToken)
+	guard.addOpaque(cfg.Seed.NotionToken)
 	guard.addOpaque(cfg.SlackBotToken)
 	guard.addOpaque(cfg.SlackAppToken)
 	// Longest first, so a reported match names the most specific value rather

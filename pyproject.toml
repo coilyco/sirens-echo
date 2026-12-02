@@ -20,7 +20,7 @@ excludes = [
     "eval/**",
     "agent/bundles/**",
     # agent-compose person-package entities, not this repository's docs. See
-    # docs/sirens-echo-person.md.
+    # agent/compose/person/README.md.
     "agent/compose/person/**",
 ]
 # Splitting a run record to fit a cap is how it stops reading as one record.
