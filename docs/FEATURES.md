@@ -50,6 +50,7 @@ What ships today, and where each capability is documented.
   automatic issue tracking, or default write surface**.
 - `/poll`, a free-form native Discord poll, gated like any other summon, **the member initiating rather
   than Echo**.
+- [SEED forum sync](sirens-echo-seed.md): forum request posts and tags into Notion, off unless wired.
 
 ## Observability
 
@@ -112,8 +113,6 @@ Shipping: [deploy](sirens-echo-deploy.md) and the `site/` publish.
 
 ## See also
 
-- [README.md](../README.md) - human-facing introduction.
-- [AGENTS.md](../AGENTS.md) - agent-facing rules.
-- [justfile](../justfile) - development recipes.
+- [README.md](../README.md), [AGENTS.md](../AGENTS.md), [justfile](../justfile).
 
-Cross-reference convention from [coilysiren/agentic-os#59](https://github.com/coilyco-flight-deck/agentic-os/issues/59).
+Cross-references: [agentic-os#59](https://github.com/coilyco-flight-deck/agentic-os/issues/59).

@@ -204,6 +204,10 @@ var (
 	// shutdownNoticeGrace is the moment a cancelled turn gets to say why it
 	// ended, after which the gateway closes and it could not say anything.
 	shutdownNoticeGrace time.Duration
+	// seedSyncEvery is how stale the ledger may get, and seedSyncTimeout bounds
+	// one run. The retry pair bounds the answer to a Notion 429.
+	seedSyncEvery, seedSyncTimeout, seedSyncRetryCap time.Duration
+	seedSyncRetries                                  int
 	// failureNoticeTimeout bounds the notice's own send. It is short because the
 	// member has already waited out whatever failed.
 	failureNoticeTimeout time.Duration
@@ -525,6 +529,10 @@ func knobs() []knob {
 
 		overridable(&defaultRequestTimeout, "SIRENS_ECHO_REQUEST_TIMEOUT", 3*time.Minute),
 		overridable(&defaultShutdownGrace, "SIRENS_ECHO_SHUTDOWN_GRACE", 15*time.Second),
+		overridable(&seedSyncEvery, "SIRENS_ECHO_SEED_SYNC_EVERY", 15*time.Minute),
+		overridable(&seedSyncTimeout, "SIRENS_ECHO_SEED_SYNC_TIMEOUT", 5*time.Minute),
+		overridable(&seedSyncRetryCap, "SIRENS_ECHO_SEED_SYNC_RETRY_CAP", time.Minute),
+		overridable(&seedSyncRetries, "SIRENS_ECHO_SEED_SYNC_RETRIES", 4),
 		overridable(&shutdownNoticeGrace, "SIRENS_ECHO_SHUTDOWN_NOTICE_GRACE", 3*time.Second),
 		overridable(&failureNoticeTimeout, "SIRENS_ECHO_FAILURE_NOTICE_TIMEOUT", 10*time.Second),
 		overridable(&reactionClearTimeout, "SIRENS_ECHO_REACTION_CLEAR_TIMEOUT", 10*time.Second),
@@ -956,6 +964,8 @@ type Config struct {
 	BundlePath     string
 	DiscordEnabled bool
 	DiscordToken   string
+	// Seed syncs a business forum into Notion. Zero is off.
+	Seed SeedConfig
 	// SlackEnabled starts the Slack transport. See docs/sirens-echo-transports.md.
 	SlackEnabled bool
 	// SlackBotToken and SlackAppToken are the xoxb- and xapp- tokens. Neither has a default.
@@ -1121,7 +1131,12 @@ func LoadConfig() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	seed, err := LoadSeedConfig(os.Getenv)
+	if err != nil {
+		return Config{}, err
+	}
 	cfg := Config{
+		Seed:           seed,
 		Definition:     definition,
 		DefinitionPath: definitionPath,
 		InstanceName:   instanceName,
