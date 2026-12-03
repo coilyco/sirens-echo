@@ -30,7 +30,7 @@ func run(write bool, timeout time.Duration) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	result, err := community.NewSeedSync(session, cfg).Run(ctx, !write, time.Now())
+	result, err := community.NewSeedSync(session, cfg).Run(ctx, !write)
 	if err != nil {
 		return err
 	}

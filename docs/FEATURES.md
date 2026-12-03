@@ -50,7 +50,7 @@ What ships today, and where each capability is documented.
   automatic issue tracking, or default write surface**.
 - `/poll`, a free-form native Discord poll, gated like any other summon, **the member initiating rather
   than Echo**.
-- [SEED forum sync](sirens-echo-seed.md): forum request posts and tags into Notion, off unless wired.
+- [SEED forum sync](sirens-echo-seed.md): forum category tags into Notion, off unless wired.
 
 ## Observability
 

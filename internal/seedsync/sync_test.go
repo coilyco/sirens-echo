@@ -15,7 +15,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-type fakeForum struct{ blank bool }
+type fakeForum struct{}
 
 func (fakeForum) Channel(id string, _ ...discordgo.RequestOption) (*discordgo.Channel, error) {
 	return &discordgo.Channel{
@@ -37,49 +37,33 @@ func (fakeForum) ThreadsArchived(
 	return &discordgo.ThreadsList{}, nil
 }
 
-func (f fakeForum) ChannelMessages(
-	string, int, string, string, string, ...discordgo.RequestOption,
-) ([]*discordgo.Message, error) {
-	content := "I request from your business\n- 40 iron nails"
-	if f.blank {
-		content = ""
-	}
-	at := time.Date(2026, 12, 2, 7, 30, 0, 0, time.UTC)
-	return []*discordgo.Message{
-		{ID: "m1", Content: content, Timestamp: at, Author: &discordgo.User{}},
-		{ID: "m2", Content: content, Timestamp: at, Author: &discordgo.User{Bot: true}},
-	}, nil
-}
-
 type sent struct {
 	method, route, body string
 }
 
 type fakeNotion struct {
 	mu      sync.Mutex
+	routes  []string
 	writes  []sent
-	ledger  bool
 	refuse  bool
 	limited int
 }
 
 const notionReplies = `{
  "blocks/page/children": {"results": [
-   {"id": "idb", "child_database": {"title": "Items"}} %s]},
+   {"id": "idb", "child_database": {"title": "Items"}},
+   {"id": "rdb", "child_database": {"title": "Requests"}}]},
  "databases/idb": {"data_sources": [{"id": "items"}]},
  "databases/rdb": {"data_sources": [{"id": "requests"}]},
  "data_sources/items": {"properties": {"Industry": {"relation": {"data_source_id": "industries"}}}},
  "data_sources/industries": {"properties": {"Businesses": {"relation": {"data_source_id": "businesses"}}}},
- "data_sources/items/query": {"results": [
-   {"id": "i-nails", "properties": {"Name": {"type": "title", "title": [{"plain_text": "Iron Nails"}]}}}]},
  "data_sources/industries/query": {"results": [
    {"id": "c-metals", "properties": {"Name": {"type": "title", "title": [{"plain_text": "Metals"}]}}}]},
  "data_sources/businesses/query": {"results": [
    {"id": "b1", "properties": {
      "Name": {"type": "title", "title": [{"plain_text": "Mage Systems LLC"}]},
      "Forum post": {"type": "url", "url": "https://discord.com/channels/g1/t1/"},
-     "Categories": {"type": "relation", "relation": []}}}]},
- "data_sources/requests/query": {"results": []}
+     "Categories": {"type": "relation", "relation": []}}}]}
 }`
 
 func (n *fakeNotion) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -92,6 +76,7 @@ func (n *fakeNotion) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	route := strings.TrimPrefix(r.URL.Path, "/")
+	n.routes = append(n.routes, route)
 	write := r.Method == http.MethodPatch || (r.Method == http.MethodPost && route == "pages")
 	if write {
 		body, _ := io.ReadAll(r.Body)
@@ -104,12 +89,8 @@ func (n *fakeNotion) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{}`)
 		return
 	}
-	ledger := ""
-	if n.ledger {
-		ledger = `, {"id": "rdb", "child_database": {"title": "Requests"}}`
-	}
 	var replies map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(strings.Replace(notionReplies, "%s", ledger, 1)), &replies); err != nil {
+	if err := json.Unmarshal([]byte(notionReplies), &replies); err != nil {
 		panic(err)
 	}
 	reply, ok := replies[route]
@@ -120,85 +101,63 @@ func (n *fakeNotion) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(reply)
 }
 
-func run(t *testing.T, notion *fakeNotion, forum fakeForum, dryRun bool) (Result, error) {
+func run(t *testing.T, notion *fakeNotion, dryRun bool) (Result, error) {
 	t.Helper()
 	server := httptest.NewServer(notion)
 	t.Cleanup(server.Close)
-	losAngeles, err := time.LoadLocation("America/Los_Angeles")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var waited []time.Duration
 	s := &Sync{
-		Discord: forum, ForumID: "forum", PageID: "page", Location: losAngeles,
+		Discord: fakeForum{}, ForumID: "forum", PageID: "page",
 		Notion: &Notion{
 			Token: "secret", BaseURL: server.URL, HTTP: server.Client(),
 			Retries: 4, RetryCap: time.Minute,
-			Wait: func(_ context.Context, d time.Duration) error { waited = append(waited, d); return nil },
+			Wait: func(context.Context, time.Duration) error { return nil },
 		},
 	}
-	return s.Run(context.Background(), dryRun, time.Date(2026, 12, 2, 23, 0, 0, 0, time.UTC))
+	return s.Run(context.Background(), dryRun)
 }
 
-func TestRunWritesTheLedgerAndTheCategories(t *testing.T) {
+// The page still holds a Requests database here, and the sync never goes near it.
+func TestRunWritesCategoriesAndNeverTouchesRequests(t *testing.T) {
 	t.Parallel()
-	notion := &fakeNotion{ledger: true, limited: 1}
-	result, err := run(t, notion, fakeForum{}, false)
+	notion := &fakeNotion{limited: 1}
+	result, err := run(t, notion, false)
 	if err != nil || len(result.Failures) != 0 {
 		t.Fatalf("err = %v, failures = %v", err, result.Failures)
 	}
-	if result.Forum != 1 || result.RequestPosts != 1 || len(notion.writes) != 3 {
+	if result.Forum != 1 || len(notion.writes) != 1 {
 		t.Fatalf("result = %+v, writes = %+v", result, notion.writes)
 	}
-	category, row, stamp := notion.writes[0], notion.writes[1], notion.writes[2]
-	if category.route != "pages/b1" || !strings.Contains(category.body, `"c-metals"`) {
+	if category := notion.writes[0]; category.route != "pages/b1" || !strings.Contains(category.body, `"c-metals"`) {
 		t.Errorf("category write = %+v", category)
 	}
-	// 07:30 UTC is the evening before in Los Angeles, and the linked row names the business.
-	for _, want := range []string{`"Mage Systems LLC"`, `"m1:iron nail"`, `"2026-12-01"`, `"number":40`, `"i-nails"`} {
-		if !strings.Contains(row.body, want) {
-			t.Errorf("request row lacks %s: %s", want, row.body)
+	for _, route := range notion.routes {
+		if strings.Contains(route, "rdb") || strings.Contains(route, "requests") || route == "pages" {
+			t.Errorf("the sync reached %q", route)
 		}
-	}
-	if !strings.Contains(stamp.body, SyncKey) || !strings.Contains(stamp.body, `"checkbox":true`) {
-		t.Errorf("freshness row = %s", stamp.body)
 	}
 }
 
 func TestDryRunWritesNothing(t *testing.T) {
 	t.Parallel()
-	for _, ledger := range []bool{true, false} {
-		notion := &fakeNotion{ledger: ledger}
-		result, err := run(t, notion, fakeForum{}, true)
-		if err != nil || len(result.Failures) != 0 || len(notion.writes) != 0 {
-			t.Fatalf("ledger %v: err = %v, result = %+v, writes = %+v", ledger, err, result, notion.writes)
-		}
-		report := strings.Join(result.Report(), "\n")
-		if !strings.Contains(report, "1 rows would be created") {
-			t.Errorf("report = %s", report)
-		}
+	notion := &fakeNotion{}
+	result, err := run(t, notion, true)
+	if err != nil || len(result.Failures) != 0 || len(notion.writes) != 0 {
+		t.Fatalf("err = %v, result = %+v, writes = %+v", err, result, notion.writes)
+	}
+	if report := strings.Join(result.Report(), "\n"); !strings.Contains(report, "1 businesses would be changed") {
+		t.Errorf("report = %s", report)
 	}
 }
 
-func TestARefusedWriteIsReportedForEachHalf(t *testing.T) {
+func TestARefusedWriteIsReportedWithoutItsRoute(t *testing.T) {
 	t.Parallel()
-	notion := &fakeNotion{ledger: true, refuse: true}
-	result, err := run(t, notion, fakeForum{}, false)
-	if err != nil || len(result.Failures) != 2 {
+	result, err := run(t, &fakeNotion{refuse: true}, false)
+	if err != nil || len(result.Failures) != 1 {
 		t.Fatalf("err = %v, failures = %v", err, result.Failures)
 	}
-	for _, failure := range result.Failures {
-		if !strings.Contains(failure, strconv.Itoa(http.StatusForbidden)+" restricted_resource") ||
-			strings.Contains(failure, "pages/") {
-			t.Errorf("failure = %q", failure)
-		}
-	}
-}
-
-func TestForumWithNoTextIsAnError(t *testing.T) {
-	t.Parallel()
-	_, err := run(t, &fakeNotion{ledger: true}, fakeForum{blank: true}, true)
-	if err == nil || !strings.Contains(err.Error(), "Message Content intent") {
-		t.Fatalf("err = %v", err)
+	failure := result.Failures[0]
+	if !strings.Contains(failure, strconv.Itoa(http.StatusForbidden)+" restricted_resource") ||
+		strings.Contains(failure, "pages/") {
+		t.Errorf("failure = %q", failure)
 	}
 }
