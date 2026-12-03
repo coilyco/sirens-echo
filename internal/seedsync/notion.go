@@ -42,9 +42,8 @@ type property struct {
 	Relation []struct {
 		ID string `json:"id"`
 	} `json:"relation"`
-	Checkbox bool    `json:"checkbox"`
-	URL      *string `json:"url"`
-	Select   *struct {
+	URL    *string `json:"url"`
+	Select *struct {
 		Name string `json:"name"`
 	} `json:"select"`
 }
@@ -253,10 +252,6 @@ func relationIDs(value property) []string {
 		ids = append(ids, entry.ID)
 	}
 	return ids
-}
-
-func textValue(content string) []object {
-	return []object{{"type": "text", "text": object{"content": content}}}
 }
 
 func relationValue(ids ...string) object {

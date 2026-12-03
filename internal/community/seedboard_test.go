@@ -11,7 +11,6 @@ func TestSeedSyncTakesAllItsSettingsOrNone(t *testing.T) {
 		"SIRENS_ECHO_SEED_FORUM_ID":     "100000000000000001",
 		"SIRENS_ECHO_SEED_NOTION_TOKEN": "token",
 		"SIRENS_ECHO_SEED_NOTION_PAGE":  "page",
-		"SIRENS_ECHO_SEED_TIMEZONE":     "America/Los_Angeles",
 	}
 	load := func(drop string) (SeedConfig, error) {
 		return LoadSeedConfig(func(name string) string {
@@ -22,7 +21,7 @@ func TestSeedSyncTakesAllItsSettingsOrNone(t *testing.T) {
 		})
 	}
 	cfg, err := load("")
-	if err != nil || !cfg.Enabled() || cfg.Location.String() != "America/Los_Angeles" {
+	if err != nil || !cfg.Enabled() {
 		t.Fatalf("wired = %+v, %v", cfg, err)
 	}
 	if _, err := load("SIRENS_ECHO_SEED_NOTION_TOKEN"); err == nil ||

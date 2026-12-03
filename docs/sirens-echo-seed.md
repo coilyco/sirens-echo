@@ -4,39 +4,28 @@ doc_goal: State what the SEED forum sync reads, writes, and needs from a deploym
 # SEED forum sync
 
 Echo reads one Discord forum of businesses and keeps the SEED Notion workspace
-current (COI-4222, COI-4124). Consumers are the Notion workspace and the
-website's `/production/` ledger, which reads Notion at build time.
+current (COI-4222, COI-4124). Its consumer is the Notion workspace, which the
+website reads at build time.
 
-It only ever reads Discord: the `Discord` interface holds no posting verb.
+It reads post names and tags only. The `Discord` interface holds no verb that
+posts or reads a message.
 
 ## Settings
 
 All three or none. A partly wired deployment fails at boot.
 
-* `SIRENS_ECHO_SEED_FORUM_ID` - the forum channel. Echo needs to read it, with
-  the Message Content intent.
-* `SIRENS_ECHO_SEED_NOTION_TOKEN` - a Notion integration with Read, Update and
-  Insert content, connected to the SEED inventory page, Industries and
-  Businesses.
+* `SIRENS_ECHO_SEED_FORUM_ID` - the forum channel. Echo needs to see it.
+* `SIRENS_ECHO_SEED_NOTION_TOKEN` - a Notion integration with Read and Update
+  content, connected to the SEED inventory page, Industries and Businesses.
 * `SIRENS_ECHO_SEED_NOTION_PAGE` - the SEED inventory page.
-* `SIRENS_ECHO_SEED_TIMEZONE` - the zone a request is dated in, UTC when unset.
-  Match the website's count clock.
 
 It runs at startup and every `SIRENS_ECHO_SEED_SYNC_EVERY`. `just seed-sync`
 runs it once by hand and writes nothing without `-write`.
 
-## Request ledger
+## No request ledger
 
-A person's forum message holding "I request from your business" is a request
-post. Each bulleted line under it is one row in the "Requests" database: `Line`,
-`Item`, `Business`, `Quantity`, `Date`, `Key` and `Ignore`.
-
-* Item matching ignores plurals and a bracketed size. A line naming no item
-  keeps a blank `Item`.
-* A fixed `Item` or `Quantity` stays until that line of the post changes.
-* `Ignore` hides a row. A line edited out of its post is ignored for you.
-* Anyone who can post in the forum can add a row this way.
-* The row keyed `last-sync` carries the time of the last full run.
+The sync once copied request posts into a "Requests" database. Kai asked for
+that data not to be recorded (COI-4277), so nothing reads or writes it now.
 
 ## Business categories
 
@@ -48,9 +37,9 @@ post with no row is logged, never created.
 
 ## When it fails
 
-Each failure logs `seed_sync.failed`. The category half and the request half
-fail apart. A `403 restricted_resource` on a write means the integration lacks
-Update or Insert content. The next run repeats whatever did not land.
+Each failure logs `seed_sync.failed`. A `403 restricted_resource` on a write
+means the integration lacks Update content. The next run repeats whatever did
+not land.
 
 ## See also
 

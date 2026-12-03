@@ -15,7 +15,6 @@ import (
 // docs/sirens-echo-seed.md.
 type SeedConfig struct {
 	ForumID, NotionToken, NotionPage string
-	Location                         *time.Location
 }
 
 // Enabled reports a wired sync.
@@ -40,18 +39,13 @@ func LoadSeedConfig(getenv func(string) string) (SeedConfig, error) {
 	if !discordSnowflake.MatchString(values[0]) {
 		return SeedConfig{}, fmt.Errorf("%s must be a numeric snowflake", names[0])
 	}
-	zone := strings.TrimSpace(getenv("SIRENS_ECHO_SEED_TIMEZONE"))
-	location, err := time.LoadLocation(zone)
-	if err != nil {
-		return SeedConfig{}, fmt.Errorf("SIRENS_ECHO_SEED_TIMEZONE: %w", err)
-	}
-	return SeedConfig{ForumID: values[0], NotionToken: values[1], NotionPage: values[2], Location: location}, nil
+	return SeedConfig{ForumID: values[0], NotionToken: values[1], NotionPage: values[2]}, nil
 }
 
 // NewSeedSync builds the sync over a Discord reader.
 func NewSeedSync(discord seedsync.Discord, cfg SeedConfig) *seedsync.Sync {
 	return &seedsync.Sync{
-		Discord: discord, ForumID: cfg.ForumID, PageID: cfg.NotionPage, Location: cfg.Location,
+		Discord: discord, ForumID: cfg.ForumID, PageID: cfg.NotionPage,
 		Notion: &seedsync.Notion{
 			Token: cfg.NotionToken, HTTP: &http.Client{Timeout: seedSyncTimeout},
 			Retries: seedSyncRetries, RetryCap: seedSyncRetryCap,
@@ -86,11 +80,11 @@ func (a *Agent) keepSeedBoard(ctx context.Context) func() {
 	}
 }
 
-// syncSeedBoard logs counts, tag names and post ids, never message text.
+// syncSeedBoard logs counts, tag names and post ids.
 func (a *Agent) syncSeedBoard(ctx context.Context, board *seedsync.Sync) {
 	ctx, cancel := context.WithTimeout(ctx, seedSyncTimeout)
 	defer cancel()
-	result, err := board.Run(ctx, false, time.Now())
+	result, err := board.Run(ctx, false)
 	if err != nil {
 		result.Failures = append(result.Failures, err.Error())
 	}
@@ -100,13 +94,7 @@ func (a *Agent) syncSeedBoard(ctx context.Context, board *seedsync.Sync) {
 	if err != nil {
 		return
 	}
-	attrs := []slog.Attr{
-		slog.Int("forum_posts", result.Forum), slog.Int("request_posts", result.RequestPosts),
-	}
-	if plan := result.Requests; plan != nil && len(result.Failures) == 0 {
-		attrs = append(attrs, slog.Int("rows_created", len(plan.Create)), slog.Int("rows_updated", len(plan.Update)),
-			slog.Int("rows_ignored", len(plan.Ignore)), slog.Int("lines_unmatched", plan.Unmatched))
-	}
+	attrs := []slog.Attr{slog.Int("forum_posts", result.Forum)}
 	if plan := result.Categories; plan != nil {
 		posts := make([]string, 0, len(plan.UnmatchedThreads))
 		for _, thread := range plan.UnmatchedThreads {
