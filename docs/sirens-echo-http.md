@@ -14,8 +14,8 @@ The same turn is served over MCP at `/mcp` on the same listener, as a single `tu
 this JSON contract. **`turn` bypasses nothing there either**, and its turns are labelled `mcp` in
 telemetry. One surface there is an exception and is off by default:
 [roster re-export](sirens-echo-transports.md#roster-re-export).
-Admission keys off `X-Sirens-Caller` when a client sends one and the declared MCP client name otherwise,
-so a client can still separate its own callers, and a caller-fixable problem comes back as an error
+The server is **stateless**, or discovery offers no current protocol version and goose lists no tools.
+Admission keys off `X-Sirens-Caller`, else the MCP client name, else the User-Agent product, and a caller-fixable problem comes back as an error
 result rather than a protocol error so the calling model can correct itself. **Rostering Echo into its
 own roster is not guarded against**: turns are serialized, so a self-call waits on the slot its caller
 already holds and fails on the queue timeout rather than recursing.

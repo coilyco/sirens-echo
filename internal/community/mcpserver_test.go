@@ -2,6 +2,7 @@ package community
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -108,6 +109,75 @@ func TestMCPPrincipalPrefersTheSharedCallerHeader(t *testing.T) {
 	}
 	// No header and no session leaves one shared budget rather than none.
 	if got := mcpPrincipal(&mcp.CallToolRequest{}); got != "mcp:anonymous" {
+		t.Fatalf("principal = %q", got)
+	}
+}
+
+// postMCP sends one JSON-RPC request the way a client with no SDK would.
+func postMCP(t *testing.T, url, body string, headers map[string]string) (int, string) {
+	t.Helper()
+	request, err := http.NewRequest(http.MethodPost, url, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json, text/event-stream")
+	for name, value := range headers {
+		request.Header.Set(name, value)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	reply, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return response.StatusCode, string(reply)
+}
+
+func TestEchoMCPListsItsTurnForEveryClientGeneration(t *testing.T) {
+	t.Parallel()
+	agent := &Agent{cfg: Config{InstanceName: "sirens-echo"}, telemetry: telemetryOrNoop(nil)}
+	server := httptest.NewServer(agent.mcpHandler())
+	t.Cleanup(server.Close)
+
+	const current = "2026-07-28"
+	meta := `"_meta":{"io.modelcontextprotocol/protocolVersion":"` + current +
+		`","io.modelcontextprotocol/clientInfo":{"name":"goose-cli","version":"1"},` +
+		`"io.modelcontextprotocol/clientCapabilities":{}}`
+	call := func(method, params string, headers map[string]string) (int, string) {
+		return postMCP(t, server.URL, `{"jsonrpc":"2.0","id":1,"method":"`+method+`","params":{`+params+`}}`, headers)
+	}
+
+	// goose discovers first, and lists nothing unless the current version is offered.
+	status, body := call("server/discover", meta, map[string]string{"Mcp-Protocol-Version": current, "Mcp-Method": "server/discover"})
+	if status != http.StatusOK || !strings.Contains(body, `"`+current+`"`) {
+		t.Fatalf("discover = %d %s, want %s offered", status, body, current)
+	}
+	status, body = call("tools/list", meta, map[string]string{"Mcp-Protocol-Version": current, "Mcp-Method": "tools/list"})
+	if status != http.StatusOK || !strings.Contains(body, `"turn"`) {
+		t.Fatalf("current tools/list = %d %s", status, body)
+	}
+
+	// An older client initializes, then lists with no session id to present.
+	status, body = call("initialize", `"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"older","version":"1"}`, nil)
+	if status != http.StatusOK {
+		t.Fatalf("initialize = %d %s", status, body)
+	}
+	status, body = call("tools/list", ``, map[string]string{"Mcp-Protocol-Version": "2025-06-18"})
+	if status != http.StatusOK || !strings.Contains(body, `"turn"`) {
+		t.Fatalf("older tools/list = %d %s", status, body)
+	}
+}
+
+func TestMCPPrincipalNamesAnOlderClientByItsUserAgent(t *testing.T) {
+	t.Parallel()
+	header := http.Header{}
+	header.Set("User-Agent", "claude-code/2.1 (cli)")
+	request := &mcp.CallToolRequest{Extra: &mcp.RequestExtra{Header: header}}
+	if got := mcpPrincipal(request); got != "mcp:claude-code" {
 		t.Fatalf("principal = %q", got)
 	}
 }
