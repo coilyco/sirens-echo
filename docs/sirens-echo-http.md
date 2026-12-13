@@ -29,11 +29,11 @@ because `HTTPHandler` hangs `/mcp` and the `/v1` paths off one mux on one listen
 retained either way, so the in-namespace path is unchanged.
 
 **A lane may run `tailnet.enabled: false`**, in which case it has no sidecar, no MagicDNS name, and
-the NodePort is its only path. **The boundary is the same either way**: the NodePort is LAN and
+the NodePort is its only path. The `sirens-echo` lane runs that way (COI-4707). **The boundary is the same either way**: the NodePort is LAN and
 tailnet only, the home router forwards nothing to it, so reaching `/v1/turn` still requires being an
 
 ```sh
-curl -sS http://sirens-echo:8080/v1/turn -H 'Content-Type: application/json' \
+curl -sS http://kai-server:30120/v1/turn -H 'Content-Type: application/json' \
   -H 'X-Sirens-Caller: manual-test' -d '{"author":"manual test","content":"Eco server status?"}'
 ```
 
