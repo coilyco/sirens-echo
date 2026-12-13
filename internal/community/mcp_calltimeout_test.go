@@ -11,15 +11,17 @@ import (
 )
 
 // hangingToolServer publishes one tool that never answers on its own, so only
-// a caller-side bound can end the call.
-func hangingToolServer(t *testing.T) string {
+// a caller-side bound can end the call. The channel reports the server being told.
+func hangingToolServer(t *testing.T) (string, <-chan struct{}) {
 	t.Helper()
+	cancelled := make(chan struct{}, 1)
 	server := mcp.NewServer(&mcp.Implementation{Name: "hang-test", Version: "1"}, nil)
 	mcp.AddTool(
 		server,
 		&mcp.Tool{Name: "wait_forever", Description: "Never returns on its own."},
 		func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
 			<-ctx.Done()
+			cancelled <- struct{}{}
 			return nil, nil, ctx.Err()
 		},
 	)
@@ -28,15 +30,16 @@ func hangingToolServer(t *testing.T) string {
 		&mcp.StreamableHTTPOptions{JSONResponse: true},
 	))
 	t.Cleanup(handler.Close)
-	return handler.URL
+	return handler.URL, cancelled
 }
 
 // A hung tool used to run until the turn budget expired, which left nothing to
 // report the failure with. See coilyco-gaming/sirens-echo#141.
 func TestToolCallFailsOnItsOwnBoundNotTheTurnBudget(t *testing.T) {
 	t.Parallel()
+	url, cancelled := hangingToolServer(t)
 	provider := &MCPProvider{
-		Servers:     []MCPServerDefinition{{Name: "hang", URL: hangingToolServer(t)}},
+		Servers:     []MCPServerDefinition{{Name: "hang", URL: url}},
 		HTTPClient:  &http.Client{Timeout: 30 * time.Second},
 		CallTimeout: 150 * time.Millisecond,
 	}
@@ -63,6 +66,12 @@ func TestToolCallFailsOnItsOwnBoundNotTheTurnBudget(t *testing.T) {
 	}
 	if turnCtx.Err() != nil {
 		t.Errorf("turn context ended too, so the turn had no budget left to report with")
+	}
+	// The cancel notice is sent after Call returns, so closing now would drop it.
+	select {
+	case <-cancelled:
+	case <-time.After(5 * time.Second):
+		t.Error("the server was never told the call was abandoned, so its tool runs on")
 	}
 }
 
