@@ -31,6 +31,9 @@ type httpTurnRequest struct {
 	Author    string            `json:"author"`
 	Content   string            `json:"content"`
 	History   []TranscriptEntry `json:"history"`
+	// Roles are server role names the caller asserts for the asker. They shape
+	// wording and grant nothing. See docs/sirens-echo-seed.md.
+	Roles []string `json:"roles,omitempty"`
 	// Prompt names a server prompt the caller selected. Naming one is what makes
 	// the selection user-controlled, which is how the spec defines prompts.
 	Prompt *httpPromptRequest `json:"prompt,omitempty"`
@@ -209,6 +212,7 @@ func (a *Agent) handleHTTPTurn(writer http.ResponseWriter, request *http.Request
 		history:   history,
 		current:   current,
 		trusted:   trusted,
+		roles:     payload.Roles,
 	}
 	// Recorded rather than only decided, so an operator can tell a trusted call
 	// from an anonymous one. The token itself never leaves the process.
@@ -380,6 +384,7 @@ type httpTurn struct {
 	transport string
 	history   []TranscriptEntry
 	current   TranscriptEntry
+	roles     []string
 	reply     string
 	reaction  string
 }

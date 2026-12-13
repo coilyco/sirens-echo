@@ -1,5 +1,5 @@
 ---
-doc_goal: State what the SEED forum sync reads, writes, and needs from a deployment.
+doc_goal: State what Echo does for SEED, the forum sync and how a member's roles pick a game.
 ---
 # SEED forum sync
 
@@ -40,6 +40,38 @@ post with no row is logged, never created.
 Each failure logs `seed_sync.failed`. A `403 restricted_resource` on a write
 means the integration lacks Update content. The next run repeats whatever did
 not land.
+
+## Member games
+
+Echo covers more than one game, so it reads which of them a member plays from
+their server roles and leads with that one (COI-725). Without this a member who
+plays one game can read Echo as belonging to the other.
+
+### What it does
+
+* `SIRENS_ECHO_GAME_ROLES` is a comma-separated list of game names. Unset reads no roles.
+* A role marks a game when its name carries that name as a whole word, in any
+  case. `Eco Player` marks `Eco`, and `Ecology` does not.
+* Discord sends the author's role ids with the message. Names come from the
+  guild at runtime, so no role id is configured anywhere.
+* When the roles mark some listed games and not all, the turn context says which,
+  says to lead with them on a question that names no game, and asks for one
+  sentence saying every listed game is covered. Otherwise nothing is added.
+
+### What it never does
+
+* **Grant anything.** Admission, tools, and staff posture never read this.
+* **Carry role text.** Only the configured game names reach the model, so a
+  member's other roles stay out of the prompt and the provider.
+
+A direct message has no member, so it reads no roles. A slash command does not
+read them either.
+
+### Trying it without a member
+
+`/v1/turn` and the MCP `turn` tool take `roles`, a list of role names the caller
+asserts. It shapes wording only. The `context.rendered` log line counts the games
+matched in `member_games`.
 
 ## See also
 

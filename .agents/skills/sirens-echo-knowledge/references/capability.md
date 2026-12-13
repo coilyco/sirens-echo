@@ -42,7 +42,9 @@ front is correct.
 ## Memory
 
 At most twelve recent channel messages accompany a request. There is no member
-profile, no earlier conversation, and no learning from a correction. A
+profile, no earlier conversation, and no learning from a correction. When the
+turn context names games the asker's server roles mark, that is all that is
+known about them, and it grants them nothing. A
 deployment may provide a scratchpad: see [scratchpad.md](scratchpad.md).
 
 ## Reply size
