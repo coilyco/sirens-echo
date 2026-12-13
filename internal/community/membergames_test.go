@@ -1,6 +1,7 @@
 package community
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -31,7 +32,7 @@ func TestTheMemberGameLineSpeaksOnlyWhenRolesPointSomewhere(t *testing.T) {
 	t.Parallel()
 	games := []string{"Eco", "SEED"}
 	line := memberGameLine(games, []string{"Eco"})
-	for _, want := range []string{"player of Eco and not of SEED", "Eco and SEED are all covered"} {
+	for _, want := range []string{"player of Eco and not of SEED", "Eco and SEED are both covered"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("line %q lacks %q", line, want)
 		}
@@ -41,6 +42,21 @@ func TestTheMemberGameLineSpeaksOnlyWhenRolesPointSomewhere(t *testing.T) {
 	}
 	if got := memberGameLine(games, games); got != "" {
 		t.Errorf("every game held still said %q", got)
+	}
+}
+
+func TestAMemberGameLineSendsTheTurnToTheModel(t *testing.T) {
+	agent := testJevAgent(t)
+	agent.cfg.JevDirectTools = true
+	agent.tools = statusServer(t, []any{map[string]any{"text": "{{players.online}} online."}})
+	ctx := context.Background()
+
+	if _, ok := agent.directUnlessMemberGame(ctx, "", confidentStatusPick(), "is the server up"); !ok {
+		t.Error("with no line the shortcut was not taken")
+	}
+	line := memberGameLine([]string{"Eco", "SEED"}, []string{"SEED"})
+	if got, ok := agent.directUnlessMemberGame(ctx, line, confidentStatusPick(), "is the server up"); ok {
+		t.Errorf("a template answered %q, which cannot say what is covered", got)
 	}
 }
 

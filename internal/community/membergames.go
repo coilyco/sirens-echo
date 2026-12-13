@@ -1,6 +1,7 @@
 package community
 
 import (
+	"context"
 	"regexp"
 	"slices"
 	"strings"
@@ -43,10 +44,14 @@ func memberGameLine(games, held []string) string {
 			others = append(others, game)
 		}
 	}
+	together := "all"
+	if len(games) == 2 {
+		together = "both"
+	}
 	return "The server roles of the person asking mark them as a player of " + listed(held) +
 		" and not of " + listed(others) + ". Answer the request whichever game it is about. " +
 		"If it names no game, lead with " + listed(held) + ". Include one plain sentence " +
-		"saying that " + listed(games) + " are all covered here.\n"
+		"saying that " + listed(games) + " are " + together + " covered here.\n"
 }
 
 func listed(items []string) string {
@@ -54,6 +59,15 @@ func listed(items []string) string {
 		return strings.Join(items, " and ")
 	}
 	return strings.Join(items[:len(items)-1], ", ") + ", and " + items[len(items)-1]
+}
+
+// directUnlessMemberGame skips the template shortcut when there is a member-game
+// line, since only a model can act on it.
+func (a *Agent) directUnlessMemberGame(ctx context.Context, line string, route RouteDecision, message string) ([]string, bool) {
+	if line != "" {
+		return nil, false
+	}
+	return a.directToolReply(ctx, route, message)
 }
 
 func heldGames(turn turnIO, games []string) []string {

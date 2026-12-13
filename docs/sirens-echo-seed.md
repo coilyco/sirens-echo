@@ -57,6 +57,7 @@ plays one game can read Echo as belonging to the other.
 * When the roles mark some listed games and not all, the turn context says which,
   says to lead with them on a question that names no game, and asks for one
   sentence saying every listed game is covered. Otherwise nothing is added.
+* Such a turn skips the direct tool-template shortcut, which cannot say either thing.
 
 ### What it never does
 
