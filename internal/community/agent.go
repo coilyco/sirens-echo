@@ -1518,10 +1518,13 @@ func (a *Agent) runTurn(
 	contextCtx, contextSpan := a.telemetry.StartSpan(turnCtx, "context.assemble")
 	prompt := BuildTurnPrompt(a.systemPrompt, history, current)
 	prompt.Context = withTurnLocation(prompt.Context, turn)
+	held := heldGames(turn, a.cfg.GameRoles)
+	prompt.Context = memberGameLine(a.cfg.GameRoles, held) + prompt.Context
 	a.telemetry.Info(
 		contextCtx,
 		"context.rendered",
 		slog.Int("history_count", len(history)),
+		slog.Int("member_games", len(held)),
 		slog.Int("system_prompt_bytes", len(prompt.System)),
 		slog.Int("context_prompt_bytes", len(prompt.Context)),
 		slog.Int("user_prompt_bytes", len(prompt.Message)),

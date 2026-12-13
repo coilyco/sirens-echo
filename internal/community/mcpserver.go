@@ -20,6 +20,7 @@ type TurnInput struct {
 	Author  string            `json:"author,omitempty"`
 	Content string            `json:"content"`
 	History []TranscriptEntry `json:"history,omitempty"`
+	Roles   []string          `json:"roles,omitempty"`
 }
 
 // TurnOutput carries the validated reply.
@@ -164,6 +165,7 @@ func (a *Agent) handleMCPTurn(
 		requester: mcpPrincipal(request),
 		transport: transportMCP,
 		history:   assertedHistory(input.History),
+		roles:     input.Roles,
 		current:   TranscriptEntry{Author: input.Author, Content: input.Content},
 	}
 	if err := a.runSerialized(ctx, turn); err != nil {

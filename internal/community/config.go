@@ -1018,6 +1018,9 @@ type Config struct {
 	// FetchHosts is the allowlist the fetch tool may reach. Empty offers no
 	// tool. See docs/sirens-echo-tools.md.
 	FetchHosts []string
+	// GameRoles are the games a member's role names are matched against. Empty
+	// reads no roles. See docs/sirens-echo-seed.md.
+	GameRoles []string
 	// TrackerIssuesTable and TrackerCommentsTable are both written by a
 	// filing: an issue is a header plus a comment thread.
 	TrackerIssuesTable   string
@@ -1164,6 +1167,7 @@ func LoadConfig() (Config, error) {
 		HTTPTrustToken:        strings.TrimSpace(os.Getenv("SIRENS_ECHO_HTTP_TOKEN")),
 		MessageChannels:       messageChannels,
 		FetchHosts:            fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_HOSTS")),
+		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		TrackerIssuesTable:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_ISSUES_TABLE")),
 		TrackerCommentsTable:  strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_COMMENTS_TABLE")),
 		TrackerOpenIssuesView: strings.TrimSpace(

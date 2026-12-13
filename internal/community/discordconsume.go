@@ -144,6 +144,7 @@ func (a *Agent) discordEventHandlers() discordEventHandlers {
 	handlers := discordEventHandlers{
 		message: func(message *discordgo.Message) {
 			a.hydrateDiscordState(message.GuildID, message.ChannelID)
+			a.refreshMemberRoles(message)
 			a.admitMessage(a.session, message)
 		},
 	}

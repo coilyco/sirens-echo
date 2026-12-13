@@ -74,7 +74,8 @@ captured them. Everything else stays in `sirens-echo-knowledge` and
 neutral root outlives the swap** and then answers for a world nobody is standing in.
 
 One neutral file may name a game: `sirens-echo-knowledge/references/game-seasons.md`, which
-says which game is in season. That outlives a swap where mechanics must not, and the
+says which game is in season, and that a second one
+is covered beside the focus ([member games](docs/sirens-echo-seed.md#member-games)). That outlives a swap where mechanics must not, and the
 exemption is itself tested so it cannot widen.
 
 **`agents/echo/definition.yaml` is not what the running lane loads.** Deploy mounts its
