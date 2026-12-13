@@ -800,7 +800,7 @@ func (s *mcpToolSession) Call(
 	if bound <= 0 {
 		bound = defaultCallTimeout
 	}
-	callCtx, cancel := context.WithTimeout(ctx, bound)
+	callCtx, cancel := outboundContext(ctx, bound)
 	defer cancel()
 	result, err := tool.session.CallTool(callCtx, &mcp.CallToolParams{
 		Name:      tool.toolName,
