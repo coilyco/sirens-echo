@@ -2,6 +2,7 @@ package community
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -35,12 +36,26 @@ func TestRenderReplyTemplateFallsToTheNextEntryOnAMissingValue(t *testing.T) {
 
 func TestRenderReplyTemplateMatchesTheReferenceNumberFormat(t *testing.T) {
 	templates := []replyTemplate{{Text: "{{a}} {{b}} {{c}} {{d}}"}}
-	payload := map[string]any{"a": 3.2, "b": 3.0, "c": 2.256, "d": -0.001}
+	// float64 is the reference renderer's type, json.Number what the SDK decodes to.
+	for _, payload := range []map[string]any{
+		{"a": 3.2, "b": 3.0, "c": 2.256, "d": -0.001},
+		{"a": json.Number("3.2"), "b": json.Number("3.0"), "c": json.Number("2.256"), "d": json.Number("-0.001")},
+	} {
+		got, ok := renderReplyTemplate(templates, payload, nil)
 
-	got, ok := renderReplyTemplate(templates, payload, nil)
+		if !ok || got != "3.2 3 2.26 0" {
+			t.Fatalf("render = %q, %v, want at most two decimals with trailing zeros trimmed", got, ok)
+		}
+	}
+}
 
-	if !ok || got != "3.2 3 2.26 0" {
-		t.Fatalf("render = %q, %v, want at most two decimals with trailing zeros trimmed", got, ok)
+func TestRenderReplyTemplateKeepsALargeWholeNumberExact(t *testing.T) {
+	templates := []replyTemplate{{Text: "{{id}}"}}
+
+	got, ok := renderReplyTemplate(templates, map[string]any{"id": json.Number("9007199254740993")}, nil)
+
+	if !ok || got != "9007199254740993" {
+		t.Fatalf("render = %q, %v, want the integer unrounded", got, ok)
 	}
 }
 

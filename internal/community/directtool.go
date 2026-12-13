@@ -2,6 +2,7 @@ package community
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"regexp"
 	"strconv"
@@ -155,6 +156,16 @@ func formatTemplateValue(value any) (string, bool) {
 			text = "0"
 		}
 		return text, true
+	case json.Number:
+		// go-sdk decodes structuredContent numbers this way since v1.8 (COI-4683).
+		if whole, err := typed.Int64(); err == nil {
+			return strconv.FormatInt(whole, 10), true
+		}
+		number, err := typed.Float64()
+		if err != nil {
+			return "", false
+		}
+		return formatTemplateValue(number)
 	case int:
 		return strconv.Itoa(typed), true
 	case int64:
