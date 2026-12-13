@@ -73,10 +73,13 @@ func (a *Agent) mcpHandler() http.Handler {
 		},
 		a.handleMCPTurn,
 	)
+	// Stateless, or discovery offers no current protocol version and goose lists
+	// no tools. See docs/sirens-echo-http.md.
+	options := &mcp.StreamableHTTPOptions{Stateless: true}
 	if !a.cfg.MCPReexport {
 		return mcp.NewStreamableHTTPHandler(
 			func(*http.Request) *mcp.Server { return server },
-			&mcp.StreamableHTTPOptions{},
+			options,
 		)
 	}
 	// Built per request, so a changed roster is the one this client sees.
@@ -84,7 +87,7 @@ func (a *Agent) mcpHandler() http.Handler {
 		func(request *http.Request) *mcp.Server {
 			return a.reexportServer(request.Context())
 		},
-		&mcp.StreamableHTTPOptions{},
+		options,
 	)
 }
 
@@ -197,11 +200,16 @@ func mcpPrincipal(request *mcp.CallToolRequest) string {
 			return "mcp:" + cleanTranscriptText(caller, 64)
 		}
 	}
-	if request != nil && request.Session != nil {
-		if params := request.Session.InitializeParams(); params != nil &&
-			params.ClientInfo != nil &&
-			strings.TrimSpace(params.ClientInfo.Name) != "" {
-			return "mcp:" + cleanTranscriptText(params.ClientInfo.Name, 64)
+	if request != nil && request.Params != nil {
+		if info := request.ClientInfo(); info != nil && strings.TrimSpace(info.Name) != "" {
+			return "mcp:" + cleanTranscriptText(info.Name, 64)
+		}
+	}
+	// An older client names itself only at initialize, which no session keeps.
+	if request != nil && request.Extra != nil && request.Extra.Header != nil {
+		product, _, _ := strings.Cut(request.Extra.Header.Get("User-Agent"), "/")
+		if product = strings.TrimSpace(product); product != "" {
+			return "mcp:" + cleanTranscriptText(product, 64)
 		}
 	}
 	return "mcp:anonymous"
