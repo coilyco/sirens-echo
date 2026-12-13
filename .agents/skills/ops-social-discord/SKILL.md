@@ -37,7 +37,7 @@ cluster**, so the lane still reads Discord when a session cannot. Its private
 turn endpoint takes no token:
 
 ```sh
-curl -sS http://sirens-echo:8080/v1/turn -H 'Content-Type: application/json'   -H 'X-Sirens-Caller: <who-you-are>'   -d '{"author":"<who>","content":"<question>","request_id":"<unique>"}'
+curl -sS http://kai-server:30120/v1/turn -H 'Content-Type: application/json'   -H 'X-Sirens-Caller: <who-you-are>'   -d '{"author":"<who>","content":"<question>","request_id":"<unique>"}'
 ```
 
 Reach it by the lane's own MagicDNS name rather than the node's NodePort, since
