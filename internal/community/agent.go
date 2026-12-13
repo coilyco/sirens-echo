@@ -1519,7 +1519,8 @@ func (a *Agent) runTurn(
 	prompt := BuildTurnPrompt(a.systemPrompt, history, current)
 	prompt.Context = withTurnLocation(prompt.Context, turn)
 	held := heldGames(turn, a.cfg.GameRoles)
-	prompt.Context = memberGameLine(a.cfg.GameRoles, held) + prompt.Context
+	memberLine := memberGameLine(a.cfg.GameRoles, held)
+	prompt.Context = memberLine + prompt.Context
 	a.telemetry.Info(
 		contextCtx,
 		"context.rendered",
@@ -1570,7 +1571,7 @@ func (a *Agent) runTurn(
 		return a.finishWithSnap(turnCtx, turn, progress, key)
 	}
 	// A confident tool pick answers from the tool's reply template, no model call.
-	if texts, ok := a.directToolReply(turnCtx, route, current.Content); ok {
+	if texts, ok := a.directUnlessMemberGame(turnCtx, memberLine, route, current.Content); ok {
 		return a.finishWithDirect(turnCtx, turn, texts)
 	}
 
