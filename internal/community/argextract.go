@@ -79,7 +79,7 @@ func (p *MCPProvider) Vocabulary(ctx context.Context, server, uri string) ([]Voc
 	if cached, ok := entry.vocab[uri]; ok && time.Since(cached.fetched) < p.refreshInterval() {
 		return cached.entries, nil
 	}
-	readCtx, cancel := context.WithTimeout(ctx, mcpListTimeout)
+	readCtx, cancel := outboundContext(ctx, mcpListTimeout)
 	defer cancel()
 	result, err := entry.session.ReadResource(readCtx, &mcp.ReadResourceParams{URI: uri})
 	if err != nil {
