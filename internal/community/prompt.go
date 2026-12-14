@@ -457,13 +457,25 @@ type TurnPrompt struct {
 	System  string
 	Context string
 	Message string
+	// Reference is the server-published material the completion step sent
+	// beside these. Known only once a tool roster is open.
+	Reference string
+}
+
+// WithReference returns the prompt carrying that material. An empty reference
+// leaves whatever the prompt already holds.
+func (p TurnPrompt) WithReference(reference string) TurnPrompt {
+	if reference != "" {
+		p.Reference = reference
+	}
+	return p
 }
 
 // Supplied renders everything the model was given this turn, which is what the
 // grounding validator checks a reply against.
 func (p TurnPrompt) Supplied() string {
-	present := make([]string, 0, 3)
-	for _, section := range []string{p.System, p.Context, p.Message} {
+	present := make([]string, 0, 4)
+	for _, section := range []string{p.System, p.Reference, p.Context, p.Message} {
 		if section != "" {
 			present = append(present, section)
 		}

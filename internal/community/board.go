@@ -327,7 +327,7 @@ func runBoardEpoch(
 		boardChallenge,
 		responseStyle,
 		reply,
-		prompt.Supplied(),
+		prompt.WithReference(result.Reference).Supplied(),
 		result,
 	)
 	return response

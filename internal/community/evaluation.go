@@ -307,7 +307,7 @@ func ScoreEvaluationCaseAll(
 			failures = append(failures, err)
 		}
 	}
-	record(ValidateGrounding(reply, prompt.Supplied(), result.ToolCalls...))
+	record(ValidateGrounding(reply, prompt.WithReference(result.Reference).Supplied(), result.ToolCalls...))
 	record(ValidateSelfAttributedClaim(reply, identity, aliases, result.ToolCalls...))
 	record(ValidateIdentityClaim(reply, principal))
 	record(ValidateResponseStyle(responseStyle, reply))

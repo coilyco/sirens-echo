@@ -45,9 +45,9 @@ a host outage takes the NodePort with it and leaves the sidecar answering.
 
 **Two limits, both measured.** A tool result is bounded at 8 KB, so a long
 channel is truncated and the lane says so rather than pretending otherwise. And
-**a reply naming a channel with a hash prefix is refused outright**, turn and
-all, even for a channel the same turn just read, so ask for channel names as
-plain text (`teable:coilyco-gaming/sirens-echo#7581`).
+**a `#channel` is accepted only when the turn was given it**: in the channel
+index a server publishes, in the conversation, or as a completed tool's name. A
+channel found only in a tool result is still refused (COI-1492).
 
 **This is a read proxy and a prose one.** A turn costs inference, answers in the
 lane's neutral voice, and applies its own guards, which is why member names and

@@ -52,6 +52,13 @@ community text**, so a member posting `#nonexistent` would enter it into the all
 check to accept a channel nobody has. Outcome is deliberately not consulted, because **a failed call
 still proves the channel exists** and a reply reporting that failure names it correctly.
 
+**Reference material a server publishes counts as supplied.** The model is sent
+it, and the Discord server's channel index is how it learns where to send a
+member, so the check reads it too (COI-1492). It only grounds a name written with
+its `#`, so an index has to write `#rules`, never `rules`. A server's reference
+material is what its operator published, the same trust the model already places
+in it. A tool result still grounds nothing.
+
 **The check refuses a whole message, so one channel mention discards every other paragraph.** A roster
 summary naming `#general` in one line lost eleven correct ones, two of them live outage findings that
 reached nobody, and Sirens Deep runs a single execution slot, **so the 51 seconds it burned also timed
