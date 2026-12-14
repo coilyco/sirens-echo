@@ -585,6 +585,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	// the sweeper starts with the service. See sirens-echo#156.
 	defer a.sweepSessions(ctx)()
 	defer a.keepSeedBoard(ctx)()
+	defer a.keepWidgets(ctx)()
 	httpServer := &http.Server{
 		Addr:              a.cfg.HTTPListenAddr,
 		Handler:           a.HTTPHandler(),

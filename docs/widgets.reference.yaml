@@ -1,0 +1,10 @@
+# Reference widgets file. The deploy repository owns the live one.
+# See docs/sirens-echo-seed.md.
+schema: coilyco-harness.widgets.v1
+widgets:
+  - name: eco-map
+    channel: eco-map
+    every: 10m
+    title: Sirens Eco world map
+    url: https://eco.coilyco.ai/map
+    image: http://eco.coilysiren.me:3001/Layers/WorldPreview.gif

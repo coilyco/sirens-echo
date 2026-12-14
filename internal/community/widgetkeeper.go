@@ -1,0 +1,340 @@
+package community
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/bwmarrin/discordgo"
+)
+
+// The widget refresh loop. One message per widget, found again by its footer
+// marker after a restart. See docs/sirens-echo-seed.md.
+
+// widgetDiscord is the slice of *discordgo.Session a widget needs.
+type widgetDiscord interface {
+	User(userID string, options ...discordgo.RequestOption) (*discordgo.User, error)
+	GuildChannels(guildID string, options ...discordgo.RequestOption) ([]*discordgo.Channel, error)
+	ChannelMessage(channelID, messageID string, options ...discordgo.RequestOption) (*discordgo.Message, error)
+	ChannelMessages(channelID string, limit int, beforeID, afterID, aroundID string, options ...discordgo.RequestOption) ([]*discordgo.Message, error)
+	ChannelMessageSendComplex(channelID string, data *discordgo.MessageSend, options ...discordgo.RequestOption) (*discordgo.Message, error)
+	ChannelMessageEditComplex(edit *discordgo.MessageEdit, options ...discordgo.RequestOption) (*discordgo.Message, error)
+}
+
+type widgetOutcome string
+
+const (
+	widgetPosted    widgetOutcome = "posted"
+	widgetEdited    widgetOutcome = "edited"
+	widgetUnmoved   widgetOutcome = "unchanged"
+	widgetNoChannel widgetOutcome = "no_channel"
+	widgetFailed    widgetOutcome = "failed"
+)
+
+// widgetKeeper owns one widget's message. It is used by one goroutine.
+type widgetKeeper struct {
+	widget  Widget
+	discord widgetDiscord
+	tools   ToolProvider
+	http    *http.Client
+	guilds  []string
+
+	selfID, channelID, messageID string
+}
+
+// refresh brings the message up to date. Source and image are read first, so a
+// failed read leaves the last good message standing.
+func (k *widgetKeeper) refresh(ctx context.Context) (widgetOutcome, error) {
+	payload, err := k.payload(ctx)
+	if err != nil {
+		return widgetFailed, err
+	}
+	version, err := k.imageVersion(ctx)
+	if err != nil {
+		return widgetFailed, err
+	}
+	embed, err := renderWidget(k.widget, payload, version)
+	if err != nil {
+		return widgetFailed, err
+	}
+	if err := k.resolveChannel(ctx); err != nil {
+		return widgetFailed, err
+	}
+	if k.channelID == "" {
+		return widgetNoChannel, nil
+	}
+	held, err := k.locate(ctx)
+	if err != nil {
+		return widgetFailed, k.forgetGone(err)
+	}
+	// The stamp is when the content last changed, so it is set only on a write.
+	embed.Timestamp = time.Now().UTC().Format(time.RFC3339)
+	embeds := []*discordgo.MessageEmbed{embed}
+	silent := &discordgo.MessageAllowedMentions{Parse: []discordgo.AllowedMentionType{}}
+	if held == nil {
+		sent, err := k.discord.ChannelMessageSendComplex(k.channelID, &discordgo.MessageSend{
+			Embeds: embeds, AllowedMentions: silent,
+			Flags: discordgo.MessageFlagsSuppressNotifications,
+		}, discordgo.WithContext(ctx))
+		if err != nil {
+			return widgetFailed, k.forgetGone(err)
+		}
+		k.messageID = sent.ID
+		return widgetPosted, nil
+	}
+	if widgetUnchanged(held.Embeds[0], embed) {
+		return widgetUnmoved, nil
+	}
+	if _, err := k.discord.ChannelMessageEditComplex(&discordgo.MessageEdit{
+		ID: held.ID, Channel: k.channelID, Embeds: &embeds, AllowedMentions: silent,
+	}, discordgo.WithContext(ctx)); err != nil {
+		return widgetFailed, k.forgetGone(err)
+	}
+	return widgetEdited, nil
+}
+
+func (k *widgetKeeper) payload(ctx context.Context) (any, error) {
+	source := k.widget.Source
+	if source == nil {
+		return nil, nil
+	}
+	if k.tools == nil {
+		return nil, errors.New("widget has a source and no MCP roster is configured")
+	}
+	name, err := proxyToolName(source.Server, source.Tool)
+	if err != nil {
+		return nil, err
+	}
+	session, err := k.tools.Open(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open tools: %w", err)
+	}
+	defer func() { _ = session.Close() }()
+	result, err := session.Call(ctx, name, source.Arguments)
+	if err != nil {
+		return nil, fmt.Errorf("call %s: %w", source.Tool, err)
+	}
+	if result.IsError {
+		return nil, fmt.Errorf("%s returned an error result", source.Tool)
+	}
+	if result.Structured == nil {
+		return nil, fmt.Errorf("%s returned no structured content to fill from", source.Tool)
+	}
+	return result.Structured, nil
+}
+
+// imageVersion hashes the image, since a game server rewrites its map file
+// whether or not the picture changed.
+func (k *widgetKeeper) imageVersion(ctx context.Context) (string, error) {
+	if k.widget.Image == "" {
+		return "", nil
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, k.widget.Image, nil)
+	if err != nil {
+		return "", err
+	}
+	response, err := k.http.Do(request)
+	if err != nil {
+		return "", fmt.Errorf("read image: %w", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	kind := response.Header.Get("Content-Type")
+	if response.StatusCode != http.StatusOK || !strings.HasPrefix(kind, "image/") {
+		return "", fmt.Errorf("read image: status %d, content type %q", response.StatusCode, kind)
+	}
+	digest := sha256.New()
+	read, err := io.Copy(digest, io.LimitReader(response.Body, int64(widgetImageBytes)+1))
+	if err != nil {
+		return "", fmt.Errorf("read image: %w", err)
+	}
+	if read > int64(widgetImageBytes) {
+		return "", fmt.Errorf("image is over %d bytes", widgetImageBytes)
+	}
+	return hex.EncodeToString(digest.Sum(nil)[:8]), nil
+}
+
+// resolveChannel leaves channelID empty when a name matches no text channel.
+func (k *widgetKeeper) resolveChannel(ctx context.Context) error {
+	if k.channelID != "" {
+		return nil
+	}
+	if discordSnowflake.MatchString(k.widget.Channel) {
+		k.channelID = k.widget.Channel
+		return nil
+	}
+	var matches []string
+	for _, guild := range k.guilds {
+		channels, err := k.discord.GuildChannels(guild, discordgo.WithContext(ctx))
+		if err != nil {
+			return fmt.Errorf("list channels: %w", err)
+		}
+		for _, channel := range channels {
+			text := channel.Type == discordgo.ChannelTypeGuildText || channel.Type == discordgo.ChannelTypeGuildNews
+			if text && channel.Name == k.widget.Channel {
+				matches = append(matches, channel.ID)
+			}
+		}
+	}
+	if len(matches) > 1 {
+		return fmt.Errorf("%d channels are named %q, configure the id", len(matches), k.widget.Channel)
+	}
+	if len(matches) == 1 {
+		k.channelID = matches[0]
+	}
+	return nil
+}
+
+// locate returns this widget's message, or nil when the channel holds none. A
+// history that cannot be read is an error, never a reason to post a second one.
+func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
+	if k.selfID == "" {
+		self, err := k.discord.User("@me", discordgo.WithContext(ctx))
+		if err != nil {
+			return nil, fmt.Errorf("read own account: %w", err)
+		}
+		k.selfID = self.ID
+	}
+	if k.messageID != "" {
+		message, err := k.discord.ChannelMessage(k.channelID, k.messageID, discordgo.WithContext(ctx))
+		switch {
+		case discordCode(err) == discordgo.ErrCodeUnknownMessage:
+			k.messageID = ""
+		case err != nil:
+			return nil, fmt.Errorf("read widget message: %w", err)
+		case k.owns(message):
+			return message, nil
+		default:
+			k.messageID = ""
+		}
+	}
+	before := ""
+	for range widgetHistoryPages {
+		page, err := k.discord.ChannelMessages(k.channelID, threadPrefillPage, before, "", "", discordgo.WithContext(ctx))
+		if err != nil {
+			return nil, fmt.Errorf("read channel history: %w", err)
+		}
+		for _, message := range page {
+			if k.owns(message) {
+				k.messageID = message.ID
+				return message, nil
+			}
+		}
+		if len(page) < threadPrefillPage {
+			break
+		}
+		before = page[len(page)-1].ID
+	}
+	return nil, nil
+}
+
+func (k *widgetKeeper) owns(message *discordgo.Message) bool {
+	return message != nil && message.Author != nil && message.Author.ID == k.selfID &&
+		len(message.Embeds) == 1 && message.Embeds[0].Footer != nil &&
+		message.Embeds[0].Footer.Text == widgetMarker(k.widget.Name)
+}
+
+// forgetGone drops an id Discord no longer knows, so the next refresh resolves
+// it again.
+func (k *widgetKeeper) forgetGone(err error) error {
+	switch discordCode(err) {
+	case discordgo.ErrCodeUnknownChannel:
+		k.channelID, k.messageID = "", ""
+	case discordgo.ErrCodeUnknownMessage:
+		k.messageID = ""
+	}
+	return err
+}
+
+func discordCode(err error) int {
+	var rest *discordgo.RESTError
+	if errors.As(err, &rest) && rest.Message != nil {
+		return rest.Message.Code
+	}
+	return 0
+}
+
+// keepWidgets refreshes every configured widget and returns a stop.
+func (a *Agent) keepWidgets(ctx context.Context) func() {
+	if len(a.cfg.Widgets) == 0 || a.session == nil {
+		return func() {}
+	}
+	var guilds []string
+	if a.access != nil {
+		for _, guild := range a.access.Guilds {
+			if discordSnowflake.MatchString(guild.ID) {
+				guilds = append(guilds, guild.ID)
+			}
+		}
+	}
+	running, cancel := context.WithCancel(ctx)
+	var group sync.WaitGroup
+	for _, widget := range a.cfg.Widgets {
+		keeper := &widgetKeeper{
+			widget: widget, discord: a.session, guilds: guilds,
+			http: &http.Client{Timeout: widgetTimeout},
+		}
+		if a.tools != nil {
+			keeper.tools = a.tools
+		}
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			defer RecoverCrash()
+			a.runWidget(running, keeper)
+		}()
+	}
+	return func() {
+		cancel()
+		group.Wait()
+	}
+}
+
+// runWidget logs every write, and any other outcome only when it changes.
+func (a *Agent) runWidget(ctx context.Context, keeper *widgetKeeper) {
+	// Discord's code for refusing further edits to a message over an hour old.
+	const oldEditCap = 30046
+	last := ""
+	for {
+		refreshing, cancel := context.WithTimeout(ctx, widgetTimeout)
+		outcome, err := keeper.refresh(refreshing)
+		cancel()
+		if ctx.Err() != nil {
+			return
+		}
+		wait := keeper.widget.Interval()
+		state := string(outcome)
+		attrs := []slog.Attr{
+			slog.String("widget", keeper.widget.Name), slog.String("outcome", state),
+		}
+		if err != nil {
+			state += err.Error()
+			attrs = append(attrs, slog.String("error", err.Error()))
+			if discordCode(err) == oldEditCap {
+				wait = max(wait, widgetEditCooldown)
+			}
+		}
+		switch {
+		case outcome == widgetPosted || outcome == widgetEdited:
+			a.telemetry.Info(ctx, "widget.refreshed", attrs...)
+		case state == last:
+		case outcome == widgetUnmoved:
+			a.telemetry.Info(ctx, "widget.refreshed", attrs...)
+		default:
+			a.telemetry.Warn(ctx, "widget.not_refreshed", attrs...)
+		}
+		last = state
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+	}
+}
