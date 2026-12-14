@@ -75,6 +75,7 @@ func (a *Agent) runReplyChecks(
 	prompt TurnPrompt,
 	result CompletionResult,
 ) (string, string, error) {
+	prompt = prompt.WithReference(result.Reference)
 	checks := []struct {
 		name string
 		run  func() error

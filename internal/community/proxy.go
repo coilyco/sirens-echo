@@ -144,6 +144,9 @@ type CompletionResult struct {
 	// OfferedTools names what the model could have called. A tool absent here
 	// was never offered, which is not a tool it declined. See sirens-echo#357.
 	OfferedTools []string
+	// Reference is the server-published material the model was sent, which the
+	// grounding check reads as supplied.
+	Reference string
 }
 
 // offeredToolNames lists what was sent with the request, which is the only
@@ -525,9 +528,12 @@ func (c ProxyClient) Complete(
 	}
 	// Below the local policy and labelled as data, because a server publishes
 	// reference material, not instructions for how Echo behaves.
-	if grounding := groundingMessage(groundingDocuments); grounding != "" {
-		messages = append(messages, chatMessage{Role: "system", Content: grounding})
+	reference := groundingMessage(groundingDocuments)
+	if reference != "" {
+		messages = append(messages, chatMessage{Role: "system", Content: reference})
 	}
+	// So the repair loop checks a reply against everything the model was sent.
+	prompt = prompt.WithReference(reference)
 	// The first message that changes every turn, so everything above it can be
 	// reused by a prompt cache. See docs/sirens-echo-prompt.md.
 	messages = append(messages, chatMessage{Role: "system", Content: clockMessage(c.now())})
@@ -719,6 +725,7 @@ func (c ProxyClient) Complete(
 					ToolCalls:    executed,
 					ServedModel:  choice.ServedModel,
 					OfferedTools: offeredToolNames(tools),
+					Reference:    reference,
 				},
 				nil
 		}
