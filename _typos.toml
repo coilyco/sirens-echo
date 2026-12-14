@@ -1,10 +1,5 @@
-# evaluations/ holds machine-written run records: model replies, trace and span
-# identifiers, and raw tool payloads. A reply is evidence and must stay
-# verbatim, so a spell checker has nothing correct to say about that content.
-
 [default]
-# A hex id reads as prose to a spell checker: trace ids, and short commit hashes
-# such as c7dbe813 in eval/ records, which it offers to correct.
+# A hex id reads as prose to a spell checker: trace ids and short commit hashes.
 extend-ignore-re = ["\\b[0-9a-f]{7,40}\\b"]
 
 [default.extend-words]

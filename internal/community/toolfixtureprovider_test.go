@@ -3,9 +3,6 @@ package community
 import (
 	"context"
 	"fmt"
-	"os"
-
-	"gopkg.in/yaml.v3"
 )
 
 // FixtureSchema names the declared-results file an evaluation run may serve
@@ -35,35 +32,6 @@ type FixturePack struct {
 // starts no process, so a case using it cannot reach a live deployment.
 type FixtureProvider struct {
 	Pack FixturePack
-}
-
-// LoadFixturePack reads and validates a declared-results file.
-func LoadFixturePack(path string) (FixturePack, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return FixturePack{}, fmt.Errorf("read tool fixture: %w", err)
-	}
-	var pack FixturePack
-	if err := yaml.Unmarshal(raw, &pack); err != nil {
-		return FixturePack{}, fmt.Errorf("parse tool fixture: %w", err)
-	}
-	if pack.Schema != FixtureSchema {
-		return FixturePack{}, fmt.Errorf("unsupported tool fixture schema %q", pack.Schema)
-	}
-	if len(pack.Tools) == 0 {
-		return FixturePack{}, fmt.Errorf("tool fixture declares no tools")
-	}
-	seen := make(map[string]struct{}, len(pack.Tools))
-	for _, tool := range pack.Tools {
-		if tool.Name == "" || tool.Server == "" {
-			return FixturePack{}, fmt.Errorf("fixture tool requires name and server")
-		}
-		if _, duplicate := seen[tool.Name]; duplicate {
-			return FixturePack{}, fmt.Errorf("fixture declares %s twice", tool.Name)
-		}
-		seen[tool.Name] = struct{}{}
-	}
-	return pack, nil
 }
 
 // Open returns a session over the declared tools. The context is unused

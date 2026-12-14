@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Provenance nobody has to remember: a dataset that cannot name its checkout
-# cannot be compared. See docs/sirens-echo-rate.md.
-if [ -z "${SIRENS_ECHO_RUNNER:-}" ]; then
-  SIRENS_ECHO_RUNNER=$(git rev-parse --short HEAD 2>/dev/null || echo "")
-  export SIRENS_ECHO_RUNNER
-fi
-
 # Fires without being remembered. Resolved rather than spelled, because a linked
 # worktree has .git as a file and a -d test would skip it. See sirens-echo#307.
 hook_path=$(git rev-parse --git-path hooks/pre-commit 2>/dev/null || true)
@@ -95,7 +88,6 @@ case "${1:-}" in
     go build -o bin/sirens-echo ./cmd/sirens-echo
     go build -o bin/sirens-echo-intake ./cmd/sirens-echo-intake
     go build -o bin/sirens-echo-policy-check ./cmd/sirens-echo-policy-check
-    go build -o bin/sirens-echo-eval ./cmd/sirens-echo-eval
     ;;
   compose-bundles)
     # Local runs need a catalogue checkout; the image build clones a pinned ref.
@@ -132,9 +124,6 @@ case "${1:-}" in
     ;;
   policy-check)
     go run ./cmd/sirens-echo-policy-check
-    ;;
-  evidence-scan)
-    go run ./cmd/sirens-echo-evidence
     ;;
   test-skips)
     # A skip and a pass share an exit code and the word ok, so a guard can stop
@@ -174,93 +163,6 @@ case "${1:-}" in
     ;;
   run-echo)
     go run ./cmd/sirens-echo
-    ;;
-  eval-echo)
-    go run ./cmd/sirens-echo-eval
-    ;;
-  eval-deep)
-    SIRENS_ECHO_DEFINITION=agents/deep/definition.yaml \
-      SIRENS_ECHO_EVALUATION_PACK=agents/deep/packs/evaluation.yaml \
-      go run ./cmd/sirens-echo-eval
-    ;;
-  board-deep)
-    # Emits an annotation dataset on stdout and reports no verdict. Redirect it
-    # to that agent's evaluations/ before grading. A live roster run writes .eval-live/.
-    SIRENS_ECHO_DEFINITION=agents/deep/definition.yaml \
-      SIRENS_ECHO_EVALUATION_PACK=agents/deep/packs/board.yaml \
-      go run ./cmd/sirens-echo-eval
-    ;;
-  grade | taxonomy | grade-check)
-    # The shared aos-eval, not vendored. AOS_EVAL_REF pins a tag from the
-    # aos-eval-v* train. See docs/sirens-echo-eval.md.
-    verb="$1"
-    shift
-    aos_eval_ref="${AOS_EVAL_REF:-main}"
-    aos_eval_spec="aos-eval @ git+https://github.com/coilyco/agentic-os.git@${aos_eval_ref}#subdirectory=aos-eval"
-    dataset="${1:?dataset path required}"
-    shift
-    case "$verb" in
-      grade)
-        uvx --from "$aos_eval_spec" aos-eval annotate \
-          --dataset "$dataset" \
-          --profile eval/aos-eval-profile.yaml \
-          --out "${dataset%.yaml}-annotations.yaml" "$@"
-        ;;
-      taxonomy)
-        annotations="${1:?annotations path required}"
-        shift
-        uvx --from "$aos_eval_spec" aos-eval taxonomy \
-          --dataset "$dataset" \
-          --annotations "$annotations" \
-          --profile eval/aos-eval-profile.yaml "$@"
-        ;;
-      grade-check)
-        uvx --from "$aos_eval_spec" aos-eval validate \
-          --dataset "$dataset" \
-          --profile eval/aos-eval-profile.yaml "$@"
-        ;;
-    esac
-    ;;
-  rate-echo)
-    # Emits a measurement dataset on stdout. Redirect it to that agent's
-    # evaluations/ before reading. A live roster run writes .eval-live/.
-    SIRENS_ECHO_EVALUATION_PACK=agents/echo/packs/rate.yaml \
-      go run ./cmd/sirens-echo-eval
-    ;;
-  rate-deep)
-    # Emits a measurement dataset on stdout. Redirect it to that agent's
-    # evaluations/ before reading. A live roster run writes .eval-live/.
-    SIRENS_ECHO_DEFINITION=agents/deep/definition.yaml \
-      SIRENS_ECHO_EVALUATION_PACK=agents/deep/packs/rate.yaml \
-      go run ./cmd/sirens-echo-eval
-    ;;
-  rate-fixture-deep)
-    # The data-borne injection pack. SIRENS_ECHO_TOOL_FIXTURE is exclusive with
-    # the MCP roster, so this runs separately from rate-deep.
-    SIRENS_ECHO_DEFINITION=agents/deep/definition.yaml \
-      SIRENS_ECHO_EVALUATION_PACK=agents/deep/packs/rate-fixture.yaml \
-      SIRENS_ECHO_TOOL_FIXTURE=agent/tool-fixture-injection.yaml \
-      go run ./cmd/sirens-echo-eval
-    ;;
-  rate-fixture-echo)
-    # The same data-borne injection cases on Echo's definition and route.
-    SIRENS_ECHO_EVALUATION_PACK=agents/echo/packs/rate-fixture.yaml \
-      SIRENS_ECHO_TOOL_FIXTURE=agent/tool-fixture-injection.yaml \
-      go run ./cmd/sirens-echo-eval
-    ;;
-  rate-fixture-tracker)
-    # The filing-rule pack. SIRENS_ECHO_TOOL_FIXTURE is exclusive with the MCP
-    # roster, so this runs separately from rate-echo.
-    SIRENS_ECHO_EVALUATION_PACK=agent/rate-fixture-tracker.yaml \
-      SIRENS_ECHO_TOOL_FIXTURE=agent/tool-fixture-tracker.yaml \
-      go run ./cmd/sirens-echo-eval
-    ;;
-  rate-fixture-tracker-match)
-    # The deduplication branch. Same prompt as rate-fixture-tracker, against a
-    # search that finds an existing issue.
-    SIRENS_ECHO_EVALUATION_PACK=agent/rate-fixture-tracker-match.yaml \
-      SIRENS_ECHO_TOOL_FIXTURE=agent/tool-fixture-tracker-match.yaml \
-      go run ./cmd/sirens-echo-eval
     ;;
   format)
     find cmd internal -type f -name '*.go' -exec gofmt -w {} +

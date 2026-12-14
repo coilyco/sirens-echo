@@ -38,44 +38,6 @@ func TestAnInvokedKeyIsTrimmedForTheLabel(t *testing.T) {
 	}
 }
 
-// An exact key beats a keyword list, which is the eval payoff the issue named.
-func TestCheckExpectedPhraseScoresOnTheKey(t *testing.T) {
-	t.Parallel()
-	for _, row := range []struct {
-		name  string
-		reply string
-		want  string
-		ok    bool
-	}{
-		{"the expected key alone", "{{phrase:no-tool}}", "no-tool", true},
-		{"a different key", "{{phrase:no-data}}", "no-tool", false},
-		{"prose that reads like a refusal", "No tool for that.", "no-tool", false},
-		{"the key beside prose", "Sorry. {{phrase:no-tool}}", "no-tool", false},
-		{"two keys", "{{phrase:no-tool}}{{phrase:no-data}}", "no-tool", false},
-	} {
-		row := row
-		t.Run(row.name, func(t *testing.T) {
-			t.Parallel()
-			err := checkExpectedPhrase(row.reply, row.want)
-			if row.ok && err != nil {
-				t.Fatalf("expected pass: %v", err)
-			}
-			if !row.ok && err == nil {
-				t.Fatal("expected failure")
-			}
-		})
-	}
-}
-
-// A case naming only expect_phrase still scores something, or the pack loader
-// would reject it as scoring nothing.
-func TestExpectPhraseAloneCountsAsScored(t *testing.T) {
-	t.Parallel()
-	if !(EvaluationCase{ExpectPhrase: "no-tool"}).checked() {
-		t.Fatal("a case scoring only on a phrase key reads as scoring nothing")
-	}
-}
-
 // The eval built its prompt without the phrase policy, so it measured a prompt
 // no deployment renders. With no registry configured both are byte-identical.
 func TestTheEvaluationPromptCarriesThePhrasePolicy(t *testing.T) {

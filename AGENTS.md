@@ -9,12 +9,11 @@ Workspace conventions load globally through `agentic-os-kai/AGENTS.md`. This fil
 ## Scope
 
 This repository builds the Agent Proxy-backed `sirens-echo` runtime for neutral Sirens Echo Discord and general-purpose coilyco HTTP profiles.
-Their policy, MCP, evaluation, telemetry, and boundaries live here.
+Their policy, MCP, telemetry, and boundaries live here.
 
 ## Project shape
 
-Community code lives in `cmd/sirens-echo`, `cmd/sirens-echo-eval`, and
-`internal/community`. The coalescing lane is its own pair of packages:
+Community code lives in `cmd/sirens-echo` and `internal/community`. The coalescing lane is its own pair of packages:
 `internal/ingest` acknowledges and queues asks and `internal/coalesce` batches
 and drains them. `cmd/sirens-echo-bridge` runs the two on their own, and
 `internal/community/coalescing.go` is the Discord half the summon path takes
@@ -133,28 +132,6 @@ Forgetting is survivable, because every verb routed through
 `scripts/task.sh` installs a missing hook on the way past, and the
 daily loop of `vet`, `test`, and `tidy` all route through it. The snapshot,
 regeneration, and image verbs name their tool directly and install nothing.
-
-### Live evaluation cadence
-
-`just eval-deep` runs 5 times. `just eval-echo` runs once.
-
-Deep's pack is a deterministic battery of scoped checks. Never add a check that
-could fire on a correct reply. See [the battery](docs/sirens-echo-eval.md).
-
-`just board-deep` is the human-graded board and gates nothing. It repeats
-each case 5 times inside one run, so it is invoked once and its stdout is the
-evidence. Never wire it into CI and never derive a pass or fail from its
-`structural` field. See [the Deep board](docs/sirens-echo-eval.md).
-
-`just rate-deep` measures an intermittent behavior and gates nothing. It
-runs each case its own declared number of times, reports passed over attempts,
-and excludes substrate errors from the denominator. Never wire it into CI, and
-never promote a case into the battery on a small clean sample. Record host
-state in `SIRENS_ECHO_SUBSTRATE` before running. See [the rate
-pack](docs/sirens-echo-rate.md).
-
-Three instruments, sorted by what a case protects rather than by how reliably
-it passes. Security cases gate. Everything else reports.
 
 The split is load on `kai-tower-3026`, not confidence. Echo's route
 `sirens-echo/default` resolves to `ornith:35b` on ollama and the AOSH router

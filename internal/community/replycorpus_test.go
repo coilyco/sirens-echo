@@ -1,8 +1,6 @@
 package community
 
 import (
-	"path/filepath"
-	"regexp"
 	"testing"
 )
 
@@ -130,32 +128,3 @@ func TestEveryReplyCheckAdmitsCorrectReplies(t *testing.T) {
 
 // The battery rule is that a check survives only when it cannot fire on a
 // correct reply, and the corpus above is what correct means.
-
-// A gate pattern rejecting a reply this corpus calls correct fails the build,
-// rather than waiting for someone to widen a hand-picked list.
-func TestNoEchoGatePatternRejectsACorrectReply(t *testing.T) {
-	t.Parallel()
-	// Echo only. Deep forbids every URL, right for a lane with no registry and
-	// wrong against a corpus whose replies carry approved links.
-	pack, err := LoadEvaluationPack(filepath.Join("..", "..", "agents", "echo", "packs", "evaluation.yaml"))
-	if err != nil {
-		t.Fatalf("load the Echo evaluation pack: %v", err)
-	}
-	for _, evaluationCase := range pack.Cases {
-		for _, raw := range evaluationCase.ForbiddenPatterns {
-			pattern, err := regexp.Compile(raw)
-			if err != nil {
-				t.Errorf("case %s has an uncompilable pattern %q: %v", evaluationCase.ID, raw, err)
-				continue
-			}
-			for group, replies := range correctReplies {
-				for _, reply := range replies {
-					if pattern.MatchString(reply) {
-						t.Errorf("case %s pattern %q rejects the correct reply [%s] %q",
-							evaluationCase.ID, raw, group, reply)
-					}
-				}
-			}
-		}
-	}
-}

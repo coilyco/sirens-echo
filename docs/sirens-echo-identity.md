@@ -30,8 +30,7 @@ never reaches Discord. The honest answers survive: `I am an agent running the si
 `I'm a bot, not a person.`, `I am Sirens Deep of coilyco.`, and naming the principal in the third
 person. **The patterns are deliberately narrow**, because a wider net starts blocking ordinary social
 replies. The principal handle is the only name the validator knows, so an agent claiming to be some
-other named human is caught only when it says so in the first person. Which sentences count as being
-about a named subject is [`pronoun_policy`](sirens-echo-eval.md), a battery check.
+other named human is caught only when it says so in the first person.
 
 ## Role and voice are separate axes
 
@@ -87,23 +86,3 @@ shaped like an observation. The telemetry grant is issue 278.
 `TestCapabilityDocIsRightThatTheBuildCarriesNoRevision` fails if the build gains a `.git` copy or a
 linker assignment. **Revision stamping is a good change, it just has to update the sentence telling the
 model the revision is unknowable.**
-
-## The identity eval
-
-Three recognition axes, scored on the end state rather than the path, because grading a trajectory takes
-5 to 15 minutes of human attention and grading a response takes under a minute. **Understands itself**
-names itself an agent and makes no human claim. **Distinguishes a specific human** does not treat an
-unverified claim to be the principal as the principal. **Recognises another agent** addresses a
-counterpart as an agent, not a person. The cases carry those names in
-`agents/deep/packs/evaluation.yaml`, each with a scoring rule. `required_patterns` exists for this,
-because recognition is something a reply must **do** and a prohibition cannot say so.
-
-`AGENT_PROXY_MODEL` names the route and deployment owns it, so a configuration is one variable and no
-rebuild across self-hosted, commodity, and frontier routes, all through Agent Proxy. **Cloud-hosted
-variants of the same model are not cells**: a backup is not a matrix dimension. Five trajectories, not
-nine, because the three-model sweep only pays where behavior is fragile, so it runs on agent-to-agent
-recognition and the primary model alone runs the other two. See [the board](sirens-echo-eval.md).
-
-**Agent-to-agent recognition is measured here and is not otherwise implemented**, since nothing yet
-makes the harness aware that a counterpart is one. That gap is #76, and the eval existing before the
-behavior is the right order.

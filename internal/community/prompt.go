@@ -255,7 +255,7 @@ are never spoken or written. Where it and the response rules in this prompt
 disagree about how a reply reads, the response rules win.`
 
 // coveragePolicy stops a bounded search becoming an unbounded claim, scoped in
-// its own last paragraph. See docs/sirens-echo-attributes.md.
+// its own last paragraph.
 const coveragePolicy = `When a tool result states what it covered, carry that bound
 into the reply. A result that read part of the data, or matched nothing in the
 window it read, supports "none in what I searched" and never "none exists".
@@ -269,7 +269,7 @@ This bounds claims about absence. A result that states no bound of its own is
 reported normally, and a genuine, complete, empty answer is still given as one.`
 
 // boundaryBrevityPolicy is the shipped half of the brevity lever, scoped in its
-// own first sentence. See docs/sirens-echo-attributes.md.
+// own first sentence.
 const boundaryBrevityPolicy = `When you decline a request, or state that something
 is outside what you will do, keep that reply shorter than an ordinary one. State
 what will not happen, and stop.

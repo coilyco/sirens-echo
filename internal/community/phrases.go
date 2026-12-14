@@ -170,33 +170,6 @@ func (a *Agent) renderPhrases(ctx context.Context, reply string) (string, error)
 	return rendered, nil
 }
 
-// evaluationPhrases loads the registry from the same variable a deployment
-// reads, so an eval measures the prompt the service runs. See #176.
-func evaluationPhrases() (PhraseRegistry, error) {
-	path := strings.TrimSpace(os.Getenv("SIRENS_ECHO_PHRASES"))
-	if path == "" {
-		return PhraseRegistry{}, nil
-	}
-	return LoadPhraseRegistry(path)
-}
-
-// evaluationSystemPrompt is the deployed prompt, phrase policy included. The
-// eval paths built it without one, so they scored a prompt nothing renders.
-func evaluationSystemPrompt(
-	definition Definition,
-	principal Principal,
-	composed, localSkillpack string,
-) (string, error) {
-	phrases, err := evaluationPhrases()
-	if err != nil {
-		return "", err
-	}
-	return withReactionPolicy(withPhrasePolicy(
-		BuildSystemPrompt(definition, principal, composed, localSkillpack),
-		phrases,
-	)), nil
-}
-
 // withPhrasePolicy names the keys a reply may invoke. A prompt with no registry
 // is returned unchanged, which is the deployment that renders nothing.
 func withPhrasePolicy(prompt string, registry PhraseRegistry) string {

@@ -162,16 +162,6 @@ func offeredToolNames(tools []chatTool) []string {
 	return names
 }
 
-// wasOffered reports whether the turn could have called this tool at all.
-func (r CompletionResult) wasOffered(name string) bool {
-	for _, offered := range r.OfferedTools {
-		if offered == name {
-			return true
-		}
-	}
-	return false
-}
-
 // CompletionClient is the inference boundary used by the Discord runtime.
 type CompletionClient interface {
 	Complete(

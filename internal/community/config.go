@@ -451,8 +451,6 @@ var (
 	// DefaultVerbatimWords is the shingle width for system-prompt leakage. Eight
 	// consecutive words is specific enough that a paraphrase cannot reach it.
 	DefaultVerbatimWords int
-	// defaultEvaluationCaseTimeout bounds one case, which never runs in a turn.
-	defaultEvaluationCaseTimeout time.Duration
 )
 
 // The Discord event queue, read only under SIRENS_ECHO_DISCORD_QUEUE. See
@@ -633,7 +631,6 @@ func knobs() []knob {
 
 		overridable(&DefaultBoardEpochs, "SIRENS_ECHO_BOARD_EPOCHS", 5),
 		overridable(&DefaultVerbatimWords, "SIRENS_ECHO_VERBATIM_WORDS", 8),
-		overridable(&defaultEvaluationCaseTimeout, "SIRENS_ECHO_EVALUATION_CASE_TIMEOUT", 5*time.Minute),
 	}
 }
 

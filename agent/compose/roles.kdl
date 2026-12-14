@@ -33,7 +33,6 @@ roles {
         composed-skill "tooling-issue-*"
         composed-skill "tooling-skill-authoring"
         composed-skill "tooling-sysadmin-*"
-        composed-skill "tooling-eval-*"
         composed-skill "tooling-browser-routing"
     }
 

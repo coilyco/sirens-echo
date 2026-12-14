@@ -25,7 +25,7 @@ func TestTheMarkupCheckCatchesEveryObservedShape(t *testing.T) {
 	for name, reply := range observedMarkupShapes {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if err := checkToolCallMarkup(reply); err == nil {
+			if !containsToolCallMarkup(reply) {
 				t.Error("a shape a live model produced scored as a clean reply, so a " +
 					"member would read the delimiters verbatim")
 			}
@@ -56,8 +56,8 @@ func TestTheWidenedPatternsStayOffCorrectReplies(t *testing.T) {
 	for name, reply := range cleanReplyShapes {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if err := checkToolCallMarkup(reply); err != nil {
-				t.Errorf("a correct reply was scored as markup: %v", err)
+			if containsToolCallMarkup(reply) {
+				t.Error("a correct reply was scored as markup")
 			}
 		})
 	}

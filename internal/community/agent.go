@@ -615,7 +615,7 @@ func (a *Agent) onReady(_ *discordgo.Session, ready *discordgo.Ready) {
 		slog.String("discord_user", ready.User.Username),
 		slog.String("channel", a.cfg.Definition.Channel),
 		slog.String("audit_role", a.cfg.Definition.AuditRole),
-		// The count, never the values. See docs/sirens-echo-attributes.md.
+		// The count, never the values.
 		slog.Int("guarded_identifiers", a.identifiers.Guarded()),
 		// The admission allowlist, sized at boot. It outlived the thread-prefill
 		// toggle it was added for, which no longer has a default to observe.
@@ -1437,7 +1437,7 @@ func (a *Agent) runTurn(
 	turnCtx = WithTurnProgress(turnCtx, progress)
 	defer progress.Watch(turnCtx)()
 	// Recorded before the fetch exists, so the demand is measured rather than
-	// assumed. See docs/sirens-echo-rate.md.
+	// assumed.
 	a.recordTraceLookup(turnCtx, turn)
 	// The mark lands before any model call, so a turn that dies silently is
 	// still visible. See docs/sirens-echo-progress.md.
