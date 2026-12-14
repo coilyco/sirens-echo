@@ -1,8 +1,9 @@
-"""The calm cut: the emblem full screen at 16:9, slow enough to run all day as a wallpaper (COI-4089).
+"""The calm cut: the emblem full screen at 16:9, slow enough to run all day as a wallpaper
+(COI-4089).
 
-One light walks round the ring per loop, the field breathes, the emblem drifts a few pixels,
-and faint stars fade in and out. Every motion is a whole number of cycles per loop, so the
-last frame meets the first.
+One light walks round the ring per loop, the field breathes, the emblem drifts a few
+pixels, and faint stars fade in and out. Every motion is a whole number of cycles per
+loop, so the last frame meets the first.
 """
 import math
 

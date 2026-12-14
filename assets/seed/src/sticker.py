@@ -1,7 +1,8 @@
-"""The SEED shimmer sticker, 320x320: the orbit cut with a band of light running the one line.
+"""The SEED shimmer sticker, 320x320: the orbit cut with a band of light running the one
+line.
 
-It moves like :seed_orbit:, the pack's other animation, so the two read as a set. Kai picked
-it over a still mark with only the light moving (COI-3861).
+It moves like :seed_orbit:, the pack's other animation, so the two read as a set. Kai
+picked it over a still mark with only the light moving (COI-3861).
 """
 import math
 
