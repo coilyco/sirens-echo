@@ -1,7 +1,6 @@
 # Per-repo task manifest. Run `just` (or `just --list`) to see every verb.
 #
-# Recipes take trailing arguments directly: `just test ./internal/...`, where
-# the retired form was `ward exec test -- ./internal/...`.
+# Recipes take trailing arguments directly: `just test ./internal/...`.
 #
 # Multi-step verbs route through scripts/task.sh, which also installs the
 # commit hook on the way past and stamps SIRENS_ECHO_RUNNER so a dataset can

@@ -19,7 +19,7 @@ deployment layer.**
 ## The k3s lifecycle
 
 `coilyco-bridge/deploy/services/sirens-echo/` owns the namespace and Echo's SSM-backed ExternalSecret, a
-private repository-fixed Ward MCP workload with its own ExternalSecret, a one-replica `Recreate`
+private repository-fixed MCP workload with its own ExternalSecret, a one-replica `Recreate`
 Deployment, a private ClusterIP Service and Tailscale sidecar, resource and container security bounds,
 OTLP/HTTP access to the SigNoz collector, the shared rollout values and path-scoped workflow, and the
 rollback instructions.

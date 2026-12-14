@@ -85,7 +85,7 @@ this repository is public**, so the check cannot run in this repository's CI, **
 here would recreate the drift the generator exists to remove**. The verification has to run **where the
 guardfile changes**, and the generator takes a `--guardfile` path so it can run from either side.
 **Until the deploy-side hook lands, drift is caught by whoever runs the check, not by a gate.** This is
-knowledge about authority, not authority. **Four layers hold the boundary** - network controls, the ward
+knowledge about authority, not authority. **Four layers hold the boundary** - network controls, the guardfile
 KDL, harness config, and prose instruction - **and the KDL is the layer worth teaching**, because
 network controls cannot be shown, harness config is YAML anyone could have written, and prose does not
 hold under pressure.

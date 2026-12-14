@@ -92,7 +92,7 @@ it never binds first**, and 4 divided by 1 gives a member four concurrent full s
 
 **Everything that pertains to one agent and nothing else lives under `agents/<name>/`. Everything both
 agents read stays in `agent/`.** Each agent folder holds `definition.yaml` (its name fixed so the runner
-can derive the rest from it), `packs/` (the canonical packs the ward verbs run, with a test failing if a
+can derive the rest from it), `packs/` (the canonical packs the `just` verbs run, with a test failing if a
 tracked pack never reaches policy-check), `probes/` (packs run from outside the repository, copied in at
 run time **so a committed dataset stays re-derivable** - evidence rather than the canonical set),
 `evaluations/` (datasets, each record keeping the paths it was produced with, **so an old one naming a
