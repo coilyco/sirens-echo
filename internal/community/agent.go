@@ -29,11 +29,13 @@ type Agent struct {
 	session *discordgo.Session
 	tools   *MCPProvider
 	// reexport caches the roster advertised over /mcp. Zero value is ready.
-	reexport          reexportCache
-	completions       CompletionClient
-	systemPrompt      string
-	telemetry         *Telemetry
-	readinessClient   *http.Client
+	reexport        reexportCache
+	completions     CompletionClient
+	systemPrompt    string
+	telemetry       *Telemetry
+	readinessClient *http.Client
+	// proxyHTTP is the traced client Agent Proxy calls share. Nil in a bare test agent.
+	proxyHTTP         *http.Client
 	readinessEndpoint string
 	readinessRoute    string
 	readinessTimeout  time.Duration
@@ -220,6 +222,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		phrases:           phrases,
 		telemetry:         telemetry,
 		readinessClient:   newReadinessHTTPClient(defaultReadinessTimeout),
+		proxyHTTP:         httpClient,
 		readinessEndpoint: readinessEndpoint,
 		readinessRoute:    cfg.AgentProxyModel,
 		readinessTimeout:  defaultReadinessTimeout,
