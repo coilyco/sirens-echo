@@ -18,6 +18,10 @@ import (
 	"time"
 )
 
+// OriginHeader names the caller. Agent Proxy records it as agent.origin, and
+// "unknown" without it.
+const OriginHeader = "x-agent-origin"
+
 // QuestionType is the closed set of question shapes the upstream API accepts.
 type QuestionType string
 
@@ -154,6 +158,8 @@ type Client struct {
 	BaseURL string
 	// Model is pinned by the caller's configuration, never chosen per call.
 	Model string
+	// Origin is sent as OriginHeader. Empty sends none.
+	Origin string
 	// Timeout bounds one attempt. The shim makes exactly one, so this is the
 	// whole call's budget. Zero uses 10s, the shim's own default.
 	Timeout time.Duration
@@ -202,6 +208,9 @@ func (c Client) Ask(ctx context.Context, req Request) (Response, error) {
 		return Response{}, &Error{Kind: FailureUnknown, Wrapped: fmt.Errorf("build systemone request: %w", err)}
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	if c.Origin != "" {
+		httpReq.Header.Set(OriginHeader, c.Origin)
+	}
 
 	resp, err := c.httpClient().Do(httpReq)
 	if err != nil {

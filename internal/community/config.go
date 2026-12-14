@@ -983,8 +983,10 @@ type Config struct {
 	DiscordDMEnabled bool
 	AgentProxyURL    string
 	AgentProxyModel  string
-	OTLPEndpoint     string
-	HTTPListenAddr   string
+	// AgentOrigin names this lane to Agent Proxy. See resolveAgentOrigin.
+	AgentOrigin    string
+	OTLPEndpoint   string
+	HTTPListenAddr string
 	// MCPRosterPath names the deployment-owned mcpServers file. Empty is a
 	// valid no-tool boundary.
 	MCPRosterPath string
@@ -1193,6 +1195,10 @@ func LoadConfig() (Config, error) {
 	// One pass over the flag table, so a switch cannot be read at a call site
 	// the reference does not know about. See internal/community/featureflags.go.
 	if err := applyFeatureFlags(&cfg, os.Getenv); err != nil {
+		return Config{}, err
+	}
+	cfg.AgentOrigin, err = resolveAgentOrigin(os.Getenv("AGENT_ORIGIN"), definition.AuditRole)
+	if err != nil {
 		return Config{}, err
 	}
 	if !mcpServerNamePattern.MatchString(cfg.InstanceName) {
