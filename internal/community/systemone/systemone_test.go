@@ -140,3 +140,21 @@ func TestAskRequiresBaseURL(t *testing.T) {
 		t.Fatal("want an error with no BaseURL configured")
 	}
 }
+
+func TestAskSendsAgentOrigin(t *testing.T) {
+	var got string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get(OriginHeader)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+
+	client := Client{BaseURL: server.URL, Model: "jev-latest", Origin: "sirens-echo/community"}
+	if _, err := client.Ask(context.Background(), Request{}); err != nil {
+		t.Fatalf("Ask: %v", err)
+	}
+	if got != "sirens-echo/community" {
+		t.Fatalf("x-agent-origin = %q", got)
+	}
+}

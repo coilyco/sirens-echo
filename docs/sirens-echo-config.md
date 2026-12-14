@@ -26,6 +26,7 @@ style-aware repair with tools disabled, **then fails closed before Discord deliv
   renders no identity signals at all.
 * `SIRENS_ECHO_MCP_ROSTER` names the roster file, **so which surfaces exist and where they live is a
   deploy edit rather than a change here** - a definition selects no MCP server.
+* `AGENT_ORIGIN` names the lane in Agent Proxy's `agent.origin`, `sirens-echo/<audit_role>` if unset.
 * `SIRENS_ECHO_ACCESS_POLICY` names the tracked allowlist file. Without it, `DISCORD_CHANNEL_ID`,
   `DISCORD_GUILD_IDS`, and `SIRENS_ECHO_DISCORD_DM_ENABLED` synthesize the equivalent.
 

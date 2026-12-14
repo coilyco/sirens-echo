@@ -81,6 +81,7 @@ func main() {
 		AuditRole:     definition.AuditRole,
 		Attribution:   definition.Identity,
 		ResponseStyle: definition.ResponseStyle,
+		Origin:        valueOrDefault(os.Getenv("AGENT_ORIGIN"), "sirens-echo/eval"),
 		HTTPClient:    httpClient,
 		Tools:         evaluationTools(rosterPath, httpClient),
 		Telemetry:     telemetry,

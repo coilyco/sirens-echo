@@ -204,6 +204,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		Attribution:   cfg.Definition.Identity,
 		ResponseStyle: cfg.Definition.ResponseStyle,
 		Harness:       deploymentHarness(cfg),
+		Origin:        cfg.AgentOrigin,
 		HTTPClient:    httpClient,
 		Tools:         modelTools,
 		Telemetry:     telemetry,
