@@ -1,8 +1,8 @@
 """The orbit cut, the one animation in the pack, for Discord and gaming crowds.
 
 The planet holds still and bobs while the moon zips round on a motion trail, the rings
-thump, and each loop opens with rings of material thrown out flat along the ring plane. Every moving part completes
-whole cycles per loop, so the last frame meets the first.
+thump, and each loop opens with rings of material thrown out flat along the ring plane.
+Every moving part completes whole cycles per loop, so the last frame meets the first.
 """
 import math
 

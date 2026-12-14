@@ -1,9 +1,10 @@
 """The SEED clinic ingredient sheet, in the Sirens SEED guide's infographic style.
 
 The rows are the clinic's market buy orders as Kai screenshotted them in #gaming-seed on
-2026-11-28 (COI-3873), kept in guide/clinic-ingredients.tsv: resource, refill to, max price
-per unit, reserved, status. The sheet shows the first three. Colours are the SEED pack's six
-slots from mark.py (COI-3893), with tints mixed from them, and the type follows the guide.
+2026-11-28 (COI-3873), kept in guide/clinic-ingredients.tsv: resource, refill to, max
+price per unit, reserved, status. The sheet shows the first three. Colours are the SEED
+pack's six slots from mark.py (COI-3893), with tints mixed from them, and the type follows
+the guide.
 """
 import html
 import pathlib

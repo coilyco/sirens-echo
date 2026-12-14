@@ -1,8 +1,8 @@
 """The Sirens wave sticker: the B4 coil whale rides a breaker. 320x320, transparent ground.
 
-The whale's geometry is the Sirens B4 mark (COI-3713). A calm sea sits in a round pool, one
-wave rolls in from the right, lifts the whale, and it wiggles hi with a sparkle at the top.
-Kai picked this form over a swell and a one-line sea (COI-3861).
+The whale's geometry is the Sirens B4 mark (COI-3713). A calm sea sits in a round pool,
+one wave rolls in from the right, lifts the whale, and it wiggles hi with a sparkle at the
+top. Kai picked this form over a swell and a one-line sea (COI-3861).
 """
 import math
 

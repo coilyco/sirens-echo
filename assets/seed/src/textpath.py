@@ -1,4 +1,4 @@
-"""Turn a line of text into SVG path data with fontTools, so no artwork depends on an installed font."""
+"""Turn text into SVG path data with fontTools, so no artwork needs an installed font."""
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
