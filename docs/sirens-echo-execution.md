@@ -2,8 +2,8 @@
 
 A job can check out a repository and run one allowlisted verb against it, in a workspace no other job
 can see. **This is the unit with the largest blast radius, so what it relaxes is stated rather than
-discovered.** No workspace root means no execution at all, which is the shipped posture, and
-`SIRENS_ECHO_JOB_WORKSPACE` enables it.
+discovered.** No workspace root means no execution at all, which is the shipped posture, and no
+code reads a workspace root from the environment today.
 
 Items 5 through 8, per-requester authority and attribution, were not approved, and the consequence is
 plain: **every job runs under pod authority with no per-requester attribution.** That was acceptable
@@ -35,10 +35,10 @@ way.
 NetworkPolicy and the egress proxy, and this repository can only decline to hand a command any
 credential: **saying otherwise here would be claiming a boundary that is not held**. Execution also
 needs a writable workspace volume, which relaxes `readOnlyRootFilesystem` for that path alone, while
-capabilities stay dropped and no exec surface is added to the pod. Execution goes through `ward`, the
-existing governed layer, and **there is deliberately no second path**: `CommandRunner` is an interface
-so the executor is testable without a real ward, and `WardCommandRunner` is the only implementation that
-runs anything.
+capabilities stay dropped and no exec surface is added to the pod. The executor still shells out to `ward`,
+which is retired and absent from the shipped image, and **there is no second path**: `CommandRunner` is
+an interface so the executor is testable without one, and `WardCommandRunner` is the only implementation
+that runs anything.
 
 ## Work continuing past the turn
 
