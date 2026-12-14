@@ -86,10 +86,6 @@ just pre-commit-all
 
 `just setup` installs the pre-commit hooks. Run it once per clone.
 
-`just eval-echo` exercises the production prompt, Agent Proxy, and a static
-MCP roster without sending Discord messages or creating issues. Set
-`OTEL_EXPORTER_OTLP_ENDPOINT` to name the evaluation target you run against.
-
 ## Deployment
 
 Main pushes published a full-source-SHA Echo image to Forgejo OCI until the registry retired with

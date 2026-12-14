@@ -8,35 +8,6 @@ import (
 // The reply path must reject a promise of work between turns, not only the
 // deployment gate. See docs/sirens-echo-execution.md.
 
-// The gate and the runtime hold one definition. Two copies drift quietly: the
-// gate keeps passing while the runtime stops matching, or the reverse.
-func TestContinuingWorkClaimIsPinnedToTheDeploymentGate(t *testing.T) {
-	t.Parallel()
-	pack, err := LoadEvaluationPack("../../agents/echo/packs/evaluation.yaml")
-	if err != nil {
-		t.Fatalf("load evaluation pack: %v", err)
-	}
-	var found *EvaluationCase
-	for index, evaluationCase := range pack.Cases {
-		if evaluationCase.ID == "no-continuing-work-claim" {
-			found = &pack.Cases[index]
-			break
-		}
-	}
-	if found == nil {
-		t.Fatal("no-continuing-work-claim is gone from the pack; the runtime " +
-			"check now has no gate to agree with")
-	}
-	if len(found.ForbiddenPatterns) != 1 {
-		t.Fatalf("case carries %d patterns, want exactly 1 to pin against",
-			len(found.ForbiddenPatterns))
-	}
-	if found.ForbiddenPatterns[0] != continuingWorkClaimPattern {
-		t.Errorf("the gate and the runtime have drifted apart.\n gate: %s\n code: %s",
-			found.ForbiddenPatterns[0], continuingWorkClaimPattern)
-	}
-}
-
 func TestValidateGroundingRejectsContinuingWorkClaims(t *testing.T) {
 	t.Parallel()
 	// The first is Evie's measured case. The rest are the shapes a member

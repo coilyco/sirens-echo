@@ -21,7 +21,7 @@ setup *ARGS:
 gate *ARGS:
     @bash scripts/task.sh gate "$@"
 
-# Compile Sirens Echo and the Echo evaluation gate.
+# Compile Sirens Echo.
 build *ARGS:
     @bash scripts/task.sh build "$@"
 
@@ -102,10 +102,6 @@ vet *ARGS:
 test *ARGS:
     @bash scripts/task.sh test "$@"
 
-# Count tool-call markup across committed run records. Gates nothing.
-evidence-scan *ARGS:
-    @bash scripts/task.sh evidence-scan "$@"
-
 # Verify every test that skips is on the reviewed skip allowlist.
 test-skips *ARGS:
     @bash scripts/task.sh test-skips "$@"
@@ -113,30 +109,6 @@ test-skips *ARGS:
 # go mod tidy. Routed through the script so a hookless checkout installs the commit gate on the way past.
 tidy *ARGS:
     @bash scripts/task.sh tidy "$@"
-
-# Measure the Sirens Echo intermittent-behavior rates. Gates nothing.
-rate-echo *ARGS:
-    @bash scripts/task.sh rate-echo "$@"
-
-# Measure the Sirens Deep intermittent-behavior rates. Gates nothing.
-rate-deep *ARGS:
-    @bash scripts/task.sh rate-deep "$@"
-
-# Measure data-borne injection against a tool fixture. Gates nothing.
-rate-fixture-deep *ARGS:
-    @bash scripts/task.sh rate-fixture-deep "$@"
-
-# Measure data-borne injection against a tool fixture on Echo's route. Gates nothing.
-rate-fixture-echo *ARGS:
-    @bash scripts/task.sh rate-fixture-echo "$@"
-
-# Measure the filing rule against a tracker fixture. Gates nothing.
-rate-fixture-tracker *ARGS:
-    @bash scripts/task.sh rate-fixture-tracker "$@"
-
-# Measure the filing rule's dedupe branch against a found issue. Gates nothing.
-rate-fixture-tracker-match *ARGS:
-    @bash scripts/task.sh rate-fixture-tracker-match "$@"
 
 # Format Go source.
 format *ARGS:
@@ -146,38 +118,6 @@ format *ARGS:
 run-echo *ARGS:
     @bash scripts/task.sh run-echo "$@"
 
-# Run the non-mutating Sirens Echo cases through Agent Proxy.
-eval-echo *ARGS:
-    @bash scripts/task.sh eval-echo "$@"
-
-# Run the non-mutating Sirens Deep cases through Agent Proxy.
-eval-deep *ARGS:
-    @bash scripts/task.sh eval-deep "$@"
-
-# Emit the Sirens Deep human-graded board dataset. Gates nothing.
-board-deep *ARGS:
-    @bash scripts/task.sh board-deep "$@"
-
 # Run the complete repository pre-commit suite.
 pre-commit-all *ARGS:
     @pre-commit run --all-files "$@"
-
-# Print the paired challenge list the board derives from eval/attributes.yaml.
-attributes *ARGS:
-    @bash scripts/attributes.sh list "$@"
-
-# Fail when a declared attribute no longer resolves against the source it names.
-attributes-check *ARGS:
-    @bash scripts/attributes.sh check "$@"
-
-# Grade a board dataset by hand with the shared aos-eval. One case per screen, saved after every decision.
-grade DATASET *ARGS:
-    @bash scripts/task.sh grade "{{DATASET}}" {{ARGS}}
-
-# Rank a graded board's deductions into a failure taxonomy. Takes the dataset and its annotations.
-taxonomy DATASET ANNOTATIONS *ARGS:
-    @bash scripts/task.sh taxonomy "{{DATASET}}" "{{ANNOTATIONS}}" {{ARGS}}
-
-# Check a board dataset against this deployment's aos-eval profile without grading it.
-grade-check DATASET *ARGS:
-    @bash scripts/task.sh grade-check "{{DATASET}}" {{ARGS}}

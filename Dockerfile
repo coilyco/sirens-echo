@@ -125,14 +125,8 @@ COPY --from=build --chown=1000:1000 /out/sirens-echo-definition-check /usr/local
 COPY --from=build --chown=1000:1000 /out/sirens-echo-intake /usr/local/bin/sirens-echo-intake
 COPY --chown=1000:1000 scripts/stage-compose-sources.sh /app/scripts/stage-compose-sources.sh
 COPY --chown=1000:1000 agent /app/agent
-# Eval material, whose only readers are binaries this stage does not ship. The
-# copy cannot be narrowed: the build stage runs policy-check over these paths.
-RUN rm -f /app/agent/*fixture*.yaml
-# Definitions only. The rest of agents/ is probes, board cases, and graded
-# replies, and cwd holding the answers to its own tests makes any evaluation run
-# there unfalsifiable. A wildcard would flatten them onto one path, so each is
-# named, and TestTheImageShipsEveryDefinitionAndNoEvalMaterial holds the list
-# complete. See docs/sirens-echo-eval.md and sirens-echo#1012.
+# Definitions only. A wildcard would flatten them onto one path, so each is
+# named, and TestTheImageShipsEveryDefinition holds the list complete.
 COPY --chown=1000:1000 agents/echo/definition.yaml /app/agents/echo/definition.yaml
 COPY --chown=1000:1000 agents/deep/definition.yaml /app/agents/deep/definition.yaml
 COPY --chown=1000:1000 .agents/skills /app/.agents/skills

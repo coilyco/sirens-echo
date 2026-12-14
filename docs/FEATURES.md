@@ -78,9 +78,7 @@ What ships today, and where each capability is documented.
 
 ## Development gates
 
-- `just` recipes for build, policy, prompt snapshots, format, vet, test, tidy, run, evals, failure rates, pre-commit.
-- Every boundary this deployment holds **declared once** in `eval/attributes.yaml`, and
-  `just attributes-check` fails when one no longer resolves.
+- `just` recipes for build, policy, prompt snapshots, format, vet, test, tidy, run, pre-commit.
 - GitHub Actions builds, checks policy, vets, tests, and builds the image. **Entrypoint failures log as
   severity-carrying JSON, never bare stderr.**
 
@@ -100,15 +98,14 @@ Tools: [commands](sirens-echo-commands.md), [tools](sirens-echo-tools.md), [mcp]
 The turn: [turn-stages](sirens-echo-turn-stages.md), [prompt](sirens-echo-prompt.md),
 [model-call](sirens-echo-model-call.md), [reply-assembly](sirens-echo-reply-assembly.md),
 [progress](sirens-echo-progress.md), [delivery](sirens-echo-delivery.md).
-Safety: [content-gate](sirens-echo-content-gate.md), [boundaries](sirens-echo-attributes.md),
-[phrases](sirens-echo-phrases.md), [untrusted-input](sirens-echo-untrusted-input.md),
+Safety: [content-gate](sirens-echo-content-gate.md), [phrases](sirens-echo-phrases.md), [untrusted-input](sirens-echo-untrusted-input.md),
 [reasoning](sirens-echo-reasoning.md), [grounding](sirens-echo-grounding.md).
 Work: [jobs](sirens-echo-jobs.md), [execution](sirens-echo-execution.md),
 [scratchpad](sirens-echo-scratchpad.md), [issues](sirens-echo-issues.md),
 [worklog](sirens-echo-worklog.md).
 Configuration: [config](sirens-echo-config.md), [tuning](sirens-echo-tuning.md).
-Telemetry: [observability](sirens-echo-observability.md), [telemetry](sirens-echo-telemetry.md), [rate](sirens-echo-rate.md).
-Evaluation: [evals](sirens-echo-eval.md), [testing](sirens-echo-testing.md).
+Telemetry: [observability](sirens-echo-observability.md), [telemetry](sirens-echo-telemetry.md).
+Testing: [testing](sirens-echo-testing.md).
 Shipping: [deploy](sirens-echo-deploy.md) and the `site/` publish.
 
 ## See also

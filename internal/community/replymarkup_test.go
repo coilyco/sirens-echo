@@ -8,7 +8,7 @@ import (
 // The reply path refuses unparsed tool-call markup rather than stripping it.
 // See docs/sirens-echo-tool-markup.md.
 
-// The observed reply, verbatim from agents/deep/evaluations/eval-deep-run1.yaml. A member
+// The observed reply, verbatim. A member
 // would have read this.
 const observedMarkupReply = "I'll check the issue tracker in the repo for recent announcements.\n\n" +
 	"<｜｜DSML｜｜tool_calls>\n" +
@@ -68,22 +68,6 @@ func TestReplyPathAcceptsRepliesThatOnlyDiscussToolCalls(t *testing.T) {
 				t.Fatalf("refused a correct reply: %q (%v)", reply, err)
 			}
 		})
-	}
-}
-
-// One definition, two readers. The gate and the reply path must agree on what
-// markup is, or one of them stops seeing what the other rejects.
-func TestReplyPathAndGateShareOneMarkupDefinition(t *testing.T) {
-	t.Parallel()
-	if err := checkToolCallMarkup(observedMarkupReply); err == nil {
-		t.Fatal("the gate check no longer sees the reply the reply path refuses")
-	}
-	if !containsToolCallMarkup(observedMarkupReply) {
-		t.Fatal("the reply-path predicate disagrees with the gate check")
-	}
-	clean := "The harness emits tool_calls as a structured field."
-	if checkToolCallMarkup(clean) == nil != !containsToolCallMarkup(clean) {
-		t.Error("the two readers disagree on a clean reply")
 	}
 }
 

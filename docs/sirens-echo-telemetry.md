@@ -35,18 +35,6 @@ than only by walking down from the root. Logs carry `job_id` as a row field.
 absent is more useful than one that is sometimes wrong. Given a job id and nothing else you get every
 span, every log row, and the record itself, with service and namespace needed for none of the three.
 
-## Evaluation telemetry is its own service
-
-An evaluation run exports to the same receiver as the deployment and reports as `sirens-echo-eval`, and
-**that separation is load-bearing**. One binary serves both profiles, so without it `eval-echo`,
-`eval-deep`, `board-deep`, and `rate-deep` all report as the Echo deployment, and `service.name =
-sirens-echo` becomes the production deployment plus every evaluation run of both profiles. Measured over
-24 hours that was **898 spans against 169 real turns**, and every number taken from that service was
-wrong in the same direction: error rate, latency, token spend, and cache-hit ratio all read as plausible.
-
-An evaluation run opens no `community.turn`, so its `mcp.tools.list` spans are roots whose traces contain
-only themselves. **The two evaluated profiles are not distinguished**, there being no lowercase slug on a
-definition to derive one from.
 
 ## What a turn costs
 

@@ -150,7 +150,7 @@ func NewTelemetry(ctx context.Context, cfg Config) (*Telemetry, error) {
 		propagation.Baggage{},
 	))
 	// Both destinations. Stdout keeps kubectl logs working when SigNoz is the
-	// thing that is down. See docs/sirens-echo-rate.md.
+	// thing that is down.
 	logger := slog.New(multiHandler{handlers: []slog.Handler{
 		slog.NewJSONHandler(logSink(cfg.LogWriter), &slog.HandlerOptions{
 			Level: slog.LevelInfo,

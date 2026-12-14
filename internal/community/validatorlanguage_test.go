@@ -52,7 +52,7 @@ func TestEveryReplyValidatorRecordsItsLanguageReach(t *testing.T) {
 	t.Parallel()
 	declared := make(map[string]struct{}, len(validatorLanguageReach))
 	names := regexp.MustCompile(`(?m)^func (Validate[A-Za-z]+|check(?:Handle|UserID)Echo)\(`)
-	for _, file := range []string{"decision.go", "evaluation_checks.go"} {
+	for _, file := range []string{"decision.go", "principalecho.go"} {
 		body, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatalf("read %s: %v", file, err)

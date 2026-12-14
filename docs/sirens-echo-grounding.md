@@ -93,19 +93,3 @@ disclaimer the tracker is asking the agent to produce, **and a pattern that read
 the truthful answer unshippable**. `TestGroundingAcceptsAClaimATrackerToolSupports` runs the rejected
 sentences again with a tracker tool in the executed set, **because without it a detector could pass the
 whole corpus by rejecting the verb rather than the ungrounded assertion**.
-
-## Counting a behaviour in evidence already paid for
-
-`just evidence-scan` counts tool-call markup across every committed run record. **The behaviour runs at
-roughly half a percent per attempt**, so a rate case at the usual fifteen runs has an expected count of
-0.08: it reads zero and establishes nothing, **and worse, it would read as fixed once the reply path
-refuses markup, when it was never measurable at that size**. The datasets already hold hundreds of
-attempts. The scanner calls `ValidateNoToolCallMarkup`, reading the same patterns the deployment gate
-and the reply path read, **because two copies of one definition drift in whichever direction nobody is
-watching**.
-
-**Two limits belong with any number this produces.** A dataset that parses to no replies is a parse that
-found nothing rather than a run that produced nothing, so the scanner exits non-zero when no structured
-dataset parsed at all, **because a confident zero over an empty read is the quietest possible wrong
-answer**. And the pattern set covers only the delimiter syntaxes that have been measured, **so a zero
-for a model family whose syntax was never observed says nothing about that family**.
