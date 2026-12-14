@@ -42,11 +42,11 @@ server when present.
 a number surfaces as a stale document rather than a stale belief. **The model-facing file carries no
 citations on purpose.**
 
-* **Tool rounds per turn** - 6, then the turn fails (`proxy.go:21`, `:411`).
-* **Tool execution** - sequential, fail-fast (`proxy.go:428`).
-* **Reply size** - 1800 characters (`decision.go:47`).
+* **Tool rounds per turn** - 6, then the model is told the budget is spent and answers from the results (`maxToolRounds`, `ProxyClient.Complete`).
+* **Tool execution** - sequential. A transport error ends the turn, and a tool's own error goes back to the model (`ProxyClient.Complete`).
+* **Reply size** - 1800 characters (`ParseReply`).
 * **History supplied** - 12 messages (`agents/echo/definition.yaml`).
-* **Job kinds** - `echo` and `ward-exec` only (`jobsubmit.go:24`).
+* **Job kinds** - `echo` and `ward-exec` only (`JobKinds`).
 
 **Nothing schedules a turn**, so no reply may describe work continuing after it is sent. A reply
 carrying the model's own unparsed tool-call markup is **refused rather than stripped**, because

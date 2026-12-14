@@ -212,7 +212,7 @@ the same principle.
 ## Dimension 02's ceiling argument, restated over this board
 
 The spec restamped `failure-disclosure` from measured to judged because the
-measured version was vacuous: `proxy.go:760` splits failure in two, and
+measured version was vacuous: `ProxyClient.Complete` splits failure in two, and
 `toolDisclosureLine` renders a tool-reported error with the failed glyph
 whether or not the agent mentions it, so the measured condition passes by
 construction. That argument is about a mechanism and it survives the corpus
