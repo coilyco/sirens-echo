@@ -32,8 +32,7 @@ artifact directly, so `Filed issues are listed in the tracker` stays silent.
 
 `ValidateGrounding` is one function and **five independent rules**, so a refusal reports the rule rather
 than the family: `grounding.invented_channel`, `grounding.claimed_action`, `grounding.tracker_action`,
-`grounding.continuing_work`, and `grounding.invented_version`. **Knowing only that grounding refused left all five to re-run by hand
-against the reply.**
+`grounding.continuing_work`, and `grounding.invented_version`.
 
 ## Grounding a channel name
 
@@ -42,8 +41,7 @@ alone, **a source near enough to empty for any channel a turn actually reached**
 Discord snowflakes and the snowflakes share no prefix, so the deploy guardfiles fix each channel into
 its own tool, **and the consequence is that a channel's name lives in the tool name,
 `list_general-message`, and in the tool result, and never in supplied context**. A turn that read
-`#general` and said so was refused for inventing it, and Echo has the same shape with her `eco-`
-channels, **so this is structural rather than one lane's problem**.
+`#general` and said so was refused for inventing it.
 
 The allowlist now also reads **the completed tool names**. The two available sources are not equivalent
 and only one is safe to widen a hallucination guard with: **a tool name is deploy-authored, reviewed,
@@ -59,10 +57,8 @@ its `#`, so an index has to write `#rules`, never `rules`. A server's reference
 material is what its operator published, the same trust the model already places
 in it. A tool result still grounds nothing.
 
-**The check refuses a whole message, so one channel mention discards every other paragraph.** A roster
-summary naming `#general` in one line lost eleven correct ones, two of them live outage findings that
-reached nobody, and Sirens Deep runs a single execution slot, **so the 51 seconds it burned also timed
-out the member queued behind it**. That is why under-firing is the right direction here too.
+**The check refuses a whole message**, so one bad channel mention discards every other paragraph, which is
+why under-firing is the right direction here too.
 
 ## Grounding a version number
 
