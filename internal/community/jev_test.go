@@ -3,10 +3,17 @@ package community
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
+
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
 	"github.com/coilyco/sirens-echo/internal/community/systemone"
 )
@@ -262,4 +269,50 @@ func setJevKnobsForTest(t *testing.T, timeoutSeconds, splitAt int) func() {
 	previousSplit := jevSplitAt
 	jevSplitAt = splitAt
 	return func() { jevSplitAt = previousSplit }
+}
+
+// The decision call used the default client, so it sent no trace context and
+// Agent Proxy opened a second trace for every turn. See COI-2304.
+func TestTheJevCallCarriesTheTurnsTraceToAgentProxy(t *testing.T) {
+	traceProvider := sdktrace.NewTracerProvider()
+	t.Cleanup(func() { _ = traceProvider.Shutdown(context.Background()) })
+	telemetry, err := newTelemetry(slog.New(slog.DiscardHandler), traceProvider, metricnoop.NewMeterProvider())
+	if err != nil {
+		t.Fatalf("newTelemetry: %v", err)
+	}
+	var traceParent atomic.Value
+	proxy := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/v1/systemone" {
+			traceParent.Store(request.Header.Get("traceparent"))
+		}
+		http.Error(writer, "unused", http.StatusServiceUnavailable)
+	}))
+	defer proxy.Close()
+	// Built by NewAgent, so a constructor that drops the traced client fails here.
+	agent, err := NewAgent(Config{
+		Definition: Definition{
+			Identity:        "Sirens Deep of coilyco",
+			AuditRole:       "general",
+			ResponseStyle:   ResponseStyleSocial,
+			LocalSkillRoots: []string{filepath.Join("..", "..", ".agents", "skills", "coilyco-general")},
+		},
+		InstanceName:    "sirens-deep",
+		AgentProxyURL:   proxy.URL,
+		AgentProxyModel: "sirens-echo/deepseek",
+		JevModel:        "jev-latest",
+		HTTPListenAddr:  "127.0.0.1:0",
+		RequestTimeout:  time.Second,
+	}, telemetry)
+	if err != nil {
+		t.Fatalf("NewAgent: %v", err)
+	}
+
+	ctx, span := traceProvider.Tracer("test").Start(context.Background(), "community.turn")
+	defer span.End()
+	agent.routeJev(ctx, TranscriptEntry{Content: "hi"}, "req-trace", false, false)
+
+	got, _ := traceParent.Load().(string)
+	if want := span.SpanContext().TraceID().String(); !strings.Contains(got, want) {
+		t.Fatalf("systemone traceparent = %q, want trace %s", got, want)
+	}
 }

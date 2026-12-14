@@ -424,6 +424,8 @@ func (a *Agent) routeJev(
 		Model:   a.cfg.JevModel,
 		Origin:  a.cfg.AgentOrigin,
 		Timeout: jevTimeout,
+		// The default client sends no trace context.
+		HTTPClient: a.proxyHTTP,
 	}
 
 	var answers map[string]systemone.Answer
