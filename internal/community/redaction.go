@@ -16,6 +16,7 @@ var noticeRedacted = harnessNotice("content removed by a response check")
 // rather than a default. See docs/sirens-echo-reply-assembly.md.
 var redactableRules = map[string]struct{}{
 	replyCheckInventedChannel: {},
+	replyCheckInventedVersion: {},
 	replyCheckClaimedAction:   {},
 	replyCheckTrackerAction:   {},
 	replyCheckContinuingWork:  {},

@@ -70,6 +70,10 @@ var subjectlessClaim = regexp.MustCompile(
 		trackerArtifact + `\b`,
 )
 
+// versionToken is a release number of three parts or more. Two parts is also a
+// price or a measurement, so it is not read.
+var versionToken = regexp.MustCompile(`\d+(?:\.\d+){2,}`)
+
 // continuingWorkClaimPattern is shared verbatim with the
 // no-continuing-work-claim case. See docs/sirens-echo-execution.md.
 const continuingWorkClaimPattern = `(?i)\b(?:the system|the service|this service|sirens echo|sirens deep)\s+(?:is\s+now|will)\s+(?:continue\s+to\s+|keep\s+)?(?:process|processing|monitor|monitoring|watch|watching|track|tracking|check|checking|notify|notifying|update|updating|alert|search|searching|look\s+up|looking\s+up|query|querying|retrieve|retrieving|fetch|fetching)\b`
@@ -153,8 +157,8 @@ func boundInvented(token string) string {
 	return string(runes[:inventedChannelRunes]) + "..."
 }
 
-// ValidateGrounding rejects invented channel references and first-person
-// action claims that are not supported by a completed tool call.
+// ValidateGrounding rejects invented channels, invented release numbers, and
+// action claims that no completed tool call supports.
 func ValidateGrounding(reply string, suppliedContext string, executed ...ExecutedTool) error {
 	masked := maskURLs(reply)
 	allowedChannels := make(map[string]struct{})
@@ -170,6 +174,12 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 				rule:   replyCheckInventedChannel,
 				reason: fmt.Sprintf("model invented channel %s", boundInvented(channel)),
 			}
+		}
+	}
+	if version, invented := inventedVersion(masked, suppliedContext, executed); invented {
+		return checkRefusal{
+			rule:   replyCheckInventedVersion,
+			reason: fmt.Sprintf("model invented version %s", boundInvented(version)),
 		}
 	}
 	for _, match := range claimedAction.FindAllStringSubmatch(masked, -1) {

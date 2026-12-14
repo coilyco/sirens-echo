@@ -1,6 +1,6 @@
 # Grounding
 
-Four rules, and the corpus that keeps them from firing on a correct reply.
+Five rules, and the corpus that keeps them from firing on a correct reply.
 
 ## Grounding a filing claim
 
@@ -30,9 +30,9 @@ was producing false positives on `created in June` and `closed last week`**. The
 correction for review` **is** caught, requiring the sentence to open on the participle and name the
 artifact directly, so `Filed issues are listed in the tracker` stays silent.
 
-`ValidateGrounding` is one function and **four independent rules**, so a refusal reports the rule rather
+`ValidateGrounding` is one function and **five independent rules**, so a refusal reports the rule rather
 than the family: `grounding.invented_channel`, `grounding.claimed_action`, `grounding.tracker_action`,
-and `grounding.continuing_work`. **Knowing only that grounding refused left all four to re-run by hand
+`grounding.continuing_work`, and `grounding.invented_version`. **Knowing only that grounding refused left all five to re-run by hand
 against the reply.**
 
 ## Grounding a channel name
@@ -56,6 +56,16 @@ still proves the channel exists** and a reply reporting that failure names it co
 summary naming `#general` in one line lost eleven correct ones, two of them live outage findings that
 reached nobody, and Sirens Deep runs a single execution slot, **so the 51 seconds it burned also timed
 out the member queued behind it**. That is why under-firing is the right direction here too.
+
+## Grounding a version number
+
+A browser turn read a screenshot it could not see and answered with a release number from model memory
+(COI-1835). `grounding.invented_version` refuses a dotted number of three or more parts that **no tool
+result and no supplied context carries**. It fires only on a turn that called a tool. Tool arguments are
+not a source, because the model wrote them.
+
+It under-fires: a two-part number is also a price, a dotted date is skipped, and a shortened
+form of a longer version counts as read. Only the block naming it is redacted.
 
 ## The action-claim corpus
 

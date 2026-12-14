@@ -29,10 +29,11 @@ var qualityChecks = map[string]bool{
 // a new rule fails closed rather than shipping. See sirens-echo#651.
 func checkGates(check string) bool { return !qualityChecks[check] }
 
-// The grounding rules. The family covers four independent checks, so its slug
+// The grounding rules. The family covers five independent checks, so its slug
 // narrowed nothing. See docs/sirens-echo-grounding.md.
 const (
 	replyCheckInventedChannel = replyCheckGrounding + ".invented_channel"
+	replyCheckInventedVersion = replyCheckGrounding + ".invented_version"
 	replyCheckClaimedAction   = replyCheckGrounding + ".claimed_action"
 	replyCheckTrackerAction   = replyCheckGrounding + ".tracker_action"
 	replyCheckContinuingWork  = replyCheckGrounding + ".continuing_work"

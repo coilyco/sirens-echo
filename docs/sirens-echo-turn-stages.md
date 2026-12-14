@@ -37,12 +37,12 @@ tool calls.
 `response.validate` carries `response.check`, naming the check that refused, or `none` when the reply
 passed. **The value is present on every turn**, because absence of an attribute is not something a
 reader should have to interpret. The closed set, in the order they run: `parse`, `tool_call_markup`,
-`grounding.invented_channel`, `grounding.claimed_action`, `grounding.tracker_action`,
+`grounding.invented_channel`, `grounding.invented_version`, `grounding.claimed_action`, `grounding.tracker_action`,
 `grounding.continuing_work`, `self_attributed_claim`, `identifier_disclosure`, `identity_claim`,
 `response_style`.
 
 **Order is the contract**, so the checks are a slice rather than a chain of conditions, and the first to
-refuse is the one named. **Grounding is four rules, so it is four values**: a refusal rate over the
+refuse is the one named. **Grounding is five rules, so it is five values**: a refusal rate over the
 family could not separate a model inventing channels from one claiming actions it did not take, which
 are different problems with different fixes. The span also carries `response.check.reason`, the sentence
 the validator wrote.
