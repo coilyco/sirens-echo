@@ -40,11 +40,10 @@ repos:
 
   # BEGIN managed by agentic-os/scripts/apply-agentic-os-hooks.py
   - repo: https://github.com/coilyco/agentic-os
-    rev: aos-precommit-v0.55.0
+    rev: aos-precommit-v0.142.0
     hooks:
       - id: catalog-doc-size
       - id: catalog-trifecta
-      - id: documentation-layout
       - id: context-load-points
       - id: code-comments
       - id: actions-run-one-line
