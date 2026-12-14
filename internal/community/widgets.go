@@ -1,0 +1,137 @@
+package community
+
+import (
+	"bytes"
+	"fmt"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+// A widget is one channel message this service keeps current by editing it.
+// No model is involved. See docs/sirens-echo-seed.md.
+
+const widgetsSchema = "coilyco-harness.widgets.v1"
+
+var widgetName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// Widget is one entry of the deployment-owned widgets file.
+type Widget struct {
+	// Name marks the message in the channel, so renaming one posts a new message.
+	Name string `yaml:"name"`
+	// Channel is a channel name or a numeric id. A name is looked up on each
+	// refresh until it resolves, so the channel may be created after rollout.
+	Channel string        `yaml:"channel"`
+	Every   string        `yaml:"every"`
+	Title   string        `yaml:"title"`
+	URL     string        `yaml:"url"`
+	Image   string        `yaml:"image"`
+	Source  *WidgetSource `yaml:"source"`
+	Body    string        `yaml:"body"`
+	Rows    *WidgetRows   `yaml:"rows"`
+
+	interval time.Duration
+}
+
+// WidgetSource is the one MCP tool call that fills a widget.
+type WidgetSource struct {
+	Server    string         `yaml:"server"`
+	Tool      string         `yaml:"tool"`
+	Arguments map[string]any `yaml:"arguments"`
+}
+
+// WidgetRows renders one line per element of a list in the tool's result.
+type WidgetRows struct {
+	Path  string `yaml:"path"`
+	Limit int    `yaml:"limit"`
+	Line  string `yaml:"line"`
+}
+
+// Interval is how often the widget is refreshed.
+func (w Widget) Interval() time.Duration { return w.interval }
+
+// LoadWidgets reads and validates the deployment's widgets file.
+func LoadWidgets(path string) ([]Widget, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read widgets file: %w", err)
+	}
+	var file struct {
+		Schema  string   `yaml:"schema"`
+		Widgets []Widget `yaml:"widgets"`
+	}
+	decoder := yaml.NewDecoder(bytes.NewReader(raw))
+	decoder.KnownFields(true)
+	if err := decoder.Decode(&file); err != nil {
+		return nil, fmt.Errorf("parse widgets file: %w", err)
+	}
+	if file.Schema != widgetsSchema {
+		return nil, fmt.Errorf("widgets file schema is %q, want %q", file.Schema, widgetsSchema)
+	}
+	seen := make(map[string]bool, len(file.Widgets))
+	for index := range file.Widgets {
+		widget := &file.Widgets[index]
+		if err := widget.validate(); err != nil {
+			return nil, fmt.Errorf("widget %d (%q): %w", index, widget.Name, err)
+		}
+		if seen[widget.Name] {
+			return nil, fmt.Errorf("widget name %q is used twice", widget.Name)
+		}
+		seen[widget.Name] = true
+	}
+	return file.Widgets, nil
+}
+
+func (w *Widget) validate() error {
+	if !widgetName.MatchString(w.Name) {
+		return fmt.Errorf("name must be lowercase letters, digits, and hyphens")
+	}
+	if strings.TrimSpace(w.Channel) == "" || strings.TrimSpace(w.Title) == "" {
+		return fmt.Errorf("channel and title are required")
+	}
+	w.Channel = strings.TrimPrefix(strings.TrimSpace(w.Channel), "#")
+	w.interval = widgetDefaultEvery
+	if w.Every != "" {
+		every, err := time.ParseDuration(w.Every)
+		if err != nil {
+			return fmt.Errorf("every: %w", err)
+		}
+		w.interval = every
+	}
+	// Discord caps edits to a message older than an hour, and a widget is one.
+	if w.interval < widgetMinEvery {
+		return fmt.Errorf("every %s is under the %s floor", w.interval, widgetMinEvery)
+	}
+	for field, value := range map[string]string{"url": w.URL, "image": w.Image} {
+		if value == "" {
+			continue
+		}
+		parsed, err := url.Parse(value)
+		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+			return fmt.Errorf("%s must be an http or https URL", field)
+		}
+	}
+	templated := w.Body != "" || w.Rows != nil
+	if w.Image == "" && !templated {
+		return fmt.Errorf("needs an image, a body, or rows")
+	}
+	if templated != (w.Source != nil) {
+		return fmt.Errorf("source and body or rows come together")
+	}
+	if w.Source != nil && (w.Source.Server == "" || w.Source.Tool == "") {
+		return fmt.Errorf("source needs a server and a tool")
+	}
+	if w.Rows != nil {
+		if w.Rows.Path == "" || w.Rows.Line == "" {
+			return fmt.Errorf("rows need a path and a line")
+		}
+		if w.Rows.Limit <= 0 {
+			w.Rows.Limit = widgetRowLimit
+		}
+	}
+	return nil
+}

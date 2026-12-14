@@ -216,6 +216,22 @@ var (
 	reactionClearTimeout time.Duration
 )
 
+// Widgets, read only when SIRENS_ECHO_WIDGETS names a file. See
+// docs/sirens-echo-seed.md.
+var (
+	widgetDefaultEvery, widgetMinEvery time.Duration
+	// widgetEditCooldown waits out Discord's cap on editing an old message.
+	widgetEditCooldown time.Duration
+	// widgetTimeout bounds one refresh: the tool call, the image, and the write.
+	widgetTimeout    time.Duration
+	widgetImageBytes int
+	// widgetHistoryPages bounds the search for a widget's own message.
+	widgetHistoryPages int
+	widgetRowLimit     int
+	// widgetDescriptionRunes is Discord's own cap on an embed description.
+	widgetDescriptionRunes int
+)
+
 // Workspace commands and the readiness probe
 var (
 	// defaultCommandTimeout bounds one command inside a job's own budget.
@@ -533,6 +549,14 @@ func knobs() []knob {
 		overridable(&seedSyncTimeout, "SIRENS_ECHO_SEED_SYNC_TIMEOUT", 5*time.Minute),
 		overridable(&seedSyncRetryCap, "SIRENS_ECHO_SEED_SYNC_RETRY_CAP", time.Minute),
 		overridable(&seedSyncRetries, "SIRENS_ECHO_SEED_SYNC_RETRIES", 4),
+		overridable(&widgetDefaultEvery, "SIRENS_ECHO_WIDGET_EVERY", 10*time.Minute),
+		overridable(&widgetMinEvery, "SIRENS_ECHO_WIDGET_MIN_EVERY", 5*time.Minute),
+		overridable(&widgetEditCooldown, "SIRENS_ECHO_WIDGET_EDIT_COOLDOWN", time.Hour),
+		overridable(&widgetTimeout, "SIRENS_ECHO_WIDGET_TIMEOUT", 30*time.Second),
+		overridable(&widgetImageBytes, "SIRENS_ECHO_WIDGET_IMAGE_BYTES", 4*1024*1024),
+		overridable(&widgetHistoryPages, "SIRENS_ECHO_WIDGET_HISTORY_PAGES", 3),
+		overridable(&widgetRowLimit, "SIRENS_ECHO_WIDGET_ROWS", 10),
+		overridable(&widgetDescriptionRunes, "SIRENS_ECHO_WIDGET_DESCRIPTION_RUNES", 4096),
 		overridable(&shutdownNoticeGrace, "SIRENS_ECHO_SHUTDOWN_NOTICE_GRACE", 3*time.Second),
 		overridable(&failureNoticeTimeout, "SIRENS_ECHO_FAILURE_NOTICE_TIMEOUT", 10*time.Second),
 		overridable(&reactionClearTimeout, "SIRENS_ECHO_REACTION_CLEAR_TIMEOUT", 10*time.Second),
@@ -966,6 +990,8 @@ type Config struct {
 	DiscordToken   string
 	// Seed syncs a business forum into Notion. Zero is off.
 	Seed SeedConfig
+	// Widgets are the channel messages kept current by editing. None is off.
+	Widgets []Widget
 	// SlackEnabled starts the Slack transport. See docs/sirens-echo-transports.md.
 	SlackEnabled bool
 	// SlackBotToken and SlackAppToken are the xoxb- and xapp- tokens. Neither has a default.
@@ -1126,6 +1152,12 @@ func LoadConfig() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	var widgets []Widget
+	if path := strings.TrimSpace(os.Getenv("SIRENS_ECHO_WIDGETS")); path != "" {
+		if widgets, err = LoadWidgets(path); err != nil {
+			return Config{}, err
+		}
+	}
 	// Read from the knob pass rather than parsed a second time. Two readers of
 	// one name disagreed about what a bad value does. See sirens-echo#829.
 	rateLimit, err := loadRateLimitPolicy()
@@ -1142,6 +1174,7 @@ func LoadConfig() (Config, error) {
 	}
 	cfg := Config{
 		Seed:           seed,
+		Widgets:        widgets,
 		Definition:     definition,
 		DefinitionPath: definitionPath,
 		InstanceName:   instanceName,

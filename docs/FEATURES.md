@@ -48,8 +48,8 @@ What ships today, and where each capability is documented.
 - Private HTTP entrypoint over the same turn path, served as JSON and as an MCP tool, with W3C tracing
   and Discord admission, and [`POST /v1/message`](sirens-echo-transports.md) to **allowlisted channels**. Transport-neutral coilyco profile with **no assumed domain, MCP,
   automatic issue tracking, or default write surface**.
-- `/poll`, a free-form native Discord poll, gated like any other summon, **the member initiating rather
-  than Echo**.
+- `/poll`, a native Discord poll, gated like any summon.
+- [Widgets](sirens-echo-seed.md#widgets): messages edited in place.
 - [SEED forum sync](sirens-echo-seed.md): forum category tags into Notion, off unless wired.
 
 ## Observability
