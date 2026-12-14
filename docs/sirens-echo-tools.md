@@ -79,22 +79,21 @@ comes from, saying nothing about what it says**.
 
 ## What happens to a large result
 
-One tool result is capped at 8 KiB before it re-enters the prompt, so a round of parallel calls cannot
-inflate the context past the model's budget. The full result stays on the executed-tool record for
-telemetry and grounding, and only the capped copy reaches the model.
+One tool result is capped at 8 KiB before it re-enters the prompt, bounding parallel calls. The full result stays on the executed-tool record for
+telemetry and grounding, and only the capped copy reaches the model. **An image, audio, or file blob is
+replaced by a notice first**, so its base64 is never cut into the prompt (COI-1835).
 
 When a result is trimmed and the deployment mounts a scratchpad, the runtime writes the whole result
 there and appends a line naming the file and the true byte count, so the model can `scratch_read` it.
 **The save goes through the `scratch_write` tool rather than the filesystem**, so path confinement, the
-per-file limit, the per-requester quota, and attribution all apply as for a model-requested write, and
+limit, quota, and attribution apply as for a model-requested write, and
 saves are numbered per turn so a second call to the same tool cannot overwrite the first. **Every
 failure falls back rather than failing the turn**: no scratchpad, a result over the per-file limit, or
 a partition at quota each leave a trimmed result carrying the truncation marker. The file name is built from the tool's own name, letters, digits, hyphen, and underscore only, under a single `tool-output` directory, because **a tool name is
 server-supplied and can never reach the filesystem as a path**.
 
-**A spent tool budget answers rather than discards.** The tools are withdrawn once the last round's
-results are in and one further call asks for an answer from what was gathered, saying plainly what could
-not be determined. A model that still asks for a withdrawn tool is asked for the answer again, twice at
+**A spent tool budget answers rather than discards.** The tools are withdrawn after the last round and
+one further call asks for an answer from what was gathered, saying what could not be determined. A model that still asks for a withdrawn tool is asked for the answer again, twice at
 most, before the turn ends with the rounds-spent notice.
 
 ## Public repository inventory

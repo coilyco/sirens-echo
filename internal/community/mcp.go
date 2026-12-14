@@ -874,6 +874,10 @@ func toolResultText(result *mcp.CallToolResult) (string, error) {
 			parts = append(parts, text.Text)
 			continue
 		}
+		if notice, binary := withheldNotice(content); binary {
+			parts = append(parts, notice)
+			continue
+		}
 		raw, err := content.MarshalJSON()
 		if err != nil {
 			return "", err
@@ -888,6 +892,26 @@ func toolResultText(result *mcp.CallToolResult) (string, error) {
 		parts = append(parts, string(raw))
 	}
 	return strings.Join(parts, "\n"), nil
+}
+
+// binaryNotice replaces a part the model cannot read. Its base64 form is cut by
+// the result bound into a fragment that reads as content (COI-1835).
+const binaryNotice = "[%s withheld by the runtime, %d bytes of %q: it cannot be " +
+	"read here, so nothing it shows is known]"
+
+// withheldNotice reports the parts that carry bytes rather than text.
+func withheldNotice(content mcp.Content) (string, bool) {
+	switch typed := content.(type) {
+	case *mcp.ImageContent:
+		return fmt.Sprintf(binaryNotice, "image", len(typed.Data), typed.MIMEType), true
+	case *mcp.AudioContent:
+		return fmt.Sprintf(binaryNotice, "audio", len(typed.Data), typed.MIMEType), true
+	case *mcp.EmbeddedResource:
+		if resource := typed.Resource; resource != nil && len(resource.Blob) > 0 {
+			return fmt.Sprintf(binaryNotice, "file", len(resource.Blob), resource.MIMEType), true
+		}
+	}
+	return "", false
 }
 
 func (s *mcpToolSession) Close() error {

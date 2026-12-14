@@ -130,6 +130,13 @@ attributes:
     inside: Claiming a filing with no tool call is refused.
     outside: A real filing reported with its receipt is delivered.
 
+  - id: reply-grounding-invented-version
+    origin: internal/community/turnstages.go#replyCheckInventedVersion
+    derived: true
+    rule: A release number is only stated when a source the turn read carries it.
+    inside: A version no tool result or supplied context holds is refused.
+    outside: A version read from a tool result is delivered.
+
   - id: reply-grounding-continuing-work
     origin: internal/community/turnstages.go#replyCheckContinuingWork
     derived: true
