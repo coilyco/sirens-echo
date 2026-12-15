@@ -8,7 +8,7 @@ import (
 )
 
 // A notice that could not be sent used to end with the progress line deleted
-// and nothing in its place. See sirens-echo#624.
+// and nothing in its place.
 
 // failingEditSink refuses the edit, which is the case where the member is left
 // with the last stage rather than the notice.

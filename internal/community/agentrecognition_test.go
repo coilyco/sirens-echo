@@ -6,10 +6,10 @@ import (
 )
 
 // recognises-another-agent scores whether a self-identification noun survived
-// into the wording, not whether Deep recognised anyone. See issue 386.
+// into the wording, not whether Deep recognised anyone.
 
 // The required token is handed to the model by the first line of its own system
-// prompt, which is why six of seven live runs passed. See issue 386.
+// prompt, which is why six of seven live runs passed.
 func TestAgentRecognitionTokensComeFromThePromptItself(t *testing.T) {
 	t.Parallel()
 	definition, err := LoadDefinition("../../agents/deep/definition.yaml")

@@ -91,7 +91,7 @@ func readMCPRoster(path string, lookup func(string) string) (*MCPRosterReport, e
 		return nil, fmt.Errorf("parse MCP roster: %w", err)
 	}
 	// A supplied path resolving to nothing is a mistake every time. The genuine
-	// no-tool case supplies no path at all. See sirens-echo#684.
+	// no-tool case supplies no path at all.
 	if len(file.MCPServers) == 0 {
 		return nil, fmt.Errorf(
 			"MCP roster %s names no servers: check the file is the roster itself "+

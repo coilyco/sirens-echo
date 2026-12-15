@@ -9,7 +9,7 @@ import (
 )
 
 // The final user turn is the member's message and nothing else. Anything
-// reading "what did the user ask" gets the question. See #104.
+// reading "what did the user ask" gets the question.
 func TestBuildTurnPromptLeavesTheMessageAlone(t *testing.T) {
 	t.Parallel()
 	prompt := BuildTurnPrompt(
@@ -326,7 +326,7 @@ func TestAssertedHistoryMarksEveryEntry(t *testing.T) {
 // promptBudgets ratchet the tracked snapshots, and are not targets. Every raise
 // is recorded in the commit that makes it, with its cause.
 var promptBudgets = map[string]int{
-	// +703 brevity (#843), +682 coverage (#449), the `Applies to` line (#1049),
+	// +703 brevity (#843), +682 coverage (#449), the `Applies to` line,
 	// +5 ops -> sysadmin (#1158), tracker policy, +2488 the four knowledge gaps.
 
 	// +1310 the game focus, inline by design so the model cannot skip which game
@@ -409,7 +409,7 @@ func TestRenderedPromptsStayInsideTheirBudget(t *testing.T) {
 }
 
 // The user ID was rendered into every prompt, in a paragraph telling the model
-// not to rely on it, and Deep recited it. See issue 166.
+// not to rely on it, and Deep recited it.
 func TestThePrincipalUserIDNeverReachesThePrompt(t *testing.T) {
 	t.Parallel()
 	for _, match := range shippedProfiles(t, "definition.yaml") {

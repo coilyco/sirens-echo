@@ -51,7 +51,7 @@ func main() {
 	stale := make([]string, 0, len(trackedDefinitions))
 	for _, path := range trackedDefinitions {
 		// Beside its own definition, since every agent's file is now named
-		// definition.yaml and a shared directory would collide. See #816.
+		// definition.yaml and a shared directory would collide.
 		target := filepath.Join(filepath.Dir(path), renderedName)
 		rendered, err := render(path)
 		if err != nil {

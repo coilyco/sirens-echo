@@ -11,7 +11,7 @@ import (
 )
 
 // An outage is not a cache hit. The attribute has to be right on the one turn
-// it matters. See sirens-echo#540, and sirens-echo#534 for the roster size.
+// it matters.
 
 // discoveryAttributes runs a real Open against the given roster and returns
 // what the discovery span carries. Through Open, not the counter.

@@ -93,14 +93,14 @@ func TestExhaustedRoundsDoNotReadAsAnOutage(t *testing.T) {
 	if turnFailureNotice(stageModel, errors.New("dial tcp: connection refused")) != noticeModelFailed {
 		t.Fatal("an ordinary model failure stopped reading as one")
 	}
-	// Boundary responses stay short. See issue 175.
+	// Boundary responses stay short.
 	if words := countWords(noticeRoundsSpent); words > 12 {
 		t.Fatalf("the notice runs to %d words, which is a handle to pull", words)
 	}
 }
 
 // Spending the model-call budget is not a backend outage. Every call returned
-// 200 and the member was told the backend was down. See issue 258.
+// 200 and the member was told the backend was down.
 func TestSpentBudgetIsNotReportedAsABackendOutage(t *testing.T) {
 	t.Parallel()
 	spent := fmt.Errorf("Agent Proxy spent 10 model calls: %w", ErrToolRoundsExhausted)

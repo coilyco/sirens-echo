@@ -6,7 +6,7 @@ import (
 	"sync"
 )
 
-// A name from a tool result is never resolved to a mention (COI-3283).
+// A name from a tool result is never resolved to a mention.
 
 // toolSourced collects the text a turn's tools returned or rendered.
 type toolSourced struct {

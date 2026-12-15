@@ -71,16 +71,16 @@ var (
 	noticeHistoryFailed = harnessNotice("channel history unavailable")
 	noticeModelFailed   = harnessNotice("model backend unavailable, retry shortly")
 	// The backend answered, and refused the request this service built. Nothing
-	// about it is the member's to fix or worth retrying. See sirens-echo#875.
+	// about it is the member's to fix or worth retrying.
 	noticeModelRejected = harnessNotice("harness built a request the model refused")
 	// Distinct from the ceiling notice: nothing arrived at all, so retrying is
-	// the right advice where at the ceiling it is not. See sirens-echo#171.
+	// the right advice where at the ceiling it is not.
 	noticeModelSilent = harnessNotice("model backend went quiet, retry shortly")
 	// The backend answered and the answer was too long to read. Narrowing is
-	// the move that shortens it, and nothing is down. See sirens-echo#933.
+	// the move that shortens it, and nothing is down.
 	noticeResponseTooLarge = harnessNotice("answer too long to read, ask for something narrower")
 	// The backend answered with something this service could not parse. Not the
-	// member's to fix, and not an outage either. See sirens-echo#933.
+	// member's to fix, and not an outage either.
 	noticeResponseUnreadable = harnessNotice("model backend sent an unreadable answer, retry shortly")
 	noticeToolFailed         = harnessNotice("tool call failed")
 	noticeRoundsSpent        = harnessNotice("ran out of steps, ask for something narrower")
@@ -91,10 +91,10 @@ var (
 	// tell that from being ignored.
 	noticeUndelivered = harnessNotice("reply could not be delivered, retry shortly")
 	// The turn was cut by a restart rather than by anything it did, so retrying
-	// is the right move and nothing about it was wrong. See sirens-echo#597.
+	// is the right move and nothing about it was wrong.
 	noticeShuttingDown = harnessNotice("service restarting, retry shortly")
 	// Said at the next boot rather than at the death, because nothing reliable
-	// runs at the death. See sirens-echo#989.
+	// runs at the death.
 	noticeInterrupted = harnessNotice("summon dropped by a restart, not answered, retry")
 )
 
@@ -110,7 +110,7 @@ func noticeWithTrace(ctx context.Context, notice string) string {
 }
 
 // The failure causes, a closed set. error_type is the stage, so two conditions
-// at one stage collapse into it and neither can be alerted on. See issue 292.
+// at one stage collapse into it and neither can be alerted on.
 const (
 	causeTimeout = "timeout"
 	// The backend sent no bytes at all, which the turn ceiling cannot express.
@@ -121,13 +121,13 @@ const (
 	causeToolFailed    = "tool_failed"
 	causeRoundsSpent   = "rounds_spent"
 	// Named for what happened rather than where, because the stage is model
-	// and the model is not what failed. See sirens-echo#651.
+	// and the model is not what failed.
 	causeReplyRefused = "reply_refused"
 	// The model deliberated past the ceiling and emitted nothing. Separate from
 	// rounds_spent because the ceiling that bound it is a different number.
 	causeBudgetSpent = "budget_spent"
 	// The backend answered and the answer was unusable. Separate from every
-	// availability cause, because nothing was down. See sirens-echo#933.
+	// availability cause, because nothing was down.
 	causeResponseTooLarge   = "response_too_large"
 	causeResponseUnreadable = "response_unreadable"
 	causeStage              = "stage_failed"
@@ -159,11 +159,11 @@ func failureCause(cause error) string {
 	case errors.Is(cause, ErrResponseRepairExhausted):
 		return causeReplyRefused
 	// The model thought past its ceiling. Collapsed into stage_failed, a turn
-	// the ceiling bound was unalertable. See sirens-echo#549.
+	// the ceiling bound was unalertable.
 	case errors.Is(cause, ErrBudgetExhausted):
 		return causeBudgetSpent
 	// Ahead of the stage, because these happen at the model stage on an answer
-	// the backend delivered. See sirens-echo#933.
+	// the backend delivered.
 	case errors.Is(cause, ErrResponseTooLarge):
 		return causeResponseTooLarge
 	case errors.Is(cause, ErrResponseUnreadable):
@@ -188,25 +188,25 @@ func turnFailureNotice(stage string, cause error) string {
 	case isToolFailure(cause):
 		return noticeToolFailed
 	// Ahead of the stage switch, because this happens at the model stage and
-	// the backend answered every call. See issue 258.
+	// the backend answered every call.
 	case errors.Is(cause, ErrToolRoundsExhausted):
 		return noticeRoundsSpent
 	// Every model call returned 200 and the reply was refused here, so the
-	// member is told what to do about it rather than that we are down. See #651.
+	// member is told what to do about it rather than that we are down.
 	case errors.Is(cause, ErrResponseRepairExhausted):
 		return noticeReplyBlocked
 	// The backend answered and the model thought until it had no room to speak.
-	// Narrowing the question is the move that works. See sirens-echo#549.
+	// Narrowing the question is the move that works.
 	case errors.Is(cause, ErrBudgetExhausted):
 		return noticeBudgetSpent
 	// Ahead of the stage switch, because the backend answered 200 and telling a
-	// member it is unavailable is false. See sirens-echo#933.
+	// member it is unavailable is false.
 	case errors.Is(cause, ErrResponseTooLarge):
 		return noticeResponseTooLarge
 	case errors.Is(cause, ErrResponseUnreadable):
 		return noticeResponseUnreadable
 	// Ahead of the stage switch, because this happens at the model stage and
-	// the backend was reachable the whole time. See sirens-echo#875.
+	// the backend was reachable the whole time.
 	case rejectedByModel(cause):
 		return noticeModelRejected
 	}

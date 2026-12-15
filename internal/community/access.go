@@ -30,7 +30,7 @@ const (
 	// from the exchange bound, which refuses an agent it does permit.
 	accessDeniedAgent accessReason = "denied_agent"
 	// accessDeniedDraining is a summon that arrived during a restart. The
-	// policy allowed it and the process is going away. See sirens-echo#597.
+	// policy allowed it and the process is going away.
 	accessDeniedDraining accessReason = "denied_draining"
 )
 
@@ -335,7 +335,7 @@ func (g *GuildAccess) permitsMember(userID string, roles []string) bool {
 }
 
 // StaffPosture reports whether this turn's author holds a role the guild marks
-// as staff. Named for posture because it grants nothing. See issue 230.
+// as staff. Named for posture because it grants nothing.
 func (p *AccessPolicy) StaffPosture(guildID string, roles []string) bool {
 	if p == nil || len(roles) == 0 {
 		return false

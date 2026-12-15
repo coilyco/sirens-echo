@@ -6,7 +6,7 @@ import (
 )
 
 // #824 pinned that a restart drops queued work. This is the other half: the
-// drop is now recorded and announced rather than silent. See sirens-echo#878.
+// drop is now recorded and announced rather than silent.
 func TestARestartSettlesAndAnnouncesWhatWasQueued(t *testing.T) {
 	t.Parallel()
 	store := NewMemoryJobStore(nil)

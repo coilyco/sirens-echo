@@ -37,11 +37,11 @@ func discordFailureAttrs(err error) []slog.Attr {
 		return nil
 	}
 	// Ahead of the context check, because the turn reports a join of the send
-	// and its notice, and Discord answering outranks our budget. See #292.
+	// and its notice, and Discord answering outranks our budget.
 	var rest *discordgo.RESTError
 	if !errors.As(err, &rest) {
 		// A budget this service chose ended this and nothing was wrong with
-		// Discord. See sirens-echo#648.
+		// Discord.
 		if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 			return []slog.Attr{slog.String("discord_failure", "abandoned")}
 		}

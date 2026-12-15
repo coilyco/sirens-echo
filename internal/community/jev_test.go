@@ -272,7 +272,7 @@ func setJevKnobsForTest(t *testing.T, timeoutSeconds, splitAt int) func() {
 }
 
 // The decision call used the default client, so it sent no trace context and
-// Agent Proxy opened a second trace for every turn. See COI-2304.
+// Agent Proxy opened a second trace for every turn.
 func TestTheJevCallCarriesTheTurnsTraceToAgentProxy(t *testing.T) {
 	traceProvider := sdktrace.NewTracerProvider()
 	t.Cleanup(func() { _ = traceProvider.Shutdown(context.Background()) })

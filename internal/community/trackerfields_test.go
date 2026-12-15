@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The model never supplies these values and cannot omit them. See #208, #756.
+// The model never supplies these values and cannot omit them.
 
 func sandboxPolicy() trackerPolicy {
 	return trackerPolicy{

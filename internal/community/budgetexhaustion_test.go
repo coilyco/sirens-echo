@@ -48,7 +48,7 @@ func TestASpentCompletionBudgetDoesNotReadAsAnOutage(t *testing.T) {
 	if turnFailureNotice(stageModel, errors.New("dial tcp: connection refused")) != noticeModelFailed {
 		t.Fatal("an ordinary model failure stopped reading as one")
 	}
-	// Boundary responses stay short. See issue 175.
+	// Boundary responses stay short.
 	if words := countWords(noticeBudgetSpent); words > 12 {
 		t.Fatalf("the notice runs to %d words, which is a handle to pull", words)
 	}

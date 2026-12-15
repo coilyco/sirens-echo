@@ -7,7 +7,7 @@ import (
 )
 
 // A member who replies to a notice and says "trace" has named the id by
-// pointing at it. See sirens-echo#339.
+// pointing at it.
 
 const sampleTraceID = "3dd883c6becba130e9f8b75e4593a94d"
 

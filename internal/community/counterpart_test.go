@@ -28,7 +28,7 @@ func selfSession() *discordgo.Session {
 	return session
 }
 
-// Recognition is grounded in the bot flag, never inferred from prose. See #153.
+// Recognition is grounded in the bot flag, never inferred from prose.
 func TestCounterpartComesFromTheBotFlag(t *testing.T) {
 	t.Parallel()
 	if got := counterpartOf(botMessage("999")); got != CounterpartAgent {
@@ -178,7 +178,7 @@ func TestAdmittingAnAgentDisablesExecution(t *testing.T) {
 }
 
 // A bound that only moves a counter is a bound nobody can see fire, and a
-// runaway is a shape rather than a count. See issue 172.
+// runaway is a shape rather than a count.
 func TestBothAgentRefusalsCarryAReasonAndNoIdentifier(t *testing.T) {
 	t.Parallel()
 	for _, reason := range []accessReason{accessDeniedAgent, accessDeniedExchange} {

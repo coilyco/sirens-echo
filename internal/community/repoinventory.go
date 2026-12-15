@@ -175,7 +175,7 @@ func renderRepoInventory(org string, records []repoRecord) string {
 }
 
 // readFileToolName reads one file from a public repository. Sibling to the
-// inventory: same forge, same absence of a credential. See sirens-echo#679.
+// inventory: same forge, same absence of a credential.
 const readFileToolName = "read_public_file"
 
 func (s *repoInventorySession) readFileTool() ToolDefinition {

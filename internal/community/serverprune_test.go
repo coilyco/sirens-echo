@@ -105,7 +105,7 @@ func TestCompleteLeavesADroppedServerOutOfTheRequest(t *testing.T) {
 }
 
 // A model naming a pruned tool anyway must not reach the server behind it, and
-// reads the refusal as a tool result instead of failing the turn (#8071).
+// reads the refusal as a tool result instead of failing the turn.
 func TestCompleteRefusesACallToADroppedServersTool(t *testing.T) {
 	t.Parallel()
 	requests := &atomic.Int32{}

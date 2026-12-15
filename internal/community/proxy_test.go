@@ -49,7 +49,7 @@ func TestProxyClientSendsBoundedCommunityRequest(t *testing.T) {
 			t.Error("stream must be true")
 		}
 		// The reply contract is plain text, so the request must not ask the
-		// backend for a JSON object. See coilyco-gaming/sirens-echo#102.
+		// backend for a JSON object.
 		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(raw, &fields); err != nil {
 			t.Errorf("decode raw body: %v", err)
@@ -136,7 +136,7 @@ func TestProxyClientDiscoversCallsAndContinuesWithEcoMCP(t *testing.T) {
 		switch currentRound {
 		case 1:
 			// The model is offered the roster plus the harness refresh, and this
-			// is the assertion that says so at the wire. See sirens-echo#163.
+			// is the assertion that says so at the wire.
 			if len(body.Tools) != 2 {
 				t.Errorf("tool count = %d", len(body.Tools))
 			} else if body.Tools[0].Function.Name != "eco__get_eco_server_status" ||
@@ -502,7 +502,7 @@ func TestProxyClientSocialRepairPreservesSelectedStyle(t *testing.T) {
 }
 
 // A style rule is about how an answer reads, so it repairs once and then ships
-// rather than discarding a well-formed reply. See sirens-echo#651.
+// rather than discarding a well-formed reply.
 func TestProxyClientShipsPersistentStyleViolation(t *testing.T) {
 	t.Parallel()
 	var round atomic.Int32
@@ -710,7 +710,7 @@ func TestCompleteAcceptsTruncatedContentThatIsNotEmpty(t *testing.T) {
 }
 
 // An empty stream with no finish reason used to fail unclassified before
-// repair ever saw it, reading as a backend outage. See sirens-echo#8071.
+// repair ever saw it, reading as a backend outage.
 func TestAnEmptyStreamWithNoFinishReasonReachesRepairInsteadOfFailingRaw(t *testing.T) {
 	t.Parallel()
 	calls := 0
@@ -780,7 +780,7 @@ func TestBoundToolResultCapsReinjectionButKeepsGrounding(t *testing.T) {
 		t.Fatal("the bound is not visible to the model")
 	}
 	// The magnitude is the part that makes the marker actionable. Without it
-	// refetching the same window is a rational move. See issue 258.
+	// refetching the same window is a rational move.
 	if !strings.Contains(got, fmt.Sprintf("%d of %d bytes delivered", maxToolResultBytes, len(huge))) {
 		t.Fatalf("the marker does not say how much was lost: %q", got[len(got)-80:])
 	}
@@ -833,7 +833,7 @@ func (alwaysOneTool) Call(context.Context, string, map[string]any) (ToolResult, 
 }
 
 // Spending the tool budget must answer from the results already gathered rather
-// than discarding eight rounds of real tool output. See issue 258.
+// than discarding eight rounds of real tool output.
 func TestProxyClientAnswersAfterSpendingTheToolBudget(t *testing.T) {
 	t.Parallel()
 	var rounds atomic.Int32

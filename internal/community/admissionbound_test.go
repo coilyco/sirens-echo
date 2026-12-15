@@ -6,7 +6,7 @@ import (
 )
 
 // Deep could not tell from a turn who it may answer, and both obvious readings
-// were wrong. Rendered from the mounted policy. See sirens-echo#909.
+// were wrong. Rendered from the mounted policy.
 
 // deepPolicy is the deployed sirens-deep shape: one guild, one channel, any
 // member inside it, direct messages limited to one account.

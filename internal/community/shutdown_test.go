@@ -16,7 +16,7 @@ import (
 )
 
 // A restart used to end a Discord turn by process exit, so the member kept an
-// eyes mark and never got an answer. See sirens-echo#597.
+// eyes mark and never got an answer.
 
 // The headline. A turn the restart cancelled says so, rather than blaming the
 // model backend it was in the middle of calling.

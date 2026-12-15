@@ -199,7 +199,7 @@ func TestTheSuffixOrderIsThePreferenceOrder(t *testing.T) {
 		t.Error("the link must precede the receipt")
 	}
 	// The last entry is cut first, so a note about missing context outranks the
-	// receipt. See sirens-echo#769.
+	// receipt.
 	if at["prefill truncation"] > at["tool disclosure"] {
 		t.Error("the truncation note must outrank the receipt")
 	}

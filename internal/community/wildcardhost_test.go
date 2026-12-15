@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // A wildcard that is a suffix test accepts mozilla.com.evil.example. The dot is
-// what stops it. See sirens-echo#663.
+// what stops it.
 
 func TestAWildcardMatchesSubdomains(t *testing.T) {
 	t.Parallel()
@@ -96,7 +96,7 @@ func TestEveryLabelBeforeTheSuffixIsReal(t *testing.T) {
 	if hostAllowed(".mozilla.com", "*.mozilla.com") {
 		t.Error(".mozilla.com matched, so the allowlist relies on the resolver refusing")
 	}
-	// The neighbours a length guard admits. See sirens-echo#674.
+	// The neighbours a length guard admits.
 	for _, host := range []string{"..mozilla.com", ".", ".com"} {
 		if hostAllowed(host, "*.mozilla.com") {
 			t.Errorf("%q matched *.mozilla.com", host)

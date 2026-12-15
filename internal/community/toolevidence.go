@@ -16,7 +16,7 @@ const (
 )
 
 // toolEvidence finds the vocabulary names a message contains, per server and
-// argument, for arguments published with `"evidence": true` (COI-3279).
+// argument, for arguments published with `"evidence": true`.
 func (a *Agent) toolEvidence(ctx context.Context, message string) map[string]map[string][]string {
 	if a.tools == nil {
 		return nil

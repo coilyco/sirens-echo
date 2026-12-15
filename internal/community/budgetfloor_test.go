@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // A base below the model's reasoning floor makes the first call structurally
-// unable to succeed, so the turn pays for two. See sirens-echo#360.
+// unable to succeed, so the turn pays for two.
 
 // The measured floor: raises reported 4138, 4219, and 4374 bytes of reasoning
 // before any content, which is on the order of a thousand tokens.

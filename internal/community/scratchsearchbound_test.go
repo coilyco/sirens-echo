@@ -6,7 +6,7 @@ import (
 )
 
 // scratch_search was bounded by a match count and not by bytes, so a hundred
-// long lines answered with 131KB against a 16KB consumer. See sirens-echo#940.
+// long lines answered with 131KB against a 16KB consumer.
 
 func TestSearchStopsOnBytesRatherThanOnlyMatches(t *testing.T) {
 	restoreKnobs(t)

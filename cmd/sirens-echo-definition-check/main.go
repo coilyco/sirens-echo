@@ -59,7 +59,7 @@ func check(path string) (string, error) {
 		return "", err
 	}
 	// The exact call that crashlooped the dowel lane for 90 minutes, run
-	// against the tree this image carries. See sirens-echo#973.
+	// against the tree this image carries.
 	pack, err := community.LoadSkillpack(definition.LocalSkillRoots)
 	if err != nil {
 		return "", err

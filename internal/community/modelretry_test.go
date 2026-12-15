@@ -10,7 +10,7 @@ import (
 )
 
 // Availability is retried. A malformed request is not, because retrying it
-// fails identically four times. See sirens-echo#650.
+// fails identically four times.
 
 func TestAvailabilityFailuresAreRetried(t *testing.T) {
 	t.Parallel()
@@ -78,7 +78,7 @@ func TestNoErrorIsNotRetried(t *testing.T) {
 }
 
 // The whole ladder has to fit inside the turn ceiling, or a retry converts a
-// fast failure into a timeout. See sirens-echo#577.
+// fast failure into a timeout.
 func TestTheLadderFitsInsideTheTurnCeiling(t *testing.T) {
 	t.Parallel()
 	total := time.Duration(0)

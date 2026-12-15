@@ -8,7 +8,7 @@ import (
 )
 
 // A held-open session has no request boundary, so a whole-request deadline cuts
-// it at exactly that deadline. See sirens-echo#160.
+// it at exactly that deadline.
 
 func TestTheSessionClientHasNoWholeRequestTimeout(t *testing.T) {
 	t.Parallel()

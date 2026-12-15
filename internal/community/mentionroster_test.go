@@ -6,7 +6,7 @@ import (
 )
 
 // Naming someone should reach them, and only people already in the
-// conversation can be reached. See sirens-echo#219.
+// conversation can be reached.
 
 func conversationRoster() mentionRoster {
 	roster := mentionRoster{}

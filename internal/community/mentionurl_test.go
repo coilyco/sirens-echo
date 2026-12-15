@@ -7,7 +7,7 @@ import (
 )
 
 // A display name is matched anywhere in the reply, and a URL is part of the
-// reply. See sirens-echo#465.
+// reply.
 
 // mentionURLCorpus is real reply shapes this service emits, paired with a
 // display name that collides with a component of the link.
@@ -92,7 +92,7 @@ func TestALinkBeforeTheNameDoesNotConsumeTheResolution(t *testing.T) {
 }
 
 // Discord markup is not prose either, and its inner text is an id or an emoji
-// name rather than a person. See sirens-echo#479.
+// name rather than a person.
 var mentionMarkupCorpus = map[string]string{
 	"trophy":              "nice work <:trophy:1234567890>",
 	"wave":                "she sent <a:wave:1234567891> back",
@@ -128,7 +128,7 @@ func TestANameBesideMarkupStillResolves(t *testing.T) {
 }
 
 // A code span holds a command, a tool name, or an identifier, so a person's
-// name inside one is a collision rather than a reference. See sirens-echo#486.
+// name inside one is a collision rather than a reference.
 var mentionCodeCorpus = map[string]string{
 	"eco":     "run `eco status` to check",
 	"steam":   "the ``steam`` reader is separate",
@@ -154,10 +154,10 @@ func TestACodeSpanIsCarriedThroughByteIdentical(t *testing.T) {
 }
 
 // The receipt case lives in mentioncodespan_test.go, where the fixture is
-// built by AppendToolDisclosure rather than copied out. See sirens-echo#510.
+// built by AppendToolDisclosure rather than copied out.
 
 // The lead stops the class, not the exception list. Each was a separate patch
-// and none reaches the span exceptions now. See sirens-echo#494.
+// and none reaches the span exceptions now.
 func TestTheLeadAloneStopsEveryKnownShape(t *testing.T) {
 	t.Parallel()
 	lead := regexp.MustCompile(mentionLead + "coilysiren" + `\b`)

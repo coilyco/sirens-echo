@@ -39,7 +39,7 @@ func assistantKeys(t *testing.T, raw []byte) map[string]bool {
 }
 
 // A tool round whose model turn carried an empty reasoning string. DeepSeek in
-// thinking mode rejected the array this used to produce. See sirens-echo#678.
+// thinking mode rejected the array this used to produce.
 func TestAnEmptyReasoningContentStillSendsTheKey(t *testing.T) {
 	t.Parallel()
 	var round atomic.Int32
@@ -91,7 +91,7 @@ func TestAnEmptyReasoningContentStillSendsTheKey(t *testing.T) {
 	}
 
 	// The response named the field as an empty string, so the echo carries it.
-	// Absent, the provider rejects the array as malformed. See sirens-echo#678.
+	// Absent, the provider rejects the array as malformed.
 	if !keys["reasoning_content"] {
 		t.Errorf("the assistant message dropped reasoning_content the model "+
 			"returned as an empty string, keys = %v", keys)

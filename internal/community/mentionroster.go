@@ -65,7 +65,7 @@ type mentionSpan struct {
 }
 
 // mentionSpans splits a reply on the same urlSpan the prose validators mask
-// with, so where a link starts has one definition. See sirens-echo#465.
+// with, so where a link starts has one definition.
 func mentionSpans(reply string) []mentionSpan {
 	spans := make([]mentionSpan, 0, 3)
 	end := 0
@@ -124,7 +124,7 @@ func resolveWithin(spans []mentionSpan, pattern *regexp.Regexp, userID string) b
 		}
 		text := spans[index].text
 		// Every occurrence, not the first. The first can be a hostname label
-		// while a real mention follows it. See sirens-echo#481.
+		// while a real mention follows it.
 		for _, where := range pattern.FindAllStringSubmatchIndex(text, -1) {
 			if inDottedIdentifier(text, where[3], where[1]) {
 				continue

@@ -10,7 +10,7 @@ import (
 )
 
 // A round that returned HTTP 200 is never a backend availability failure: the
-// answer being unusable is a fact about the answer. See sirens-echo#933.
+// answer being unusable is a fact about the answer.
 
 func TestAnOversizedAnswerIsNotReportedAsAnOutage(t *testing.T) {
 	t.Parallel()

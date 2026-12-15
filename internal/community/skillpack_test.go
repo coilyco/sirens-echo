@@ -103,7 +103,7 @@ func TestLoadSkillpackReadsComposedSources(t *testing.T) {
 		t.Fatalf("an entrypoint without a description left no index line:\n%s", pack)
 	}
 	// The reference is fetchable rather than inlined, and the pack says so, or
-	// the model has no way to know it exists. See sirens-echo#859.
+	// the model has no way to know it exists.
 	if strings.Contains(pack, "Reference detail.") {
 		t.Errorf("a reference was inlined:\n%s", pack)
 	}

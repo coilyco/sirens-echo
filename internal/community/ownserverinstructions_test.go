@@ -6,7 +6,6 @@ import (
 )
 
 // A client holding several servers has to tell an agent from a data source.
-// See sirens-echo#647.
 
 func TestOwnInstructionsNameTheDeployment(t *testing.T) {
 	t.Parallel()

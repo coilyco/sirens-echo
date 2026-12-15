@@ -10,7 +10,7 @@ import (
 )
 
 // The worklog surface, and the fallback that carries it where the embed
-// permission is absent. See sirens-echo#111.
+// permission is absent.
 
 // worklogRecorder is a sink that takes both surfaces, so a row can assert
 // which one a turn actually used rather than that no error came back.

@@ -6,7 +6,7 @@ import (
 )
 
 // Five fixes reached this function and each was correct about the position it
-// was shown. Enumerating positions is how the class is seen. See issue 486.
+// was shown. Enumerating positions is how the class is seen.
 
 // mentionPosition is one token of one reply, hand-classified. Derived
 // classification would use the implementation to grade itself.

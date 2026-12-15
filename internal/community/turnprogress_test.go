@@ -78,7 +78,7 @@ func stepClock(start time.Time) (func() time.Time, func(time.Duration)) {
 }
 
 // A reply that beats the threshold posts nothing, so an ordinary turn is
-// untouched. See #111.
+// untouched.
 func TestAShortTurnPostsNoProgress(t *testing.T) {
 	t.Parallel()
 	sink := &recordingSink{}

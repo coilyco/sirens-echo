@@ -6,7 +6,7 @@ import (
 )
 
 // The tool result says a page was cut and the receipt does not, so the model
-// learns it and the member does not. See sirens-echo#435.
+// learns it and the member does not.
 
 func truncatedFetchResult() string {
 	return fetchText(200, []byte(strings.Repeat("a", maxFetchBytes+1)))

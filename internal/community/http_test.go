@@ -154,7 +154,7 @@ func TestHTTPTurnEnforcesTheHistoryLimitOnBothSides(t *testing.T) {
 }
 
 // Flipped from a characterization test. It used to assert that an oversize body
-// was reported as malformed JSON, and said to follow the fix. See sirens-echo#351.
+// was reported as malformed JSON, and said to follow the fix.
 func TestHTTPTurnRejectsABodyOverTheByteCap(t *testing.T) {
 	t.Parallel()
 	agent := httpTurnAgent(t)

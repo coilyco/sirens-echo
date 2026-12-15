@@ -9,7 +9,7 @@ import (
 )
 
 // A thread longer than the window was answered from its own tail, and nothing
-// said so. See issue 769.
+// said so.
 
 // pagedReader serves a thread newest first, the way Discord does.
 type pagedReader struct {

@@ -52,7 +52,7 @@ func TestTurnBudgetStopsAffordingToolsWithOneCallLeft(t *testing.T) {
 }
 
 // The bug this exists for: a turn makes several completions and each one
-// carried its own ceiling, so the per-call bound multiplied. See #1076.
+// carried its own ceiling, so the per-call bound multiplied.
 func TestTurnBudgetIsSharedAcrossCompletionsInOneTurn(t *testing.T) {
 	t.Parallel()
 	var rounds atomic.Int32

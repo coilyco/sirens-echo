@@ -6,8 +6,7 @@ import (
 	"testing"
 )
 
-// Every number Echo computed herself was predicted rather than calculated. See
-// sirens-echo#916.
+// Every number Echo computed herself was predicted rather than calculated.
 
 func calculate(t *testing.T, expression string) ToolResult {
 	t.Helper()

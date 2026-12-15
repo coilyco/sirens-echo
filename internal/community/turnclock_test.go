@@ -12,7 +12,7 @@ import (
 )
 
 // Echo had no clock, so no question about the current time was answerable and
-// no epoch was available to render from. See sirens-echo#855.
+// no epoch was available to render from.
 func TestTheTurnCarriesTheCurrentTime(t *testing.T) {
 	t.Parallel()
 	moment := time.Date(2026, 8, 16, 2, 55, 21, 0, time.UTC)
@@ -50,7 +50,6 @@ func TestTheTurnCarriesTheCurrentTime(t *testing.T) {
 		t.Fatalf("messages = %#v", messages)
 	}
 	// Last before the user turn, so the fixed prefix above it stays cacheable.
-	// See sirens-echo#8139.
 	clock := messages[len(messages)-2]
 	if clock.Role != "system" {
 		t.Errorf("clock role = %q", clock.Role)

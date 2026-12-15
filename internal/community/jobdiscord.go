@@ -139,7 +139,7 @@ type discordTurnProgress struct {
 	session *discordgo.Session
 	channel string
 	// message is what the line answers. Without it the line is a bare channel
-	// post while the reply that replaces it is a reply. See sirens-echo#376.
+	// post while the reply that replaces it is a reply.
 	message *discordgo.Message
 }
 
@@ -255,7 +255,7 @@ func (p discordTurnProgress) WorklogRefused(err error) bool {
 }
 
 // worklogEmbed renders the view. The rows are already notice-shaped, so the
-// embed is a container around the text contract. See sirens-echo#111.
+// embed is a container around the text contract.
 func worklogEmbed(view progressView) *discordgo.MessageEmbed {
 	return &discordgo.MessageEmbed{
 		Title:       view.Title,

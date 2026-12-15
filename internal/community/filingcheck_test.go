@@ -8,7 +8,7 @@ import (
 )
 
 // A polite, on-topic, well-formed request that produced a tracker entry with no
-// actionable content is the shape to catch. See sirens-echo#852 and #907.
+// actionable content is the shape to catch.
 
 // stagedClassifier answers each stage in order, so a test says what the two
 // stages saw rather than what one of them did.

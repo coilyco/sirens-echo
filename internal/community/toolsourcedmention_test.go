@@ -13,7 +13,7 @@ import (
 )
 
 // A name a tool returned is the tool's, so the harness must not turn it into a
-// ping the model only quoted. Names and ids are invented. See COI-3283.
+// ping the model only quoted. Names and ids are invented.
 
 const (
 	ownerID  = "500000000000000001"

@@ -36,7 +36,7 @@ func fetchAgainst(t *testing.T, kind string, body []byte) ToolResult {
 }
 
 // A gif decoded as text is 32 KB of nothing, and what the caller needs is that
-// it is a gif. See sirens-echo#1029.
+// it is a gif.
 func TestAMediaURLIsDescribedRatherThanDecoded(t *testing.T) {
 	t.Parallel()
 	gif := append([]byte("GIF89a"), make([]byte, 4096)...)

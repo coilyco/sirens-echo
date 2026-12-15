@@ -6,7 +6,6 @@ import (
 )
 
 // A progress line should say that it is still going, not just what it is.
-// See sirens-echo#370.
 
 func TestTheThinkingLineIsWhatWasAskedFor(t *testing.T) {
 	t.Parallel()

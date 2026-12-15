@@ -51,10 +51,10 @@ type Agent struct {
 	seen    *seenMessages
 	scope   *channelScope
 	// summaries remembers this service's first reply per thread, for the
-	// living-answer shape. Nil until built. See sirens-echo#951.
+	// living-answer shape. Nil until built.
 	summaries *threadSummaries
 	// threads caches thread ownership, so a state miss costs one REST lookup
-	// per channel rather than one per message. See sirens-echo#750.
+	// per channel rather than one per message.
 	threads *channelScope
 	access  *AccessPolicy
 	limiter *rateLimiter
@@ -174,7 +174,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		extras = append(extras, &FetchProvider{Hosts: cfg.FetchHosts})
 	}
 	// The references the prompt no longer carries, read when the model decides
-	// one is relevant. See sirens-echo#859.
+	// one is relevant.
 	references, err := LoadSkillReferences(cfg.Definition.LocalSkillRoots)
 	if err != nil {
 		return nil, err
@@ -192,7 +192,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		extras = append(extras, &SkillProvider{References: references})
 	}
 	// Unconditional, because it needs no configuration and a tool shipped dark
-	// behind an unset switch is a tool nobody has. See sirens-echo#916.
+	// behind an unset switch is a tool nobody has.
 	extras = append(extras, &CalculatorProvider{})
 	if cfg.RepoInventoryOrg != "" && cfg.RepoInventoryURL != "" {
 		extras = append(extras, &RepoInventoryProvider{
@@ -298,13 +298,13 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 }
 
 // mcpSessionSpanName keeps a held-open session out of the request-path
-// percentiles. Its lifetime is not a latency. See sirens-echo#560.
+// percentiles. Its lifetime is not a latency.
 func mcpSessionSpanName(_ string, request *http.Request) string {
 	return "mcp.session " + request.Method
 }
 
 // sessionHTTPClient serves the MCP transport, with no whole-request timeout
-// because a held-open session has no request to bound. See sirens-echo#160.
+// because a held-open session has no request to bound.
 func sessionHTTPClient(telemetry *Telemetry) *http.Client {
 	return &http.Client{
 		Transport: otelhttp.NewTransport(
@@ -482,7 +482,7 @@ func (a *Agent) recoverJobs(ctx context.Context) {
 	a.settleRestart(ctx, "stranded", StrandedJobIDs(all),
 		"interrupted by a restart", RecoverStrandedJobs)
 	// Queued work is dropped rather than stranded: nothing requeues it, so
-	// leaving the record accurate leaves it pending forever. See sirens-echo#878.
+	// leaving the record accurate leaves it pending forever.
 	a.settleRestart(ctx, "dropped", DroppedJobIDs(all),
 		"dropped by a restart", SettleDroppedJobs)
 }
@@ -587,7 +587,7 @@ func (a *Agent) Run(ctx context.Context) error {
 		go a.warmTools(ctx)
 	}
 	// A retention policy that is configured and never fires is no policy, so
-	// the sweeper starts with the service. See sirens-echo#156.
+	// the sweeper starts with the service.
 	defer a.sweepSessions(ctx)()
 	defer a.keepSeedBoard(ctx)()
 	defer a.keepWidgets(ctx)()
@@ -629,7 +629,7 @@ func (a *Agent) onReady(_ *discordgo.Session, ready *discordgo.Ready) {
 		slog.String("build_revision", BuildRevision()),
 	)
 	// Ready is the first point the application id exists, and registration is
-	// what makes a declared command reachable. See sirens-echo#127.
+	// what makes a declared command reachable.
 	a.registerCommandsOnReady(context.Background(), ready)
 }
 
@@ -970,7 +970,7 @@ func summonedLocally(
 	}
 	botID := session.State.User.ID
 	// A thread this service opened is its own conversation, so every message in
-	// it is addressed here. See sirens-echo#750.
+	// it is addressed here.
 	if threadOwnedBy(session, message.ChannelID, botID) {
 		return summonOwnedThread, false
 	}
@@ -1722,7 +1722,7 @@ func (a *Agent) runTurn(
 }
 
 // finishSilently ends a turn that chose no final text (#895). Silence is only a
-// reaction, so it still marks the message (#8364).
+// reaction, so it still marks the message.
 func (a *Agent) finishSilently(
 	ctx context.Context,
 	turn turnIO,
@@ -1752,7 +1752,7 @@ func (a *Agent) finishSilently(
 }
 
 // deliverOrReport sends the reply and, when that fails, records the notice
-// outcome separately. The turn's verdict is the send. See sirens-echo#675.
+// outcome separately. The turn's verdict is the send.
 func (a *Agent) deliverOrReport(ctx context.Context, turn turnIO, reply, whole string) error {
 	err := a.sendReply(ctx, turn, reply, whole)
 	if err == nil {
@@ -1767,7 +1767,7 @@ func (a *Agent) deliverOrReport(ctx context.Context, turn turnIO, reply, whole s
 	// nothing or got the answer and no apology.
 	_ = a.reportUndelivered(ctx, turn)
 	// Marked as the send, so the turn event classifies a Discord verdict only
-	// where one exists. See #292.
+	// where one exists.
 	return &undeliveredReply{err: err}
 }
 
@@ -1828,7 +1828,7 @@ func (a *Agent) failTurn(
 	a.settleWithSpan(ctx, settleDelayFromContext(ctx), settleFromContext)
 	noticeErr := a.notifyFailure(ctx, turn, notice)
 	// The send lost, so the line already in the channel becomes the answer.
-	// Deleting it leaves less than the acknowledgement. See sirens-echo#624.
+	// Deleting it leaves less than the acknowledgement.
 	if noticeErr != nil {
 		carryFromContext(context.WithoutCancel(ctx), notice)
 	}
@@ -1857,7 +1857,7 @@ func (a *Agent) notifyFailure(ctx context.Context, turn turnIO, notice string) e
 }
 
 // settleWithSpan names the deliberate hold before a reply lands. Without it the
-// wait reads as unexplained latency. See sirens-echo#652.
+// wait reads as unexplained latency.
 func (a *Agent) settleWithSpan(ctx context.Context, hold time.Duration, settle func(context.Context)) {
 	if hold <= 0 {
 		settle(ctx)
@@ -1874,7 +1874,7 @@ func (a *Agent) settleWithSpan(ctx context.Context, hold time.Duration, settle f
 }
 
 // withoutThreading drops the turn's progress so a notice cannot take the
-// threading path. A notice is known bytes and needs no title. See #619.
+// threading path. A notice is known bytes and needs no title.
 func withoutThreading(ctx context.Context) context.Context {
 	return context.WithValue(ctx, turnProgressKey{}, (*turnProgress)(nil))
 }
@@ -1892,7 +1892,7 @@ func (a *Agent) sendReply(ctx context.Context, turn turnIO, content, whole strin
 		slog.Int("attached_bytes", len(whole)),
 	)
 	// Every reply funnels through here, so this is where "nothing to say" stops
-	// being a message. See #1035.
+	// being a message.
 	if strings.TrimSpace(content) == "" {
 		a.telemetry.Info(
 			replyCtx,
@@ -1932,7 +1932,7 @@ func (a *Agent) sendReply(ctx context.Context, turn turnIO, content, whole strin
 		return err
 	}
 	// Delivery is recorded rather than inferred from the absence of an error,
-	// so a reply that arrived can be counted. See sirens-echo#652.
+	// so a reply that arrived can be counted.
 	a.telemetry.Info(
 		replyCtx,
 		"turn.reply.delivered",
@@ -1957,10 +1957,10 @@ type discordMessageTurn struct {
 	// the turn ran.
 	replyTo *discordgo.Message
 	// telemetry records a thread title that had to be trimmed, so a generator
-	// that keeps overrunning is visible. See sirens-echo#753.
+	// that keeps overrunning is visible.
 	telemetry *Telemetry
 	// wholeThread opts this turn into reading its whole thread rather than the
-	// partial window. Off is the shipped default. See sirens-echo#769.
+	// partial window. Off is the shipped default.
 	wholeThread bool
 	prefill     prefillNote
 	// folded are the member's earlier comments this turn also answers, oldest
@@ -1974,7 +1974,7 @@ type discordMessageTurn struct {
 }
 
 // messageMarker is the half of a session a reaction needs, so the marks the
-// coalescing lane applies are testable without one. See sirens-echo#988.
+// coalescing lane applies are testable without one.
 type messageMarker interface {
 	MessageReactionAdd(
 		channelID, messageID, emojiID string, options ...discordgo.RequestOption,
@@ -2175,7 +2175,7 @@ func (t *discordMessageTurn) historyBefore() string {
 }
 
 // replyTarget is the message a reply answers. Discord supplies it inline for
-// most replies, and resolved carries the ones it did not. See sirens-echo#630.
+// most replies, and resolved carries the ones it did not.
 func replyTarget(message, resolved *discordgo.Message) *ReplySubject {
 	if message == nil {
 		return nil

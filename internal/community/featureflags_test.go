@@ -9,7 +9,7 @@ import (
 )
 
 // The numbers got one file, one helper, a validator, and a generated
-// reference. The switches now get the same. See sirens-echo#854.
+// reference. The switches now get the same.
 
 // A switch read anywhere else is a switch nobody can enumerate, which is the
 // whole reason one table holds them.

@@ -24,7 +24,7 @@ func droppedServersFrom(ctx context.Context) map[string]bool {
 }
 
 // blankForCaller reports an empty reply from a turn whose calls only read. Every
-// turn is a summon, and only a call that may have spoken earns silence (#895, #8326).
+// turn is a summon, and only a call that may have spoken earns silence.
 func blankForCaller(reply string, executed []ExecutedTool) bool {
 	if reply != "" {
 		return false

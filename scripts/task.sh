@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Fires without being remembered. Resolved rather than spelled, because a linked
-# worktree has .git as a file and a -d test would skip it. See sirens-echo#307.
+# worktree has .git as a file and a -d test would skip it.
 hook_path=$(git rev-parse --git-path hooks/pre-commit 2>/dev/null || true)
 if [ -n "$hook_path" ] && [ ! -e "$hook_path" ] && command -v pre-commit >/dev/null 2>&1; then
   pre-commit install --install-hooks >/dev/null 2>&1 || true
@@ -20,7 +20,7 @@ case "${1:-}" in
     ;;
   gate)
     # Nothing read the declared lane, so an agent could violate it with every
-    # check green. In AGENTS.md frontmatter, not a command manifest. See sirens-echo#329.
+    # check green. In AGENTS.md frontmatter, not a command manifest.
     declared=$(sed -n '2,/^---$/s/^  workflow: *//p' AGENTS.md | head -1)
     branch=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
     # Every lane that lands through review, not just one: naming only
@@ -36,7 +36,7 @@ case "${1:-}" in
       exit 1
     fi
     # One habit instead of six. Four red mains in one evening were all caught by
-    # pre-commit and missed by the verbs an engineer runs. See issue 305.
+    # pre-commit and missed by the verbs an engineer runs.
     gate_step() {
       local name=$1; shift
       # Per run, not a fixed path. Four seats share this host and a concurrent
@@ -62,7 +62,7 @@ case "${1:-}" in
       gate_step "$verb" bash "$0" "$verb"
     done
     # Several hooks enumerate git's own file list rather than the one they are
-    # handed, so a file that has never been added is invisible. See issue 343.
+    # handed, so a file that has never been added is invisible.
     gate_marked=()
     while IFS= read -r gate_file; do
       gate_marked+=("$gate_file")

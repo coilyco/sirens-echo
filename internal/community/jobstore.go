@@ -34,7 +34,7 @@ type JobStore interface {
 	// the write. A refused move leaves the stored record untouched.
 	Transition(id string, next JobState, mutate func(*Job)) (Job, error)
 	// Update applies mutate to a stored job without moving it under the state
-	// machine, for a writer whose subject is not the state. See issue 620.
+	// machine, for a writer whose subject is not the state.
 	Update(id string, mutate func(*Job)) (Job, error)
 }
 
@@ -396,7 +396,7 @@ func StrandedJobIDs(jobs []Job) []string {
 }
 
 // DroppedJobIDs lists the jobs a restart found queued. They are dropped rather
-// than stranded, because no worker ever held one. See sirens-echo#878.
+// than stranded, because no worker ever held one.
 func DroppedJobIDs(jobs []Job) []string {
 	return jobIDsInState(jobs, JobQueued)
 }

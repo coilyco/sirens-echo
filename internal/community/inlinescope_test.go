@@ -12,7 +12,7 @@ import (
 const scopeMarker = "**Applies to**"
 
 // An always-inline reference is in the prompt on every turn, whatever the
-// subject, and carries no scope of its own. See sirens-echo#1049.
+// subject, and carries no scope of its own.
 func TestEveryAlwaysInlineReferenceDeclaresItsScope(t *testing.T) {
 	t.Parallel()
 	found := 0

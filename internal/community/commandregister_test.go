@@ -9,7 +9,7 @@ import (
 )
 
 // The declared set was rendered and never published, so every slash command
-// this repository ships was unreachable. See sirens-echo#127.
+// this repository ships was unreachable.
 
 // recordingRegistrar captures what would have been written to Discord.
 type recordingRegistrar struct {

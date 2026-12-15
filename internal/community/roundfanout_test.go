@@ -13,7 +13,7 @@ import (
 )
 
 // tool_rounds bounds rounds and tool_result_bytes bounds one call. Nothing
-// bounds calls within a round, so a turn's total is unbounded. See #635.
+// bounds calls within a round, so a turn's total is unbounded.
 
 // fanOutRound returns one assistant turn requesting the same tool many times,
 // which is the shape a wide fan-out takes on the wire.
@@ -29,7 +29,7 @@ func fanOutRound(calls int) string {
 }
 
 // A round of twenty calls runs all twenty. The per-call bound applies to each,
-// so the turn reinjects twenty times it. See sirens-echo#635.
+// so the turn reinjects twenty times it.
 func TestARoundRunsEveryCallItIsGiven(t *testing.T) {
 	t.Parallel()
 	const requested = 20

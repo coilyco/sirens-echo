@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // Staff posture adjusts what the classifier tolerates and grants nothing. Every
-// case here is a way that line could quietly stop holding. See issue 230.
+// case here is a way that line could quietly stop holding.
 
 func staffPolicy(t *testing.T) *AccessPolicy {
 	t.Helper()

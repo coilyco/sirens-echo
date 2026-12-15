@@ -6,7 +6,7 @@ import (
 )
 
 // A persona shapes voice. It must not be in a position to override policy, and
-// the mechanism for that is order: policy is read after it. See sirens-echo#237.
+// the mechanism for that is order: policy is read after it.
 
 func TestPolicyIsReadAfterTheComposedPersona(t *testing.T) {
 	t.Parallel()

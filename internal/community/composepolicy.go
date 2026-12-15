@@ -220,7 +220,7 @@ func CheckGraphRoles(graph RoleGraph, roster []string) error {
 }
 
 // checkGraphGlobals refuses a globalized private repository. The graph declares
-// none today, and this keeps re-adding one from being quiet. See #126.
+// none today, and this keeps re-adding one from being quiet.
 func CheckGraphGlobals(graph RoleGraph) error {
 	for _, id := range graph.Globals {
 		path, declared := graph.Repositories[id]

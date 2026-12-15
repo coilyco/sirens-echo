@@ -12,7 +12,7 @@ import (
 )
 
 // The consolidation had nothing holding it, and three constants drifted back
-// out before anyone noticed. See sirens-echo#829.
+// out before anyone noticed.
 
 // Detection is by shape rather than by name, and the two failures that bought
 // that are in docs/sirens-echo-tuning.md.

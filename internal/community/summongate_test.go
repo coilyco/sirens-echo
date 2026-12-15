@@ -8,7 +8,7 @@ import (
 )
 
 // summonedBool reads the gate as the yes or no the older assertions were
-// written against, the gate itself now reporting why. See sirens-echo#992.
+// written against, the gate itself now reporting why.
 func summonedBool(reason summonReason, lookup bool) (bool, bool) {
 	return reason.summoned(), lookup
 }

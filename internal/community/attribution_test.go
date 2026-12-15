@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Attribution answers who asked, from the record, without inference. See #151.
+// Attribution answers who asked, from the record, without inference.
 func TestEveryJobIsAttributableToItsRequester(t *testing.T) {
 	t.Parallel()
 	store := NewMemoryJobStore(fixedClock(time.Unix(1700000000, 0).UTC()))

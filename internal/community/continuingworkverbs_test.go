@@ -7,7 +7,7 @@ import (
 )
 
 // Two verbs were in the pattern and could not match anything, because a raw
-// string literal made their escape a literal backslash. See sirens-echo#344.
+// string literal made their escape a literal backslash.
 
 // verbGroupPattern lifts the trailing alternation out of the check, so this
 // test reads the live pattern rather than a copy that can rot beside it.

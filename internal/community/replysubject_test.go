@@ -6,7 +6,6 @@ import (
 )
 
 // A reply names its subject, and the channel's latest message is not it.
-// See sirens-echo#579.
 
 func replyingTurn() TranscriptEntry {
 	return TranscriptEntry{

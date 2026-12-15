@@ -8,7 +8,7 @@ import (
 )
 
 // The fixture is written at test time rather than tracked, so this stays
-// hermetic and no bundle markdown lands in the tree. See #125.
+// hermetic and no bundle markdown lands in the tree.
 const fixtureInstructions = `# Role instructions
 
 Agent-compose assigned you the ` + "`fixture`" + ` role from the caller's compose request.

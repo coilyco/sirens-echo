@@ -9,7 +9,7 @@ import (
 )
 
 // A member reporting "it said no and I do not know why" should be handing over
-// a query. See sirens-echo#336.
+// a query.
 
 func tracedContext(t *testing.T) (context.Context, string) {
 	t.Helper()

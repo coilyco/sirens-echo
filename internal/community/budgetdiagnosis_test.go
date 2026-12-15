@@ -7,7 +7,7 @@ import (
 )
 
 // A budget failure has to say which failure it was: a model that thought and
-// ran out, or one that produced nothing. See sirens-echo#325.
+// ran out, or one that produced nothing.
 
 func TestTruncatedNeedsEmptyContentAndNoToolCalls(t *testing.T) {
 	t.Parallel()

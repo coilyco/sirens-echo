@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // The simple past passive is a claim. A dated one is reportage, and refusing a
-// correct reply is worse than missing a wrong one. See sirens-echo#555.
+// correct reply is worse than missing a wrong one.
 
 const groundedContext = "The current channel is #bots."
 

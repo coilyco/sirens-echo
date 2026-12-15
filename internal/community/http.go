@@ -332,7 +332,7 @@ func (a *Agent) writeHTTPError(
 }
 
 // writeJobHTTPError is the same record under the jobs event name, so a job
-// refusal is not counted as a turn refusal. See sirens-echo#383.
+// refusal is not counted as a turn refusal.
 func (a *Agent) writeJobHTTPError(
 	writer http.ResponseWriter,
 	request *http.Request,

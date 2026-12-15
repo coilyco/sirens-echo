@@ -127,7 +127,7 @@ var (
 	// meant to support.
 	maxGroundingBytes int
 	// maxServerGuidanceBytes bounds one server's own instructions, which the
-	// server writes and this prompt carries. See sirens-echo#647.
+	// server writes and this prompt carries.
 	maxServerGuidanceBytes int
 	maxGroundingDocuments  int
 	// reexportRefreshInterval bounds staleness for the roster advertised over
@@ -240,7 +240,7 @@ var (
 	// build cannot be read into memory unbounded.
 	maxCommandOutputBytes int
 	// commandKillGrace bounds the wait after the deadline kills a command, so a
-	// grandchild holding the pipe cannot outlive it. See sirens-echo#892.
+	// grandchild holding the pipe cannot outlive it.
 	commandKillGrace        time.Duration
 	defaultReadinessTimeout time.Duration
 	// maxReadinessBody bounds the probe response this process will read.
@@ -309,7 +309,7 @@ var (
 	// defaultParameterMaxLength bounds a declared string argument.
 	defaultParameterMaxLength int
 	// threadPrefillBytes is the context budget for a whole-thread prefill.
-	// Oldest messages drop until the transcript fits. See sirens-echo#769.
+	// Oldest messages drop until the transcript fits.
 	threadPrefillBytes int
 	// threadPrefillPage is Discord's own ceiling on one history call.
 	threadPrefillPage int
@@ -666,7 +666,7 @@ func deriveKnobs() {
 	defaultRateLimitPolicy.MaxPending = executionSlots * 2
 
 	// The longest a turn can still be calling tools, plus the window that ends
-	// a trajectory. An hour was inherited. See sirens-echo#930.
+	// a trajectory. An hour was inherited.
 	trajectoryLifetime = defaultRequestTimeout + trajectoryIdle
 
 	// One context-injection budget. A grounding document and a tool result are
@@ -750,7 +750,7 @@ const (
 	// service actually runs. See resolveInstanceName and sirens-echo#542.
 	defaultInstanceName = "sirens-echo"
 	// The identity that fallback belongs to, so the guard compares the thing
-	// itself rather than a filename that can be spelled anything. See #706.
+	// itself rather than a filename that can be spelled anything.
 	defaultInstanceIdentity = "Sirens Echo"
 	defaultBundleDir        = "/app/agent/bundles"
 
@@ -852,7 +852,7 @@ type ModelBudget struct {
 	ToolResultBytes      int `json:"tool_result_bytes,omitempty" yaml:"tool_result_bytes,omitempty"`
 
 	// Keyed by the model-facing tool name. One ceiling across every tool is
-	// more suspect than its value, so a tool may name its own. See #635.
+	// more suspect than its value, so a tool may name its own.
 	ToolResultBytesByTool map[string]int `json:"tool_result_bytes_by_tool,omitempty" yaml:"tool_result_bytes_by_tool,omitempty"`
 }
 
@@ -933,7 +933,7 @@ func (b ModelBudget) validate() error {
 			resolved.MaxCompletionTokens, resolved.BaseCompletionTokens,
 		)
 	}
-	// A ceiling the rungs stop short of never applies. See sirens-echo#522.
+	// A ceiling the rungs stop short of never applies.
 	if reached := resolved.ladderTop(); reached < resolved.MaxCompletionTokens {
 		return fmt.Errorf(
 			"model_budget max_completion_tokens %d is unreachable: %d raises from %d "+
@@ -1066,7 +1066,7 @@ type Config struct {
 	// TrackerOpenIssuesView carries the filter a search cannot send. Empty
 	// reads the table's default view.
 	TrackerOpenIssuesView string
-	// TrackerOrg and TrackerRepo replace the move-to-repo label. See #756.
+	// TrackerOrg and TrackerRepo replace the move-to-repo label.
 	TrackerOrg  string
 	TrackerRepo string
 	// TrackerPriority and TrackerRoles fill the tracker's remaining notNull
@@ -1120,7 +1120,7 @@ type Config struct {
 	// ThreadSummary ends a thread turn by editing this service's first reply
 	// there. Off is the shipped default. See docs/sirens-echo-threads.md.
 	ThreadSummary bool
-	// ExecutionSlots is how many turns run at once. See sirens-echo#995.
+	// ExecutionSlots is how many turns run at once.
 	ExecutionSlots int
 	// ShutdownGrace is how long a restart waits for the turns already running.
 	// It has to fit the pod's kill window. See docs/sirens-echo-execution.md.
@@ -1129,13 +1129,13 @@ type Config struct {
 }
 
 // resolveInstanceName refuses to hand a non-Echo definition Echo's service name.
-// Defaulting there merges another profile's spans into Echo's. See #542.
+// Defaulting there merges another profile's spans into Echo's.
 func resolveInstanceName(identity, configured string) (string, error) {
 	if name := strings.TrimSpace(configured); name != "" {
 		return name, nil
 	}
 	// The definition's own identity, never its path or filename: both are
-	// spellings a foreign definition can also be given. See #706.
+	// spellings a foreign definition can also be given.
 	if identity != defaultInstanceIdentity {
 		return "", fmt.Errorf(
 			"SIRENS_ECHO_INSTANCE is required when the definition is %q rather "+
@@ -1168,7 +1168,7 @@ func LoadConfig() (Config, error) {
 		}
 	}
 	// Read from the knob pass rather than parsed a second time. Two readers of
-	// one name disagreed about what a bad value does. See sirens-echo#829.
+	// one name disagreed about what a bad value does.
 	rateLimit, err := loadRateLimitPolicy()
 	if err != nil {
 		return Config{}, err

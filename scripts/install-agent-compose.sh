@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pinned agent-compose and roster from the private treehouse-servers release (COI-3302).
+# Pinned agent-compose and roster from the private treehouse-servers release.
 # Bump the version and all three sums together, from the release's SHA256SUMS.
 set -euo pipefail
 

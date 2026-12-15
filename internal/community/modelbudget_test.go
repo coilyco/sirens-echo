@@ -9,7 +9,6 @@ import (
 )
 
 // The two profiles do not share a substrate, so they cannot share one ceiling.
-// See sirens-echo#467.
 
 // The property the whole change rests on. A definition that names no budget
 // behaves exactly as the constants did, so nothing moves by accident.
@@ -165,7 +164,7 @@ func TestAMalformedBudgetIsRefusedAtLoad(t *testing.T) {
 }
 
 // A ceiling the rungs stop short of is a number that never applies, which is
-// the argument the raise itself was made on. See sirens-echo#522.
+// the argument the raise itself was made on.
 func TestACeilingTheLadderCannotReachIsRefused(t *testing.T) {
 	t.Parallel()
 	// Rungs rather than tokens, because the step is a knob and 14400 is only

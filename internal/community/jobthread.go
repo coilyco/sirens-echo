@@ -31,7 +31,7 @@ func BindJobToThread(store JobStore, id, threadID string) (Job, error) {
 		}
 	}
 	// Not a transition: the state read above goes stale the moment the runner
-	// starts the job, and naming it here loses the binding. See issue 620.
+	// starts the job, and naming it here loses the binding.
 	return store.Update(id, func(target *Job) {
 		target.Origin.ThreadID = threadID
 	})

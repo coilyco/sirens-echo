@@ -9,7 +9,7 @@ import (
 )
 
 // threads.md says the job binding is unwired and commands.md describes it as
-// shipped. Nothing kept either in step with the code. See sirens-echo#620.
+// shipped. Nothing kept either in step with the code.
 
 // threadBindingWriters are the only functions that set Origin.ThreadID. A
 // production caller for any of them means the binding is wired.
@@ -27,7 +27,7 @@ func productionCallers(t *testing.T, name string) int {
 		for _, line := range strings.Split(body, "\n") {
 			trimmed := strings.TrimSpace(line)
 			// A recursive call and a wrapper calling its only sibling both read
-			// as usage from a bare count. See sirens-echo#618.
+			// as usage from a bare count.
 			if inOwnBody {
 				inOwnBody = line != "}"
 				continue

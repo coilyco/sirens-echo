@@ -600,7 +600,7 @@ func TestRunTurnJoinsHistoryModelToolValidationAndReplyTrace(t *testing.T) {
 				}
 			}
 			// The last user message is exactly what the member typed, which is
-			// what agentproxy.user_message reads downstream. See #104.
+			// what agentproxy.user_message reads downstream.
 			if got := body.Messages[3].Content; got != "Can you check now?" {
 				t.Errorf("final user message = %#v", got)
 			}
@@ -667,7 +667,7 @@ func TestRunTurnJoinsHistoryModelToolValidationAndReplyTrace(t *testing.T) {
 		t.Fatalf("runTurn: %v", err)
 	}
 	// The turn called a tool, so the reply carries its disclosure footer. This
-	// is the end-to-end proof it reaches a member. See sirens-echo#385.
+	// is the end-to-end proof it reaches a member.
 	wantReply := "Eco is online now.\n\n> 🔨 ✅ `eco.get_eco_server_status`"
 	if turn.reply != wantReply {
 		t.Fatalf("reply = %q, want %q", turn.reply, wantReply)

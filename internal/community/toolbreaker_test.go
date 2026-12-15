@@ -12,7 +12,7 @@ import (
 )
 
 // A tool that reported its own failure is not called again that turn, and the
-// model is told rather than denied. See sirens-echo#943.
+// model is told rather than denied.
 
 // brokenTool registers a name whose session would panic if it were dispatched,
 // so surviving the call is the proof that no call was made.

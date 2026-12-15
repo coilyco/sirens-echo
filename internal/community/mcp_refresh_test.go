@@ -15,7 +15,7 @@ import (
 )
 
 // The hour is only safe because a server that has never listed is retried on
-// its own trigger. This is that trigger. See sirens-echo#163.
+// its own trigger. This is that trigger.
 func TestAServerThatNeverListedRetriesRegardlessOfTheInterval(t *testing.T) {
 	t.Parallel()
 	entry := &supervisedServer{}
@@ -152,7 +152,7 @@ func TestRefreshIsIdempotentUntilTheNextTurn(t *testing.T) {
 }
 
 // The tool exists so the model can end the wait, and its result must not imply
-// the wait already ended. See sirens-echo#163 and sirens-echo#211.
+// the wait already ended.
 func TestTheRefreshToolMarksTheRosterAndSaysWhatItDidNotDo(t *testing.T) {
 	t.Parallel()
 	var lists atomic.Int32

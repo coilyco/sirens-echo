@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// The gate deploy cannot build itself. See sirens-echo#628.
+// The gate deploy cannot build itself.
 
 func write(t *testing.T, body string) string {
 	t.Helper()
@@ -88,7 +88,7 @@ guilds:
 }
 
 // The exit codes are the whole interface deploy's CI keys on. A gate that
-// prints a failure and exits 0 is worse than no gate. See sirens-echo#628.
+// prints a failure and exits 0 is worse than no gate.
 
 func TestAValidPolicyExitsZeroAndSaysSo(t *testing.T) {
 	t.Parallel()
@@ -144,7 +144,7 @@ func TestOneBadFileFailsTheWholeRun(t *testing.T) {
 }
 
 // Deploy's policies live inside a ConfigMap, so the extracted key arrives on
-// stdin rather than as a path. See sirens-echo#628.
+// stdin rather than as a path.
 
 // withStdin replaces os.Stdin for one call, which is the only way to exercise
 // the branch deploy uses.

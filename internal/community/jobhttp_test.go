@@ -143,7 +143,7 @@ func TestHTTPRejectsAnUndeclaredKind(t *testing.T) {
 }
 
 // Job submission shares the body cap with the turn endpoint and had the same
-// collapse of every decode error into one message. See sirens-echo#351.
+// collapse of every decode error into one message.
 func TestHTTPSubmitSeparatesAnOversizeBodyFromABrokenOne(t *testing.T) {
 	t.Parallel()
 	agent := jobAgent(t, EchoJobExecutor{})
@@ -196,7 +196,7 @@ func TestJobTerminalNoticeUsesTheHarnessFormat(t *testing.T) {
 }
 
 // Every job refusal used to be a bare http.Error, so sirens_echo.failures
-// omitted this surface entirely. See sirens-echo#383.
+// omitted this surface entirely.
 func TestEveryJobRefusalCarriesItsOwnExceptionCode(t *testing.T) {
 	t.Parallel()
 	seen := map[string]exceptionSpec{}
@@ -240,7 +240,7 @@ func TestEveryJobRefusalCarriesItsOwnExceptionCode(t *testing.T) {
 }
 
 // A grant this deployment does not hold is permanent, so it must not arrive as
-// the 400 a malformed body gets. See sirens-echo#825.
+// the 400 a malformed body gets.
 func TestARefusedGrantIsForbiddenRatherThanABadRequest(t *testing.T) {
 	t.Parallel()
 	blocker := newBlockingExecutor()

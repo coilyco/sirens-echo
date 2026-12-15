@@ -31,7 +31,7 @@ func jobTelemetry(t *testing.T) (*Telemetry, *tracetest.SpanRecorder, *bytes.Buf
 }
 
 // A job's whole trace is retrievable by job id, which means every span under
-// it carries the id and not only the root. See #146.
+// it carries the id and not only the root.
 func TestEverySpanUnderAJobCarriesTheJobID(t *testing.T) {
 	t.Parallel()
 	telemetry, recorder, _ := jobTelemetry(t)

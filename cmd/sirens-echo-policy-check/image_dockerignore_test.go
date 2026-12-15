@@ -104,7 +104,7 @@ func dockerfileContextSources(t *testing.T, root string) []string {
 }
 
 // Both faults that turned main red were a Dockerfile and .dockerignore
-// disagreeing. Neither needs a daemon to catch. See coilyco-gaming/sirens-echo#129.
+// disagreeing. Neither needs a daemon to catch.
 func TestDockerfileCopiesOnlyPathsTheContextCarries(t *testing.T) {
 	t.Parallel()
 	root := imageRepoRoot(t)

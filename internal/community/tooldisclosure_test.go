@@ -71,7 +71,7 @@ func TestAggregationNeverMergesAcrossStatus(t *testing.T) {
 }
 
 // An empty run splits the same way, so a lookup that found nothing cannot hide
-// inside one that found something. See sirens-echo#195.
+// inside one that found something.
 func TestAnEmptyResultSplitsFromAFullOne(t *testing.T) {
 	t.Parallel()
 	got := toolDisclosure([]ExecutedTool{
@@ -87,7 +87,7 @@ func TestAnEmptyResultSplitsFromAFullOne(t *testing.T) {
 }
 
 // The arguments never appear, because they can carry member text and echoing
-// it back builds a surface into the data-borne vector. See sirens-echo#177.
+// it back builds a surface into the data-borne vector.
 func TestTheFooterNeverEchoesArguments(t *testing.T) {
 	t.Parallel()
 	got := AppendToolDisclosure("Answer.", ExecutedTool{
@@ -140,7 +140,7 @@ func TestTheFooterFollowsTheAnswer(t *testing.T) {
 }
 
 // The reactions and the footer render one vocabulary on two surfaces, so the
-// shared symbols are one definition rather than two. See sirens-echo#448.
+// shared symbols are one definition rather than two.
 func TestTheFooterAndTheReactionsShareOneSpelling(t *testing.T) {
 	t.Parallel()
 	if toolDisclosureGlyph != reactionTool {
@@ -175,7 +175,7 @@ func TestTheFooterAndTheReactionsShareOneSpelling(t *testing.T) {
 }
 
 // The receipt and the worklog were two spellings of one call, so a member who
-// watched `scratchpad.write` run looked for it and found nothing. See #900.
+// watched `scratchpad.write` run looked for it and found nothing.
 func TestTheReceiptNamesACallTheWayTheWorklogDid(t *testing.T) {
 	t.Parallel()
 	call := ExecutedTool{

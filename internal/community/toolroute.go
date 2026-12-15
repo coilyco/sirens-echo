@@ -12,7 +12,7 @@ import (
 )
 
 // The tool family asks one Jev choice per server. The most confident non-no_tool pick
-// names the server, since a separate server pick declined data (sirens-echo#8229).
+// names the server, since a separate server pick declined data.
 const (
 	// jevToolThreshold is Kai's bar, applied to the winning tool pick.
 	jevToolThreshold = 0.9

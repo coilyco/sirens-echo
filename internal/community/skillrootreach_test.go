@@ -9,7 +9,6 @@ import (
 )
 
 // A root nothing names is inert, and absence is the one signal review misses.
-// See sirens-echo#1006.
 
 // unloadedByDesign are roots no definition here names, each with its reason. A
 // root reached only from deploy's definition counts, being invisible to this.

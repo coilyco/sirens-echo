@@ -92,7 +92,7 @@ func TestTurnFailureNoticeNamesTheClass(t *testing.T) {
 }
 
 // A failed turn used to end as silence, which a member cannot tell apart from
-// being ignored. See coilyco-gaming/sirens-echo#138.
+// being ignored.
 func TestFailedTurnRepliesInsteadOfGoingSilent(t *testing.T) {
 	t.Parallel()
 	agent := failingAgent(errors.New("Agent Proxy returned HTTP 502"))

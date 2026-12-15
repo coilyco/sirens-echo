@@ -47,7 +47,7 @@ type TranscriptEntry struct {
 	// it a screenshot reads as text alone. See docs/sirens-echo-untrusted-input.md.
 	Attachments []string
 	// ReplyTo is the message this one answers. A reply names its subject, and
-	// the channel's latest message is not it. See sirens-echo#579.
+	// the channel's latest message is not it.
 	ReplyTo *ReplySubject
 	// Comments is how many of the author's comments this entry carries. More
 	// than one is a coalesced turn. See docs/sirens-echo-admission.md.
@@ -398,7 +398,7 @@ func validateSharedPolicy(definition Definition, principal Principal, prompt str
 		pronounPolicy,
 		identityPolicy,
 		// Shared rather than neutral-only: the 14-of-15 breach was measured on
-		// the social lane against its real composed bundle (#843).
+		// the social lane against its real composed bundle.
 		boundaryBrevityPolicy,
 		coveragePolicy,
 	}
@@ -498,7 +498,7 @@ func BuildTurnPrompt(
 }
 
 // turnLocated is an optional turn capability, like the reactor. A transport
-// that can say which room it is in declares it. See sirens-echo#1032.
+// that can say which room it is in declares it.
 type turnLocated interface {
 	LocationLabel() string
 }

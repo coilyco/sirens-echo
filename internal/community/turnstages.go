@@ -26,7 +26,7 @@ var qualityChecks = map[string]bool{
 }
 
 // checkGates reports a refusal that must not reach a member. Unlisted gates, so
-// a new rule fails closed rather than shipping. See sirens-echo#651.
+// a new rule fails closed rather than shipping.
 func checkGates(check string) bool { return !qualityChecks[check] }
 
 // The grounding rules. The family covers five independent checks, so its slug

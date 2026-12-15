@@ -56,7 +56,7 @@ func executingJob(t *testing.T, id string) Job {
 }
 
 // A job checks out and runs one verb in its own workspace, and the workspace
-// is gone afterwards. See #145.
+// is gone afterwards.
 func TestExecutingJobCheckoutRunsAndCleansUp(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
@@ -264,7 +264,7 @@ func TestExecutingKindIsOnlyBuiltWhenTheSurfaceAllowsIt(t *testing.T) {
 }
 
 // Once per-principal authority exists, a wider surface is bounded by grants
-// rather than by there being only one requester. See #150 and #145.
+// rather than by there being only one requester.
 func TestAGrantTableUnblocksExecutionOnAWiderSurface(t *testing.T) {
 	t.Parallel()
 	widened := &AccessPolicy{

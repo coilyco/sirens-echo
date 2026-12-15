@@ -8,7 +8,7 @@ import (
 )
 
 // A turn that waits says how long. Before this it posted one line and left it
-// static for the rest of the turn. See sirens-echo#370.
+// static for the rest of the turn.
 
 // waitSink records every edit, so a row can assert what a member would see
 // rather than that no error came back.
@@ -71,7 +71,7 @@ func TestAWaitingTurnSaysHowLong(t *testing.T) {
 }
 
 // The hour hand advances as the lines pile up, which is what Kai asked for
-// once she turned "if we wanna" into a decision. See sirens-echo#370.
+// once she turned "if we wanna" into a decision.
 func TestTheClockAdvancesDownTheColumn(t *testing.T) {
 	t.Parallel()
 	lines := strings.Split(progressBody(stagePhraseThinking, []int{9, 19, 29}), "\n")
@@ -114,7 +114,7 @@ func TestOnlyThinkingAndTheClockAreTerminated(t *testing.T) {
 }
 
 // Each edit adds one line, the shape Kai drew: three stacked lines rather than
-// one changing number. Beats and edits differ now that it backs off (#934).
+// one changing number. Beats and edits differ now that it backs off.
 func TestEachEditAddsALine(t *testing.T) {
 	t.Parallel()
 	progress, sink, advance := waitingTurn(t)
@@ -143,7 +143,7 @@ func TestAnEarlyBeatAddsNothing(t *testing.T) {
 }
 
 // The column is bounded, so a turn that hangs cannot grow without limit. The
-// bound is on height, not on how long it reports. See sirens-echo#899.
+// bound is on height, not on how long it reports.
 func TestTheWaitColumnIsBoundedAndKeepsUpdating(t *testing.T) {
 	t.Parallel()
 	progress, sink, advance := waitingTurn(t)
@@ -156,7 +156,7 @@ func TestTheWaitColumnIsBoundedAndKeepsUpdating(t *testing.T) {
 		progress.refresh(context.Background())
 	}
 	// It still edits. The indicator going quiet is what a member read as the
-	// turn stalling around 130 seconds, and that must not come back. See #899.
+	// turn stalling around 130 seconds, and that must not come back.
 	if len(sink.edits) < maxProgressRows {
 		t.Fatalf("edits = %d over %d beats, so the indicator went quiet",
 			len(sink.edits), beats)

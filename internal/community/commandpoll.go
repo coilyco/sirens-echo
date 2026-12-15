@@ -91,7 +91,7 @@ func pollFromArguments(arguments map[string]string) (*discordgo.Poll, error) {
 }
 
 // pollDuration resolves the optional argument to Discord's hour count,
-// defaulting where the member named none. See sirens-echo#8067.
+// defaulting where the member named none.
 func pollDuration(raw string) (int, error) {
 	if raw == "" {
 		return pollDefaultDuration, nil

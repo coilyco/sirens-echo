@@ -201,7 +201,7 @@ func (a *Agent) runCommand(ctx context.Context, request commandRequest) commandR
 	})
 	if err != nil {
 		// Retrying a refusal cannot succeed, so it does not get the notice that
-		// invites one. See sirens-echo#825.
+		// invites one.
 		if IsGrantDenial(err) {
 			return commandReply{Notice: harnessNotice("you are not permitted to start this job kind")}
 		}

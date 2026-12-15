@@ -113,7 +113,7 @@ func TestAFailedTurnAlsoLeavesNoRecord(t *testing.T) {
 }
 
 // The turn the roll took. Nothing runs at the death, so the record is what the
-// last run wrote at the start and never cleared. See sirens-echo#989.
+// last run wrote at the start and never cleared.
 func TestAnInterruptedTurnIsExactlyOneRecordNamingItsMessageAndChannel(t *testing.T) {
 	t.Parallel()
 	log := NewMemoryTurnLog()

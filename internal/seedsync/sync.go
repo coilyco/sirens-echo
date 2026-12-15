@@ -11,7 +11,7 @@ import (
 )
 
 // Discord is read and never written, and only post names and tags: this interface
-// holds no verb that posts or that reads a message (COI-4277).
+// holds no verb that posts or that reads a message.
 type Discord interface {
 	Channel(channelID string, options ...discordgo.RequestOption) (*discordgo.Channel, error)
 	GuildThreadsActive(guildID string, options ...discordgo.RequestOption) (*discordgo.ThreadsList, error)

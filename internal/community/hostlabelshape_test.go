@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // sirens-echo#680 excludes an empty prefix, a leading dot and a doubled dot by
-// name. Every other invalid label shape still matches. See sirens-echo#726.
+// name. Every other invalid label shape still matches.
 
 // labelRow is a host and what hostAllowed does with it today against what it
 // ought to do. A row where the two disagree is an open defect, not a target.

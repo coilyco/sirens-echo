@@ -38,7 +38,7 @@ type unreactor interface {
 var transientReactions = []string{reactionAccepted, reactionTool}
 
 // onceReactor applies each emoji once for the turn it belongs to. A turn that
-// calls ten tools marks the message once. See sirens-echo#460.
+// calls ten tools marks the message once.
 type onceReactor struct {
 	inner   reactor
 	mu      sync.Mutex

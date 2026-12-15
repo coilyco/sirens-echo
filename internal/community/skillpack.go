@@ -15,7 +15,7 @@ import (
 var skillEntrypoints = []string{"SKILL.md", "COMPOSED.md"}
 
 // SkillReference is one reference file the model reads when it decides the file
-// is relevant, rather than paying for it every turn. See sirens-echo#859.
+// is relevant, rather than paying for it every turn.
 type SkillReference struct {
 	// Path is repo-relative and is the identifier read_skill takes.
 	Path  string
@@ -244,7 +244,7 @@ func LoadBundle(dir string) (string, error) {
 }
 
 // LoadBundleReferences serves what LoadBundle's pack left out, whose index
-// names these paths, so read_skill has to hold them. See sirens-echo#859.
+// names these paths, so read_skill has to hold them.
 func LoadBundleReferences(dir string) ([]SkillReference, error) {
 	roots, eager, err := bundleRoots(dir)
 	if err != nil {

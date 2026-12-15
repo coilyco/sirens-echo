@@ -14,7 +14,7 @@ func grantTable() GrantTable {
 	}}
 }
 
-// Absence is denial, matching the admission gate's fail-closed shape. See #150.
+// Absence is denial, matching the admission gate's fail-closed shape.
 func TestAPrincipalWithNoEntryIsDenied(t *testing.T) {
 	t.Parallel()
 	table := grantTable()

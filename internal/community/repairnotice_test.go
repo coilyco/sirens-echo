@@ -61,7 +61,7 @@ func neutralClient(url string) ProxyClient {
 }
 
 // The answer the issue is about. Two correct completions were discarded and the
-// member was told the backend was down. Now it reaches them. See #651.
+// member was told the backend was down. Now it reaches them.
 func TestTheAnswerFromTheTraceNowReachesTheMember(t *testing.T) {
 	t.Parallel()
 	var calls atomic.Int32

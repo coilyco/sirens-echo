@@ -8,7 +8,7 @@ import (
 )
 
 // Discord does not always deliver the referenced message inline, and it is
-// least likely to for the old ones. See sirens-echo#630.
+// least likely to for the old ones.
 
 // The headline. A reference the Gateway truncated still reaches the model, so
 // the reply this feature exists for is the one it now serves.

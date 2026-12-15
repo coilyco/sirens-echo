@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // The deploy guardfiles fix each channel into its own tool, so these are the
-// shapes ValidateGrounding actually sees. See sirens-echo#794.
+// shapes ValidateGrounding actually sees.
 func TestValidateGroundingAllowsChannelsNamedByToolNames(t *testing.T) {
 	cases := []struct {
 		name  string

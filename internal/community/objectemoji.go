@@ -62,7 +62,7 @@ func objectEmojiCount(reply string) (count int, refused bool) {
 	inCluster := false
 	for _, current := range reply {
 		// ASCII is never decorative, and Sk holds the grave accent, so
-		// scanning it would ban a code span. See sirens-echo#203.
+		// scanning it would ban a code span.
 		if current < 0x80 {
 			inCluster = false
 			continue

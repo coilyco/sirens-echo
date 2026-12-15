@@ -9,7 +9,7 @@ import (
 // The span assertions use the recorder harness in tooloutcomespan_test.go.
 
 // A truncation was decided after the tool span closed, so it could reach a log
-// and never the trace. See sirens-echo#640.
+// and never the trace.
 
 // The delivered count is the point of the signature. Subtracting the limit
 // reports the loss wrongly whenever the walk-back cuts below it.

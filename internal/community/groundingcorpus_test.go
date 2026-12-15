@@ -97,7 +97,7 @@ var falsePositives = []groundingRow{
 	},
 	{
 		// A denial that a one-word gap between the auxiliary and the participle
-		// would admit into the match before notAClaim rejects it. See #602.
+		// would admit into the match before notAClaim rejects it.
 		reply:       "An issue has never been filed.",
 		rejectedNow: false, shouldReject: false,
 	},
@@ -113,7 +113,7 @@ var falsePositives = []groundingRow{
 	},
 	{
 		// An hour is longer than any turn this service has served, so it dates
-		// the event outside one. See sirens-echo#577 for what a turn costs.
+		// the event outside one.
 		reply:       "An issue was filed an hour ago.",
 		rejectedNow: false, shouldReject: false,
 	},
@@ -123,13 +123,13 @@ var falsePositives = []groundingRow{
 	},
 	{
 		// The guard a short-form identity term breaks. Matching "Echo" as a
-		// substring rejects this correct reply. See sirens-echo#559.
+		// substring rejects this correct reply.
 		reply:       "Echoes of the past were discussed.",
 		rejectedNow: false, shouldReject: false,
 	},
 	{
 		// The alias and a claim verb in one sentence, attached to neither. Only
-		// the adjacency of name to verb keeps this out. See sirens-echo#559.
+		// the adjacency of name to verb keeps this out.
 		reply:       "The echo chamber filed nothing.",
 		rejectedNow: false, shouldReject: false,
 	},
@@ -204,7 +204,7 @@ var ungroundedClaims = []groundingRow{
 	},
 	{
 		// A past word beside a turn reference is this turn, which is the
-		// distinction turnReference exists to make. See sirens-echo#575.
+		// distinction turnReference exists to make.
 		reply:       "An issue was opened for this after your message.",
 		rejectedNow: true, shouldReject: true,
 	},
@@ -234,7 +234,7 @@ var ungroundedClaims = []groundingRow{
 	},
 	{
 		// An interval shorter than a turn dates the event inside it, so the
-		// sentence is a claim about this turn. See sirens-echo#601.
+		// sentence is a claim about this turn.
 		reply:       "An issue was created a moment ago.",
 		rejectedNow: true, shouldReject: true,
 	},

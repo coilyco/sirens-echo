@@ -23,7 +23,7 @@ const (
 )
 
 // stageDecoration is what a stage line wears. The icon and the ellipsis are
-// separate fields because Kai named them separately. See sirens-echo#370.
+// separate fields because Kai named them separately.
 type stageDecoration struct {
 	icon     string
 	trailing bool
@@ -122,7 +122,7 @@ func progressBody(phrase string, waits []int) string {
 	body := stageLine(phrase)
 	for index, seconds := range waits {
 		// The clock line is the other one Kai terminated, whatever stage it
-		// happens to be narrating. See sirens-echo#370.
+		// happens to be narrating.
 		body += "\n" + stageNotice(
 			progressWaitIcon(index),
 			fmt.Sprintf("still %s %d seconds", phrase, seconds),
@@ -150,7 +150,7 @@ func (p *turnProgress) richSink(ctx context.Context) worklogSink {
 }
 
 // degrade drops to the notice lines for the rest of the turn. Never fails the
-// turn: a missing permission is a presentation fact. See sirens-echo#111.
+// turn: a missing permission is a presentation fact.
 func (p *turnProgress) degrade() {
 	p.mu.Lock()
 	p.degraded = true
@@ -379,7 +379,7 @@ func (p *turnProgress) refresh(ctx context.Context) {
 		return
 	}
 	// A line is already up, so the turn is waiting rather than starting. Say
-	// how long instead of returning, which left it static. See #370.
+	// how long instead of returning, which left it static.
 	if p.messageID != "" {
 		p.narrateWait(ctx)
 		return
@@ -511,7 +511,7 @@ func settleFromContext(ctx context.Context) {
 }
 
 // settleDelayFromContext reports the hold a caller is about to take, so the
-// span can carry it before the wait rather than after. See sirens-echo#652.
+// span can carry it before the wait rather than after.
 func settleDelayFromContext(ctx context.Context) time.Duration {
 	progress, _ := ctx.Value(turnProgressKey{}).(*turnProgress)
 	return progress.settleDelay()
@@ -564,7 +564,7 @@ func (p *turnProgress) Finish(ctx context.Context) {
 	p.messageID = ""
 	p.mu.Unlock()
 	// A line carrying the notice is the answer. Deleting it here would remove
-	// the only thing the member got. See sirens-echo#624.
+	// the only thing the member got.
 	if carried {
 		return
 	}
@@ -572,7 +572,7 @@ func (p *turnProgress) Finish(ctx context.Context) {
 		return
 	}
 	// A turn that stopped resolves the element rather than deleting it. An
-	// element that merely vanishes is the #137 silence again. See #111.
+	// element that merely vanishes is the #137 silence again.
 	if stopped {
 		p.record(ctx, "resolve", p.editProgress(
 			ctx, messageID, view, harnessNotice(worklogStopped)))
@@ -608,7 +608,7 @@ func (p *turnProgress) narrateWait(ctx context.Context) {
 	}
 	seconds := int(elapsed.Round(time.Second).Seconds())
 	// A full column advances its last line in place. The cap bounds how tall a
-	// stuck turn grows, never how long it reports. See sirens-echo#899.
+	// stuck turn grows, never how long it reports.
 	if len(p.waits) >= maxProgressRows {
 		p.waits[len(p.waits)-1] = seconds
 	} else {

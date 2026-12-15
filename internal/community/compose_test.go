@@ -78,7 +78,7 @@ func TestGraphGlobalsAreNeverPrivate(t *testing.T) {
 	t.Parallel()
 	_, graph := roleGraph(t)
 	// The graph declares no provider today. Sources reach a bundle through the
-	// request's declaration entries, which is the reviewed path. See #126.
+	// request's declaration entries, which is the reviewed path.
 	if len(graph.Globals) != 0 || len(graph.Repositories) != 0 {
 		t.Errorf("the graph globalizes %v from %v", graph.Globals, graph.Repositories)
 	}

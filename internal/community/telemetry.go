@@ -61,7 +61,7 @@ type Telemetry struct {
 }
 
 // logSink chooses where structured logs go. Nil means stdout; a runner writing
-// a dataset to stdout passes stderr instead. See sirens-echo#313.
+// a dataset to stdout passes stderr instead.
 func logSink(configured io.Writer) io.Writer {
 	if configured == nil {
 		return os.Stdout

@@ -14,7 +14,7 @@ import (
 )
 
 // A rejection during discovery was a bare HTTP POST carrying a URL, so nobody
-// could say which server or which stage. See sirens-echo#139.
+// could say which server or which stage.
 
 // discoverySpans runs a real Open and returns the discovery spans. The provider
 // is injected, so two of these running at once cannot record into each other.

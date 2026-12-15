@@ -7,7 +7,7 @@ import (
 )
 
 // The progress line was a bare channel post while the reply that replaces it
-// was a reply. See sirens-echo#376.
+// was a reply.
 
 func TestTheProgressLineReferencesTheMemberMessage(t *testing.T) {
 	t.Parallel()

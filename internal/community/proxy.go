@@ -53,7 +53,7 @@ func (e ToolFailure) Unwrap() error { return e.Err }
 var ErrToolRoundsExhausted = errors.New("tool rounds exhausted")
 
 // ErrResponseRepairExhausted marks a turn the harness rejected, not one the
-// backend failed. Every model call returned 200. See sirens-echo#651.
+// backend failed. Every model call returned 200.
 var ErrResponseRepairExhausted = errors.New("response repair exhausted")
 
 // ErrBudgetExhausted marks a turn whose model deliberated past the completion
@@ -61,11 +61,11 @@ var ErrResponseRepairExhausted = errors.New("response repair exhausted")
 var ErrBudgetExhausted = errors.New("completion budget exhausted")
 
 // ErrResponseTooLarge marks an answer past the read bound. The backend answered
-// 200, so it must never read as an outage. See sirens-echo#933.
+// 200, so it must never read as an outage.
 var ErrResponseTooLarge = errors.New("Agent Proxy response exceeded the read bound")
 
 // ErrResponseUnreadable marks a 200 whose body was not a completion this
-// service could parse. Also not an outage. See sirens-echo#933.
+// service could parse. Also not an outage.
 var ErrResponseUnreadable = errors.New("Agent Proxy response could not be read")
 
 // isToolFailure reports a cause that reached the turn from an MCP surface.
@@ -90,12 +90,12 @@ type ExecutedTool struct {
 	// can be named on the member surfaces. See docs/sirens-echo-worklog.md.
 	Detail string
 	// ReadOnly is carried from the definition, so a turn that only read
-	// cannot claim it already answered. See sirens-echo#8326.
+	// cannot claim it already answered.
 	ReadOnly bool
 }
 
 // Label is the one spelling of a call a member sees, on the worklog row while
-// it runs and in the receipt afterwards. See sirens-echo#900.
+// it runs and in the receipt afterwards.
 func (e ExecutedTool) Label() string {
 	if e.Server == "" || e.Original == "" {
 		return e.Name
@@ -104,7 +104,7 @@ func (e ExecutedTool) Label() string {
 }
 
 // ToolOutcome is the three-state vocabulary the disclosure footer renders. An
-// empty result and a full one must not read alike. See sirens-echo#195.
+// empty result and a full one must not read alike.
 type ToolOutcome string
 
 const (
@@ -114,7 +114,7 @@ const (
 )
 
 // mcpCallFailure separates a deadline from every other transport failure, so a
-// trace can confirm a timeout. See sirens-echo#873.
+// trace can confirm a timeout.
 func mcpCallFailure(err error) exceptionCode {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return exceptionMCPToolCallTimedOut
@@ -142,7 +142,7 @@ type CompletionResult struct {
 	// from the route requested. See docs/sirens-echo-testing.md.
 	ServedModel string
 	// OfferedTools names what the model could have called. A tool absent here
-	// was never offered, which is not a tool it declined. See sirens-echo#357.
+	// was never offered, which is not a tool it declined.
 	OfferedTools []string
 	// Reference is the server-published material the model was sent, which the
 	// grounding check reads as supplied.
@@ -196,7 +196,7 @@ type ProxyClient struct {
 	// ValidateReply offers the harness checks to the repair loop. Advisory, so a
 	// nil hook changes no verdict.
 	ValidateReply func(reply string, prompt TurnPrompt, executed []ExecutedTool) error
-	// Now is the turn's only clock. Nil is the wall clock. See sirens-echo#855.
+	// Now is the turn's only clock. Nil is the wall clock.
 	Now Clock
 	// Admission states who this deployment may answer, rendered from the access
 	// policy. Empty says nothing.
@@ -211,7 +211,7 @@ func (c ProxyClient) now() time.Time {
 }
 
 // httpClient is the same shape as now(). A caller outside NewAgent gets a
-// working client rather than a nil dereference. See sirens-echo#959.
+// working client rather than a nil dereference.
 func (c ProxyClient) httpClient() *http.Client {
 	if c.HTTPClient != nil {
 		return c.HTTPClient
@@ -220,7 +220,7 @@ func (c ProxyClient) httpClient() *http.Client {
 }
 
 // clockMessage states the moment the turn started. Nothing else in the prompt
-// carries one, so no question about the time was answerable. See #855.
+// carries one, so no question about the time was answerable.
 func clockMessage(now time.Time) string {
 	moment := now.UTC()
 	return fmt.Sprintf(
@@ -509,7 +509,7 @@ func (c ProxyClient) Complete(
 		{Role: "system", Content: prompt.System},
 	}
 	// A fact about this deployment's reach, fixed per client, so it stays in the
-	// cacheable prefix. See sirens-echo#909.
+	// cacheable prefix.
 	if c.Admission != "" {
 		messages = append(messages, chatMessage{Role: "system", Content: c.Admission})
 	}
@@ -607,7 +607,7 @@ func (c ProxyClient) Complete(
 		// return nothing. Retrying at the same budget just repeats the wall.
 		if choice.truncated() {
 			// A byte count, not the text. It separates a model that thought and
-			// ran out from one that produced nothing. See issue 325.
+			// ran out from one that produced nothing.
 			reasoningBytes := len(strings.TrimSpace(reasoningText(choice.Message.ReasoningContent)))
 			raised, canRaise := nextCompletionBudget(completionTokens, budget.MaxCompletionTokens)
 			if budgetRaises >= budget.BudgetRaises || !canRaise {
@@ -687,13 +687,13 @@ func (c ProxyClient) Complete(
 					"model.response.repair",
 					slog.Int("attempt", repairAttempts),
 					// What was wrong, so a repair loop stops being a count of
-					// attempts with no reason attached. See sirens-echo#651.
+					// attempts with no reason attached.
 					slog.String("refused", contractErr.Error()),
 					slog.Int("reply_bytes", len(content)),
 				)
 				if content != "" {
 					// The tool-call path below carries this. Dropping it here sends a
-					// thinking model an assistant turn it refuses. See sirens-echo#678.
+					// thinking model an assistant turn it refuses.
 					messages = append(
 						messages,
 						chatMessage{
@@ -758,7 +758,7 @@ func (c ProxyClient) Complete(
 		})
 		for _, call := range message.ToolCalls {
 			// Answered as a failed tool so the model corrects itself, where failing
-			// the turn told members the backend was down. See sirens-echo#8071.
+			// the turn told members the backend was down.
 			definition, arguments, invalid := resolveToolCall(call, toolDefinitions)
 			if invalid != "" {
 				telemetry.Info(
@@ -805,7 +805,7 @@ func (c ProxyClient) Complete(
 			// narrating.
 			reportStage(toolCtx, toolStagePhrase(definition.Server))
 			// The row opens here and resolves below, so a member sees a call in
-			// flight rather than only the finished ones. See sirens-echo#111.
+			// flight rather than only the finished ones.
 			reportToolStarted(toolCtx, definition.Server, definition.Original)
 			reactFromContext(toolCtx, reactionTool)
 			calledAt := time.Now()
@@ -844,7 +844,7 @@ func (c ProxyClient) Complete(
 			telemetry.RecordToolCall(
 				toolCtx, definition.Server, definition.Original, outcome, elapsed)
 			// Bounded before the span ends, so a truncation reaches the trace
-			// rather than only a log. See sirens-echo#640.
+			// rather than only a log.
 			toolBytes := budget.ToolResultBytesFor(definition.Name)
 			reinjected, delivered, trimmed := boundToolResult(result.Text, toolBytes)
 			// The closed-set reference a skill read delivered, so #968's
@@ -863,7 +863,7 @@ func (c ProxyClient) Complete(
 				attribute.Bool("mcp.tool.truncated", trimmed),
 			)
 			// Error status, or a tool reporting its own failure stays invisible
-			// to every query keyed on it. See sirens-echo#873.
+			// to every query keyed on it.
 			if result.IsError {
 				telemetry.MarkSpanError(toolSpan, exceptionMCPToolReportedError)
 			}
@@ -938,7 +938,7 @@ type reservedWriter interface {
 }
 
 // truncationNotice carries the magnitude of the loss. A marker without one
-// leaves refetching the same window a rational move. See issue 258.
+// leaves refetching the same window a rational move.
 const truncationNotice = "\n[truncated by the runtime, %d of %d bytes delivered]"
 
 // spillNotice tells the model where the rest of a result went. Without it a
@@ -1066,7 +1066,7 @@ func unavailableToolNotice(unavailable []string) string {
 }
 
 // responseRepairPrompt names the check that refused. A model deducing it
-// spends the budget it needs to answer. See sirens-echo#549.
+// spends the budget it needs to answer.
 func responseRepairPrompt(style string, refused error) string {
 	prompt := neutralResponseRepairPrompt
 	if style == ResponseStyleSocial {
@@ -1079,7 +1079,7 @@ func responseRepairPrompt(style string, refused error) string {
 }
 
 // modelHTTPError carries the status so availability can be told from a
-// malformed request without parsing an error string. See sirens-echo#650.
+// malformed request without parsing an error string.
 type modelHTTPError struct{ Status int }
 
 func (e modelHTTPError) Error() string {
@@ -1087,7 +1087,7 @@ func (e modelHTTPError) Error() string {
 }
 
 // rejectedByModel reports a request the backend refused as malformed. Retrying
-// rebuilds the same request, so it is never worth one. See sirens-echo#875.
+// rebuilds the same request, so it is never worth one.
 func rejectedByModel(err error) bool {
 	var status modelHTTPError
 	if !errors.As(err, &status) {
@@ -1121,7 +1121,7 @@ func retryableModel(err error) bool {
 }
 
 // completeWithRetry retries only what fails fast. A slow failure cannot be
-// retried inside the turn ceiling. See sirens-echo#650 and sirens-echo#577.
+// retried inside the turn ceiling.
 func (c ProxyClient) completeWithRetry(
 	ctx context.Context,
 	payload chatRequest,

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// The gate deploy cannot build itself. See sirens-echo#6805.
+// The gate deploy cannot build itself.
 
 func write(t *testing.T, body string) string {
 	t.Helper()

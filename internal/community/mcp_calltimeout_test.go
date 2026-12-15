@@ -34,7 +34,7 @@ func hangingToolServer(t *testing.T) (string, <-chan struct{}) {
 }
 
 // A hung tool used to run until the turn budget expired, which left nothing to
-// report the failure with. See coilyco-gaming/sirens-echo#141.
+// report the failure with.
 func TestToolCallFailsOnItsOwnBoundNotTheTurnBudget(t *testing.T) {
 	t.Parallel()
 	url, cancelled := hangingToolServer(t)

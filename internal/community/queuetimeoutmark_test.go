@@ -6,8 +6,7 @@ import (
 	"time"
 )
 
-// A turn turned away for load carries a mark, the way a denied one does. See
-// sirens-echo#476.
+// A turn turned away for load carries a mark, the way a denied one does.
 
 // reactingTurn is a turn that can be marked, which is what a Discord message is
 // and what the queue-timeout path takes.

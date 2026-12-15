@@ -18,7 +18,7 @@ type locatedTurn struct {
 func (t locatedTurn) LocationLabel() string { return t.label }
 
 // The lane could name its deployment's boundary channel but not the room the
-// turn was actually in. See sirens-echo#1032.
+// turn was actually in.
 func TestATurnSaysWhichRoomItIsIn(t *testing.T) {
 	t.Parallel()
 	turn := locatedTurn{httpTurn: &httpTurn{requestID: "one"}, label: "#bots"}

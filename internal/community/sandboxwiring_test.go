@@ -6,7 +6,7 @@ import (
 )
 
 // The field policy is covered. The line that invokes it was not, so deleting
-// the call left every test green. See sirens-echo#208.
+// the call left every test green.
 
 // theFiledRow returns the fields the adapter sent for the issue row.
 func theFiledRow(t *testing.T, inner *fakeTrackerSession) map[string]any {
