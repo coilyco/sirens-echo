@@ -143,6 +143,12 @@ func (a *Agent) handleHTTPMessage(writer http.ResponseWriter, request *http.Requ
 		response.MessageID = sent.ID
 		span.SetAttributes(attribute.String("messaging.message.id", sent.ID))
 	}
+	// The alert is out. Its explanation follows detached, so a slow read cannot
+	// hold the caller or lose the alert.
+	if alert, ok := parseRepealAlert(payload.Content); ok && a.cfg.LawTextURL != "" {
+		a.background.Add(1)
+		go a.postRepealDetail(channelID, slug, alert)
+	}
 	writeJSON(writer, http.StatusOK, response)
 }
 

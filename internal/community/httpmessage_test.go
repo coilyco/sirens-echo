@@ -22,6 +22,8 @@ type sentToDiscord struct {
 	mutex sync.Mutex
 	paths []string
 	body  []byte
+	// bodies is every send in order, which body keeps only the last of.
+	bodies [][]byte
 }
 
 func (s *sentToDiscord) count() int {
@@ -43,6 +45,7 @@ func messageAgent(t *testing.T, status int, reply string) (*Agent, *sentToDiscor
 		seen.mutex.Lock()
 		seen.paths = append(seen.paths, request.URL.Path)
 		seen.body = body
+		seen.bodies = append(seen.bodies, body)
 		seen.mutex.Unlock()
 		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(reply)),
 			Header: http.Header{"Content-Type": {"application/json"}}, Request: request}, nil

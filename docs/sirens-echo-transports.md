@@ -112,6 +112,27 @@ allowlist and the mention policy are the whole boundary.** The model cannot call
   code logged, no body), `503` with Discord off. `httpmessage_test.go` and `httpforward_test.go` assert each.
 * **Not here.** Admission control, so only Discord's rate limit bounds a looping caller.
 
+### PreventGuard repeal alerts
+
+The Eco mod PreventGuard repeals a law that misuses Prevent and posts one line here. A bare line gave the
+player nothing to fix, so a line shaped exactly like that alert is **followed** by the law's text and the
+rule it broke (COI-5150). Any other content still posts verbatim and alone.
+
+* **Order.** The original line posts first and unchanged, then the response returns, then the rest follows
+  detached. A slow read never delays the mod's ten second wait or loses the alert.
+* **What follows.** The law's full plain text in code fences (split across messages on line breaks, never cut),
+  then `Rule broken` naming the section, then `How to fix` with the condition to add. No model writes any of it.
+  The fences keep a player's law text inert.
+* **Where the text comes from.** `SIRENS_ECHO_LAW_TEXT_URL` is the base of eco-app, whose
+  `/preview/law.json?name=&state=Removed` reads Eco's web API, which lists Removed laws. The game server and
+  PreventGuard are untouched. Empty posts the alert alone. `SIRENS_ECHO_LAW_TEXT_TIMEOUT` bounds the read.
+* **The section is read from rendered text.** The mod judges the law's object tree and this reads the text Eco
+  shows, so it flags a section with a Prevent and no `not` condition on ownership. When the text shows none, the
+  message says it could not place the section and lists where a Prevent appears. Same-name laws resolve to the
+  newest id and say how many shared the name.
+* **A failed read** still posts `Law text unavailable` with the reason, then the rule and the fix, which come
+  from the alert's reason string alone.
+
 ## Related
 
 * [HTTP and MCP surfaces](sirens-echo-http.md) - the listener the private ingress and re-export hang off.

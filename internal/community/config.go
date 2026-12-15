@@ -479,6 +479,10 @@ var (
 	jevSplitAt int
 )
 
+// lawTextTimeout bounds the one read that fetches a repealed law's text for a
+// PreventGuard alert (repeal.go).
+var lawTextTimeout time.Duration
+
 // Sentry crash reporting, traces, and logs (crash.go, sentrytraces.go).
 // Gates nothing: SENTRY_DSN unset leaves them off.
 var (
@@ -497,6 +501,7 @@ func knobs() []knob {
 		overridable(&sentryTracesSamplePercent, "SIRENS_ECHO_SENTRY_TRACES_SAMPLE_PERCENT", 100),
 		overridable(&jevTimeout, "SIRENS_ECHO_JEV_TIMEOUT", 10*time.Second),
 		overridable(&jevSplitAt, "SIRENS_ECHO_JEV_SPLIT_AT", 60),
+		overridable(&lawTextTimeout, "SIRENS_ECHO_LAW_TEXT_TIMEOUT", 8*time.Second),
 		overridable(&maxToolRounds, "SIRENS_ECHO_TOOL_ROUNDS", 6),
 		overridable(&turnModelCalls, "SIRENS_ECHO_TURN_MODEL_CALLS", 24),
 		overridable(&maxResponseRepairs, "SIRENS_ECHO_RESPONSE_REPAIRS", 1),
@@ -1043,6 +1048,9 @@ type Config struct {
 	// MessageChannels maps a normalized channel slug to the Discord channel id
 	// POST /v1/message may post to. See docs/sirens-echo-transports.md.
 	MessageChannels map[string]string
+	// LawTextURL reads a repealed law's text for a PreventGuard alert. Empty
+	// posts the alert alone. See docs/sirens-echo-transports.md.
+	LawTextURL string
 	// MCPReexport offers the roster's tools over /mcp beside turn. False serves
 	// turn alone, because re-export moves a security boundary. sirens-echo#1025.
 	MCPReexport bool
@@ -1207,6 +1215,7 @@ func LoadConfig() (Config, error) {
 		JevSkipTools:          listOrDefault("SIRENS_ECHO_JEV_SKIP_TOOLS", []string{"mcp_beaver_info"}),
 		HTTPTrustToken:        strings.TrimSpace(os.Getenv("SIRENS_ECHO_HTTP_TOKEN")),
 		MessageChannels:       messageChannels,
+		LawTextURL:            strings.TrimSpace(os.Getenv("SIRENS_ECHO_LAW_TEXT_URL")),
 		FetchHosts:            fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_HOSTS")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		TrackerIssuesTable:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_ISSUES_TABLE")),
