@@ -36,5 +36,48 @@ func (a *Agent) openWidgets() {
 		a.telemetry.Error(ctx, "widgets.declaration_invalid", slog.String("error", err.Error()))
 		return
 	}
+	a.content = store
 	a.telemetry.Info(ctx, "widgets.registered", slog.Int("widgets", len(a.widgets)))
+}
+
+// keepContent purges on a ticker until stopped. Retention is the store's rule,
+// so a purge that fails is logged and tried again next tick.
+func (a *Agent) keepContent(ctx context.Context) func() {
+	if a.content == nil {
+		return func() {}
+	}
+	running, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer RecoverCrash()
+		ticker := time.NewTicker(contentPurgeInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-running.Done():
+				return
+			case <-ticker.C:
+				a.purgeContent(running)
+			}
+		}
+	}()
+	return func() {
+		cancel()
+		<-done
+	}
+}
+
+func (a *Agent) purgeContent(ctx context.Context) {
+	deleted, err := a.content.PurgeDeleted(ctx, time.Now().Add(-contentDeleteRetention))
+	if err != nil {
+		a.telemetry.Info(ctx, "content.purge_failed", slog.String("error", err.Error()))
+	}
+	drafts, err := a.content.PurgeExpiredDrafts(ctx)
+	if err != nil {
+		a.telemetry.Info(ctx, "content.purge_failed", slog.String("error", err.Error()))
+	}
+	if deleted+drafts > 0 {
+		a.telemetry.Info(ctx, "content.purged", slog.Int("deleted", deleted), slog.Int("drafts", drafts))
+	}
 }

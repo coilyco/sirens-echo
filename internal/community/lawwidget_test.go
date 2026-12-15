@@ -275,3 +275,29 @@ func TestTheStoredPictureTotalIsCapped(t *testing.T) {
 		t.Errorf("a second picture passed the total cap: %v", err)
 	}
 }
+
+func TestThePurgeLoopRemovesWhatRetentionAllows(t *testing.T) {
+	saved := contentDeleteRetention
+	defer func() { contentDeleteRetention = saved }()
+	agent, store := lawHarness(t, nil)
+	agent.content = store
+	ctx := context.Background()
+	made, _ := store.Create(ctx, lawEntry("u-1", "gone"))
+	if err := store.Delete(ctx, made.ID, "u-1"); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	deleted := func() int {
+		gone, _ := store.List(ctx, ContentFilter{Type: "law", Deleted: true, Author: "u-1"})
+		return len(gone)
+	}
+	contentDeleteRetention = 30 * 24 * time.Hour
+	agent.purgeContent(ctx)
+	if deleted() != 1 {
+		t.Fatal("a fresh deletion was purged inside its retention")
+	}
+	contentDeleteRetention = -time.Hour
+	agent.purgeContent(ctx)
+	if deleted() != 0 {
+		t.Error("the deleted entry survived its retention")
+	}
+}

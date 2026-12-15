@@ -196,3 +196,45 @@ func TestNoCreditAppearsWithoutANamedSource(t *testing.T) {
 		}
 	}
 }
+
+func TestSeedStoresCatalogScreenshotsAndNamesTheMissingOnes(t *testing.T) {
+	t.Parallel()
+	catalog, err := ParseLawCatalog([]byte(lawCatalogFixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := writeCatalogDir(t, map[string]string{"tree-felling-prevent.json": `{"version":[1,0]}`})
+	if err := os.WriteFile(filepath.Join(dir, "a.png"), testPNG(t, 3, 3), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	store := NewMemoryContentStore(nil)
+	report, err := SeedLawCatalog(context.Background(), store, catalog, dir, true)
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	system, err := store.FindExternal(context.Background(), lawSystemType, "example-road-system")
+	if err != nil || len(system.Images) != 1 {
+		t.Fatalf("system = %+v, %v", system, err)
+	}
+	if _, err := store.GetBlob(context.Background(), system.Images[0].Sha256); err != nil {
+		t.Errorf("the picture was not stored: %v", err)
+	}
+	if len(report.ImageProblems) != 1 || !strings.Contains(report.ImageProblems[0], "b.png: the file is missing") {
+		t.Errorf("problems = %v", report.ImageProblems)
+	}
+	again, _ := SeedLawCatalog(context.Background(), store, catalog, dir, true)
+	if again.Created != 0 || again.Updated != 0 {
+		t.Errorf("a re-run changed rows: %+v", again)
+	}
+}
+
+func TestACatalogImagePathCannotLeaveTheCatalog(t *testing.T) {
+	t.Parallel()
+	dir := writeCatalogDir(t, nil)
+	if _, err := readCatalogFile(dir, "../../etc/passwd"); err == nil || !strings.Contains(err.Error(), "leaves") {
+		t.Errorf("err = %v", err)
+	}
+	if _, err := readCatalogFile(dir, "/etc/passwd"); err == nil {
+		t.Error("an absolute path was read")
+	}
+}
