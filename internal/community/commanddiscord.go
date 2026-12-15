@@ -68,10 +68,18 @@ func (a *Agent) onInteraction(
 	event *discordgo.InteractionCreate,
 ) {
 	if event.Type != discordgo.InteractionApplicationCommand {
+		// A button or an autocomplete. A modal submit arrives by onRawEvent.
+		if event.Type != discordgo.InteractionModalSubmit {
+			a.onWidgetInteraction(session, event, nil)
+		}
+		return
+	}
+	data := event.ApplicationCommandData()
+	if _, widget := a.widgets[data.Name]; widget {
+		a.onWidgetInteraction(session, event, nil)
 		return
 	}
 	ctx := context.Background()
-	data := event.ApplicationCommandData()
 	command, declared := LookupCommand(data.Name, a.mcpServerNames())
 	if !declared {
 		a.respondToCommand(session, event, commandReply{Notice: harnessNotice("unknown command")}, false)
