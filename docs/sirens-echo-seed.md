@@ -90,15 +90,13 @@ Messages, Embed Links, and Read Message History there. Give widgets a quiet chan
 * **`every`** is at least 5 minutes, 10 by default. **`title`** and **`url`** head the embed.
 * **`image`** is hashed into `?v=<hash>`, so Discord refetches only a changed picture.
 * **`source`** is one read, either an [MCP roster](sirens-echo-mcp.md) call (`server`, `tool`,
-  `arguments`) or a GET of a JSON document (`url`), never both. The URL is read from this file only,
-  a non-200 answer, non-JSON, or a document over `SIRENS_ECHO_WIDGET_SOURCE_BYTES` counts as a
-  failed read, and a JSON number prints as the tool result would. **`body`** and **`rows`** fill
-  `{{dotted.path}}` placeholders from the result's `structuredContent` or the document. A text-only
-  tool cannot fill a widget.
-* **A list of objects** reads one field of each element, so `{{topItems.pretty}}` on a store joins
-  every item's `pretty` with commas, and an empty list prints `none`. One element without the field
-  leaves the last message standing, like any other missing value. A numeric segment still picks one
-  element.
+  `arguments`) or a GET of a JSON document (`url`), never both. The URL comes from this file only.
+  A non-200 answer, non-JSON, or a document over `SIRENS_ECHO_WIDGET_SOURCE_BYTES` is a failed
+  read. **`body`** and **`rows`** fill `{{dotted.path}}` placeholders from the result's
+  `structuredContent` or the document. A text-only tool cannot fill a widget.
+* **A list of objects** reads one field of each element, so `{{topItems.pretty}}` joins every
+  item's `pretty` from a store's `topItems`, and an empty list prints `none`. One element without
+  the field leaves the last message standing. A numeric segment still picks one element.
 
 ```yaml
   - name: eco-government
@@ -107,14 +105,6 @@ Messages, Embed Links, and Read Message History there. Give widgets a quiet chan
     source: {server: eco-game, tool: get_government}
     body: "Active laws: {{active_laws_count}}"
     rows: {path: titles, line: "{{name}}: {{occupants}}"}
-```
-
-```yaml
-  - name: eco-shops
-    channel: eco-trades
-    title: Sirens shops
-    source: {url: "https://eco.coilyco.ai/preview/stores.json"}
-    rows: {path: stores, line: "{{label}} ({{tradeCount}}): {{topItems.pretty}}"}
 ```
 
 A failed call, image, or missing placeholder leaves the last good message standing, and an
