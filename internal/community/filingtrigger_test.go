@@ -5,7 +5,8 @@ import (
 	"testing"
 )
 
-// Any unanswerable in-scope question files, out-of-scope never does, and Echo and Deep get the same settings.
+// Any unanswerable in-scope question files, out-of-scope never does, and Echo and
+// Deep get the same settings.
 
 // The trigger was two named cases and is now any in-remit question the turn
 // could not answer. A rule that lost the widening reads as the old one.
