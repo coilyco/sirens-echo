@@ -154,8 +154,30 @@ func (a *Agent) routeWidgetInteraction(
 	}
 	defer a.limiter.Release()
 
+	// Discord checks arguments client side, which a hand-built request skips,
+	// so the schema binds here as it does for a slash command.
+	if request.Kind == discordgo.InteractionApplicationCommand {
+		bound, err := bindWidgetArguments(handler.Definition(), request)
+		if err != nil {
+			a.respondWidget(ctx, responder, event.Interaction, request.Kind,
+				widgetReply{Content: harnessNotice("invalid command arguments"), Ephemeral: true})
+			return
+		}
+		request.Arguments = bound
+	}
 	reply := handler.Handle(ctx, request)
 	a.respondWidget(ctx, responder, event.Interaction, request.Kind, reply)
+}
+
+// bindWidgetArguments runs a subcommand's declared schema over what arrived.
+func bindWidgetArguments(definition widgetDefinition, request widgetRequest) (map[string]string, error) {
+	for _, sub := range definition.Subcommands {
+		if sub.Name == request.Step {
+			return CommandDefinition{Name: sub.Name, Description: sub.Description, Parameters: sub.Parameters}.
+				BindArguments(request.Arguments)
+		}
+	}
+	return nil, fmt.Errorf("widget %s has no subcommand %q", definition.Name, request.Step)
 }
 
 // decodeWidgetRequest reads the widget, step, and arguments out of whichever
