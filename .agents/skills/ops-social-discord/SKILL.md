@@ -27,7 +27,7 @@ description: Read Sirens Discord context through the guarded MCP. Resolve durabl
 ## When the Discord MCP is not connected, read through the lane
 
 The Discord MCP is reached over the tailnet and **it goes away when its host
-does**. On 2026-09-12 a kai-server host outage took every tailnet MCP served
+does**. On 2026-09-12 a kserv host outage took every tailnet MCP served
 from that node out of a session at once, while the ser8-served ones stayed up,
 which is the tell: if several unrelated servers vanish together, suspect the
 host rather than the servers.
