@@ -63,6 +63,36 @@ func agentProxyReadinessEndpoint(baseURL, logicalRoute string) (string, error) {
 	return parsed.String(), nil
 }
 
+// chatReadinessEndpoint picks what /readyz asks. A key means LiteLLM, which has
+// no per-route readiness, so the key's own model list stands in.
+func chatReadinessEndpoint(baseURL, logicalRoute, apiKey string) (string, error) {
+	endpoint, err := agentProxyReadinessEndpoint(baseURL, logicalRoute)
+	if err != nil || apiKey == "" {
+		return endpoint, err
+	}
+	return strings.TrimRight(baseURL, "/") + "/v1/models", nil
+}
+
+func modelListOutcome(status int, raw []byte, route string) readinessOutcome {
+	if status != http.StatusOK {
+		return readinessDependencyError
+	}
+	var listing struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &listing); err != nil {
+		return readinessInvalidResponse
+	}
+	for _, model := range listing.Data {
+		if model.ID == route {
+			return readinessReady
+		}
+	}
+	return readinessUnknownRoute
+}
+
 func (a *Agent) checkRouteReadiness(ctx context.Context) readinessOutcome {
 	if a.readinessClient == nil || a.readinessEndpoint == "" || a.readinessRoute == "" {
 		return readinessDependencyError
@@ -82,6 +112,9 @@ func (a *Agent) checkRouteReadiness(ctx context.Context) readinessOutcome {
 	if err != nil {
 		return readinessDependencyError
 	}
+	if a.readinessKey != "" {
+		request.Header.Set("Authorization", "Bearer "+a.readinessKey)
+	}
 	response, err := a.readinessClient.Do(request)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
@@ -97,6 +130,9 @@ func (a *Agent) checkRouteReadiness(ctx context.Context) readinessOutcome {
 	raw, err := io.ReadAll(io.LimitReader(response.Body, int64(maxReadinessBody)+1))
 	if err != nil || len(raw) > maxReadinessBody {
 		return readinessInvalidResponse
+	}
+	if a.readinessKey != "" {
+		return modelListOutcome(response.StatusCode, raw, a.readinessRoute)
 	}
 	var payload agentProxyReadinessResponse
 	if err := json.Unmarshal(raw, &payload); err != nil {

@@ -48,6 +48,7 @@ func NewIdentifierGuard(cfg Config, roster []MCPServerDefinition) *IdentifierGua
 	guard.addEndpoint(cfg.AgentProxyURL)
 	guard.addEndpoint(cfg.JevURL)
 	guard.addOpaque(cfg.JevAPIKey)
+	guard.addOpaque(cfg.AgentProxyAPIKey)
 	guard.addOpaque(cfg.DiscordToken)
 	guard.addOpaque(cfg.Seed.NotionToken)
 	guard.addOpaque(cfg.SlackBotToken)

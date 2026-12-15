@@ -174,7 +174,9 @@ type CompletionClient interface {
 // ProxyClient calls Agent Proxy's OpenAI-compatible chat surface and owns the
 // model-to-MCP continuation loop.
 type ProxyClient struct {
-	BaseURL       string
+	BaseURL string
+	// APIKey is sent as a bearer token. Empty sends none.
+	APIKey        string
 	Model         string
 	AuditRole     string
 	Attribution   string
@@ -1188,6 +1190,9 @@ func (c ProxyClient) completeOnce(
 		return chatChoice{}, fmt.Errorf("build Agent Proxy request: %w", err)
 	}
 	request.Header.Set("Content-Type", "application/json")
+	if c.APIKey != "" {
+		request.Header.Set("Authorization", "Bearer "+c.APIKey)
+	}
 	request.Header.Set("X-Request-ID", requestID)
 	request.Header.Set("X-Ward-Role", c.AuditRole)
 	request.Header.Set("X-Ward-Harness", valueOrDefault(c.Harness, transportHTTP))
@@ -1320,7 +1325,10 @@ func (c ProxyClient) wholeCompletion(
 // streamException keeps the three stream failures apart in telemetry, because
 // silence, an oversized stream, and a malformed frame want different answers.
 func streamException(err error) exceptionCode {
+	var status modelHTTPError
 	switch {
+	case errors.As(err, &status):
+		return exceptionModelResponseHTTPError
 	case errors.Is(err, ErrModelSilent):
 		return exceptionModelSilent
 	case strings.Contains(err.Error(), "exceeded"):
