@@ -232,8 +232,38 @@ land on the same entries, because the match runs against player words as well as
   with the law ids a human picked. It reports the number and grades nothing. A **Helped** tap proposes a pair
   and staff accept it into the set.
 
+### The law's source of truth
+
+Kai, 2026-12-15: build on EcoCivicsImportExportMod (thomasfn, release 0.10.0, 2026-08-12, MIT `LICENSE` file
+in the tree at that tag, which corrects the brief's "no license"). I read `README.md`, `Exporter.cs`, and
+`CivicsJsonConverter.cs` at that tag. The mod exports one civic as JSON: `version` as `[major, minor]`,
+`type` (the full .NET type name), `name`, `description`, `managers`, `users`, and a nested `properties`
+tree. Echo reads the format and ships none of the mod's code, so the licence does not bind Echo either way.
+
+* **Stored** - the export JSON verbatim, in a `jsonb` column, is the law's source of truth. Staff and
+  players never edit it by hand. Everything else (title, plain summary, phrases, transcribed text, verdict)
+  is derived or annotated beside it.
+* **Rendered** - a pure Go function walks `properties` into readable lines for the card. It is unfinished:
+  I have read the converter's shape and no real law file, so the walker waits for a sample export (Kai is
+  saving them) and falls back to the transcribed text when it meets a node it does not know.
+* **Imported** - an admin step turns a stored law back into the file `/civics import law-<id>.json,<town>`
+  takes. The mod names an operator-only game command, so Echo builds the file and a human admin runs it.
+  Echo never reaches the game server for this.
+* **Screenshot-only laws** have no JSON, so they stay `unverified` rows until someone builds the law in game
+  with the mod's export, which is how a test-server law gets its JSON and its PreventGuard verdict.
+* **Compatibility** - the mod reads `version` and migrates older files, so Echo stores it unchanged and
+  records the Eco version the file came from. The mod targets Eco 14.0 and its latest release was built for
+  a 14.0.2 beta, so a file from an older cycle may import with changes. The card already flags age.
+
 ### Getting laws in
 
+* **Catalog seed** - the eco-ops law catalog (COI-5179, schema v2, `docs/law-catalog/`) holds law shapes, not
+  single laws. Each variant has a stable `key`, `title`, `law_text`, a PreventGuard verdict, and a
+  `civics.file` export. The seed verb reads a checkout of it from a folder, because eco-ops is private and
+  Echo fetches nothing from it. `key` becomes the law's external id, so a re-run updates in place. The verdicts
+  map `pass` to "ignored by the guard", `keep` to `kept`, and `repeal` to `repealed`, and `verified: false`
+  shows as "from the guard's source, not yet seen in game". `current_version: false` sets the version flag.
+  Until a variant's `civics.status` leaves `pending-seed`, its `law_text` is the card text and no JSON exists.
 * **Seed import** - an operator verb reads a folder of screenshots with a sidecar file naming the channel,
   date, and display name of each. The verb never touches a player flow, and each row lands as `unverified`.
 * **Transcription** - a chat model reads each image, and the card shows the result as transcribed, never as
@@ -242,6 +272,7 @@ land on the same entries, because the match runs against player words as well as
 * **Player submission** - `/law add` opens one modal with **Title**, **Kind** (radio), **Law text**,
   **Notes** (which feed the search phrases), and **Screenshots**. The author's own words become part of the
   search layer, and a duplicate text hash returns the existing entry.
+  A player who is an admin may attach the mod's export JSON in the same upload, which makes it the source of truth.
 * **Status** - `unverified` on entry. A verdict from the tested set, or a staff tap, moves it to `kept` or
   `repealed`.
 
