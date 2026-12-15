@@ -14,7 +14,7 @@ BOLD = 28.0
 BOX = (m.PLANET_C[0] - 330.0, m.PLANET_C[1] - 330.0, 660.0, 660.0)
 
 
-# (width x ring, opacity, share of the ring, colour), widest first. Kai asked for louder.
+# (width x ring, opacity, share of the ring, colour), widest first.
 LEVELS = {
     "loud": ((1.5, 0.3, 0.3, m.GREEN), (1.0, 0.55, 0.22, "#FFFFFF"), (0.55, 1.0, 0.13, "#FFFFFF")),
     "louder": ((1.9, 0.4, 0.32, m.GREEN), (1.25, 0.7, 0.24, "#FFFFFF"), (0.7, 1.0, 0.15, "#FFFFFF")),

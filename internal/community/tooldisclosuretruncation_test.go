@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// Flipped from a characterization test. The footer used to be appended before
-// the send budget applied, so a long reply lost it.
+// The footer is appended within the send budget, so a long reply keeps it.
 func TestALongReplyKeepsItsDisclosureFooter(t *testing.T) {
 	t.Parallel()
 	answer := strings.Repeat("a", discordReplyLimit)

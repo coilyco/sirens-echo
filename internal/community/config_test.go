@@ -38,7 +38,6 @@ func TestSirensDeepDefinitionSelectsDeploymentResolvedSurfaces(t *testing.T) {
 		t.Fatalf("channel = %q", definition.Channel)
 	}
 	// Deep ends a turn by writing, same as Echo, and moved to Teable with it.
-	// Asserted empty until Kai reversed it on 2026-08-15.
 	if definition.IssueTracker != "teable" {
 		t.Fatalf("issue tracker = %q", definition.IssueTracker)
 	}

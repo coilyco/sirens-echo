@@ -158,8 +158,7 @@ var (
 	defaultJobQueueDepth int
 	// defaultJobTimeout bounds one execution. Jobs are long, not unbounded.
 	defaultJobTimeout time.Duration
-	// The pair Kai decided on sirens-echo#236: ten messages or ten minutes,
-	// whichever comes first.
+	// Ten messages or ten minutes, whichever comes first.
 	maxJobContentMessages int
 	maxJobContentWindow   time.Duration
 )
@@ -388,7 +387,6 @@ var (
 	// carries into telemetry.
 	inventedChannelRunes int
 	// maxObjectEmoji bounds the legibility emoji a neutral reply may carry.
-	// Kai set it on sirens-echo#203 after declining every earlier bound.
 	maxObjectEmoji int
 	// maxBlockReasonWords bounds the reason. Every volunteered justification is
 	// a handle to pull, and this reply only ever appears at a boundary.

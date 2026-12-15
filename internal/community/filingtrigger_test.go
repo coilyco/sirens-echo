@@ -5,8 +5,7 @@ import (
 	"testing"
 )
 
-// Kai's filing decision on sirens-echo#235: any unanswerable in-scope question
-// files, out-of-scope never does, and Echo and Deep get the same settings.
+// Any unanswerable in-scope question files, out-of-scope never does, and Echo and Deep get the same settings.
 
 // The trigger was two named cases and is now any in-remit question the turn
 // could not answer. A rule that lost the widening reads as the old one.
@@ -26,8 +25,8 @@ func TestTheFilingTriggerCoversAnyUnanswerableInScopeQuestion(t *testing.T) {
 	}
 }
 
-// Kai took the most responsive option knowing it files more, which makes the
-// two limits on it load-bearing rather than decoration.
+// The widened trigger files more, which makes the two limits on it
+// load-bearing rather than decoration.
 func TestTheWidenedTriggerKeepsItsTwoLimits(t *testing.T) {
 	t.Parallel()
 	policy := issuePolicy("forgejo")
@@ -46,7 +45,6 @@ func TestTheWidenedTriggerKeepsItsTwoLimits(t *testing.T) {
 	}
 }
 
-// "Echo and Deep should have the same settings here" - Kai, sirens-echo#235.
 // One function serves both, so this pins the property rather than the wiring.
 func TestBothProfilesShareOneFilingPolicy(t *testing.T) {
 	t.Parallel()

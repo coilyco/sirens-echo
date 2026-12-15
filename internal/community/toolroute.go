@@ -14,7 +14,7 @@ import (
 // The tool family asks one Jev choice per server. The most confident non-no_tool pick
 // names the server, since a separate server pick declined data.
 const (
-	// jevToolThreshold is Kai's bar, applied to the winning tool pick.
+	// jevToolThreshold is the bar applied to the winning tool pick.
 	jevToolThreshold = 0.9
 	// jevToolEvidenceBar replaces the bar when the picked server found a vocabulary
 	// name in the message (COI-3279): a store name is a second signal.

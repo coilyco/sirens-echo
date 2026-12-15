@@ -9,8 +9,7 @@ import (
 	"time"
 )
 
-// Caller-visible guarantees of the turn surface, previously established only by
-// probing the deployed pod. See docs/sirens-echo-http.md.
+// Caller-visible guarantees of the turn surface. See docs/sirens-echo-http.md.
 
 // testMaxContextMessages mirrors the value turnAgent pins, because the history
 // boundary is asserted against it on both sides.
@@ -153,8 +152,7 @@ func TestHTTPTurnEnforcesTheHistoryLimitOnBothSides(t *testing.T) {
 	}
 }
 
-// Flipped from a characterization test. It used to assert that an oversize body
-// was reported as malformed JSON, and said to follow the fix.
+// An oversize body is refused as over the cap, never reported as malformed JSON.
 func TestHTTPTurnRejectsABodyOverTheByteCap(t *testing.T) {
 	t.Parallel()
 	agent := httpTurnAgent(t)

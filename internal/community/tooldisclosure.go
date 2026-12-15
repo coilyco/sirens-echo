@@ -72,7 +72,7 @@ func toolDisclosure(executed []ExecutedTool) string {
 
 func toolDisclosureLine(call ExecutedTool, run int) string {
 	// The first glyph is the kind of call, the second its outcome: a hammer
-	// for a tool, a book for a delivered skill read. Kai's order, #1067 review.
+	// for a tool, a book for a delivered skill read.
 	glyphs := toolDisclosureGlyph + " " + toolOutcomeGlyph(call.Outcome)
 	label := call.Label()
 	if call.Detail != "" {

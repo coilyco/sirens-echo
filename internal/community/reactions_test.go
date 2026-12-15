@@ -114,7 +114,7 @@ func TestReactFromContextWithoutAReactorIsInert(t *testing.T) {
 	}
 }
 
-// Every case Kai listed has its own mark, and no two share one.
+// Every case listed has its own mark, and no two share one.
 func TestEveryHarnessCaseHasADistinctReaction(t *testing.T) {
 	t.Parallel()
 	seen := make(map[string]string)

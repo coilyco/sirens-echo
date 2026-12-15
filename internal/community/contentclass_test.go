@@ -18,8 +18,8 @@ func trackedTaxonomy(t *testing.T) ContentTaxonomy {
 	return taxonomy
 }
 
-// Kai's requirement is that the list cover every content type theoretically
-// possible to communicate. That needs allowed classes and a catch-all.
+// The list must cover every content type theoretically possible to
+// communicate. That needs allowed classes and a catch-all.
 func TestTrackedTaxonomyIsActuallyClosed(t *testing.T) {
 	t.Parallel()
 	taxonomy := trackedTaxonomy(t)

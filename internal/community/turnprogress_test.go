@@ -333,7 +333,7 @@ func TestAFastTurnStillPostsNothingAtTheLowerThreshold(t *testing.T) {
 	}
 }
 
-// Kai's scenario: a line at 3 seconds and a reply 0.1 seconds later, which
+// A line at 3 seconds and a reply 0.1 seconds later, which
 // releases on the next beat at 9 seconds rather than replacing the line.
 func TestAPostedLineIsHeldBeforeTheReplyReplacesIt(t *testing.T) {
 	t.Parallel()
@@ -391,7 +391,7 @@ func TestTheGridRepeatsPastTheFirstBeat(t *testing.T) {
 	advance(turnProgressAfter)
 	progress.refresh(context.Background())
 
-	// Kai's second step: ready at 9.1 seconds, so it releases at 15.
+	// Second step: ready at 9.1 seconds, so it releases at 15.
 	advance(turnProgressEvery + 100*time.Millisecond)
 	want := turnProgressEvery - 100*time.Millisecond
 	if held := progress.settleDelay(); held != want {

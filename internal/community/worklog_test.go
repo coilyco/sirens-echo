@@ -63,7 +63,7 @@ func worklogTurn(t *testing.T, sink *worklogRecorder) (*turnProgress, func(time.
 	return progress, advance
 }
 
-// The shape Kai chose: a row per call, resolving in place.
+// A row per call, resolving in place.
 func TestTheWorklogRowsResolveInPlace(t *testing.T) {
 	t.Parallel()
 	sink := &worklogRecorder{allowed: true}
@@ -164,7 +164,7 @@ func TestAToolNameSurvivesTheAlphabet(t *testing.T) {
 	}
 }
 
-// The load-bearing acceptance from Kai's amendment: no embed permission means
+// No embed permission means
 // the notice lines, never a failed post and silence.
 func TestAChannelWithoutThePermissionGetsTheNoticeLines(t *testing.T) {
 	t.Parallel()

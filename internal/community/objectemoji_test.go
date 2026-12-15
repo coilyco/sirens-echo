@@ -6,7 +6,7 @@ import (
 	"unicode"
 )
 
-// The decisions this pins are Kai's on sirens-echo#203: objects in, status
+// This pins: objects in, status
 // indicators out, tone out, and at most three.
 
 func TestNeutralStyleAdmitsAnObjectEmoji(t *testing.T) {
@@ -27,8 +27,7 @@ func TestNeutralStyleAdmitsAnObjectEmoji(t *testing.T) {
 	}
 }
 
-// An indicator is legible and is not an object, which is the line Kai drew
-// when she ruled the server-status dot out of scope.
+// An indicator is legible and is not an object.
 func TestNeutralStyleRefusesAnIndicator(t *testing.T) {
 	t.Parallel()
 	for _, reply := range []string{
@@ -67,7 +66,7 @@ func TestNeutralStyleRefusesTone(t *testing.T) {
 	}
 }
 
-// The bound is Kai's. One past it is what turns legibility into noise, whatever
+// One past the bound is what turns legibility into noise, whatever
 // the bound is set to.
 func TestNeutralStyleBoundsObjectEmoji(t *testing.T) {
 	t.Parallel()

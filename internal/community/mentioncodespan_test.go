@@ -16,7 +16,7 @@ func footerWithToolNames() string {
 		ExecutedTool{Name: "eco.find_trade", Outcome: ToolOutcomeEmpty})
 }
 
-// Was characterization, now regression. A tool name in the receipt is a tool,
+// A tool name in the receipt is a tool,
 // not a member who happens to share its first label.
 func TestAToolNamedMemberLeavesTheFooterAlone(t *testing.T) {
 	t.Parallel()

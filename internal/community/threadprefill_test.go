@@ -242,8 +242,8 @@ func discordEnv(t *testing.T, channels string) {
 	t.Setenv("AGENT_PROXY_MODEL", "model")
 }
 
-// Every thread reads whole, with nothing to configure. The per-channel toggle
-// was removed on sirens-echo#769: this is not a per-channel thing.
+// Every thread reads whole, with nothing to configure. This is not a
+// per-channel thing.
 func TestEveryThreadReadsWholeWithNothingConfigured(t *testing.T) {
 	t.Parallel()
 	reader := threadOf(250, "hello")

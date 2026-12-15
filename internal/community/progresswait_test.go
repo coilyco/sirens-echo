@@ -70,8 +70,7 @@ func TestAWaitingTurnSaysHowLong(t *testing.T) {
 	}
 }
 
-// The hour hand advances as the lines pile up, which is what Kai asked for
-// once she turned "if we wanna" into a decision.
+// The hour hand advances as the lines pile up.
 func TestTheClockAdvancesDownTheColumn(t *testing.T) {
 	t.Parallel()
 	lines := strings.Split(progressBody(stagePhraseThinking, []int{9, 19, 29}), "\n")
@@ -99,8 +98,7 @@ func TestTheRotationWraps(t *testing.T) {
 	}
 }
 
-// Only thinking and the clock lines are terminated, which is Kai's answer to
-// the ellipsis having been applied to all four stages.
+// Only thinking and the clock lines are terminated.
 func TestOnlyThinkingAndTheClockAreTerminated(t *testing.T) {
 	t.Parallel()
 	for _, line := range strings.Split(progressBody(stagePhraseChecking, []int{9}), "\n") {
@@ -113,7 +111,7 @@ func TestOnlyThinkingAndTheClockAreTerminated(t *testing.T) {
 	}
 }
 
-// Each edit adds one line, the shape Kai drew: three stacked lines rather than
+// Each edit adds one line: three stacked lines rather than
 // one changing number. Beats and edits differ now that it backs off.
 func TestEachEditAddsALine(t *testing.T) {
 	t.Parallel()

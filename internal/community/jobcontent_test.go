@@ -143,7 +143,7 @@ func TestTheFloodBoundRefusesRatherThanDropping(t *testing.T) {
 }
 
 // The window opens on the first message and closes ten minutes later, which
-// is the other half of the ceiling Kai decided on sirens-echo#236.
+// is the other half of the ceiling.
 func TestTheAnswerWindowClosesOnTime(t *testing.T) {
 	t.Parallel()
 	moment := time.Now()

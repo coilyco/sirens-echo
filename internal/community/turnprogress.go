@@ -23,13 +23,13 @@ const (
 )
 
 // stageDecoration is what a stage line wears. The icon and the ellipsis are
-// separate fields because Kai named them separately.
+// separate fields.
 type stageDecoration struct {
 	icon     string
 	trailing bool
 }
 
-// stageDecorations holds the stages Kai has named. An unlisted stage renders
+// stageDecorations holds the named stages. An unlisted stage renders
 // plain and unterminated, which is the standing answer for the other three.
 var stageDecorations = map[string]stageDecoration{
 	stagePhraseThinking: {icon: "\U0001F914", trailing: true},
@@ -103,7 +103,7 @@ type turnProgress struct {
 }
 
 // progressWaitIcons are the twelve clock faces in order, so the hour hand
-// advances as the lines pile up. Kai asked for the rotation on sirens-echo#370.
+// advances as the lines pile up.
 var progressWaitIcons = []string{
 	"\U0001F550", "\U0001F551", "\U0001F552", "\U0001F553",
 	"\U0001F554", "\U0001F555", "\U0001F556", "\U0001F557",
@@ -116,12 +116,11 @@ func progressWaitIcon(line int) string {
 	return progressWaitIcons[line%len(progressWaitIcons)]
 }
 
-// progressBody renders the stage line plus one line per beat waited, which is
-// the shape Kai drew on sirens-echo#370.
+// progressBody renders the stage line plus one line per beat waited.
 func progressBody(phrase string, waits []int) string {
 	body := stageLine(phrase)
 	for index, seconds := range waits {
-		// The clock line is the other one Kai terminated, whatever stage it
+		// The clock line is the other one terminated, whatever stage it
 		// happens to be narrating.
 		body += "\n" + stageNotice(
 			progressWaitIcon(index),

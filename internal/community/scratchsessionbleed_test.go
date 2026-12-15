@@ -19,7 +19,7 @@ func scratchIn(t *testing.T, root, requester string, session SessionID) ToolSess
 	return opened
 }
 
-// The regression check sirens-echo#265 asks for. A workspace is shared within a
+// A workspace is shared within a
 // thread, so per-requester isolation does not cover one member in two threads.
 func TestScratchDoesNotBleedAcrossSessions(t *testing.T) {
 	root := t.TempDir()
