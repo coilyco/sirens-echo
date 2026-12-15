@@ -110,14 +110,21 @@ func scanEntry(row pgx.Row) (ContentEntry, error) {
 	if err != nil {
 		return ContentEntry{}, fmt.Errorf("read content entry: %w", redactDSN(err))
 	}
+	if err := decodeEntryJSON(&entry, fields, images, source); err != nil {
+		return ContentEntry{}, err
+	}
+	return entry, nil
+}
+
+func decodeEntryJSON(entry *ContentEntry, fields, images, source []byte) error {
 	if err := json.Unmarshal(fields, &entry.Fields); err != nil {
-		return ContentEntry{}, fmt.Errorf("decode fields: %w", err)
+		return fmt.Errorf("decode fields: %w", err)
 	}
 	if err := json.Unmarshal(images, &entry.Images); err != nil {
-		return ContentEntry{}, fmt.Errorf("decode images: %w", err)
+		return fmt.Errorf("decode images: %w", err)
 	}
 	entry.Source = source
-	return entry, nil
+	return nil
 }
 
 func entryJSON(entry ContentEntry) (fields, images []byte, source any, err error) {
