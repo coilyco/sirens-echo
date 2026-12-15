@@ -27,7 +27,9 @@ const (
 type Agent struct {
 	cfg     Config
 	session *discordgo.Session
-	tools   *MCPProvider
+	// background counts detached follow-up posts, so a test can wait for them.
+	background sync.WaitGroup
+	tools      *MCPProvider
 	// reexport caches the roster advertised over /mcp. Zero value is ready.
 	reexport        reexportCache
 	completions     CompletionClient

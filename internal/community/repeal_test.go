@@ -1,0 +1,219 @@
+package community
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+	"unicode/utf8"
+)
+
+// Caller-visible guarantees of the PreventGuard repeal follow-up. See
+// docs/sirens-echo-transports.md#preventguard-repeal-alerts.
+
+const (
+	repealLineRuleTwo = "PreventGuard repealed law **Raod Test** in Underground Utopia: " +
+		"Prevent without a 'not on own property' condition"
+	// The text eco-app returned for the real repealed law on 2026-12-15.
+	raodTestText = "Section 1\nOn event Claim Or Unclaim Property if Action Location inside " +
+		"UO - Roads or UO - Docks\n then Prevent."
+)
+
+func raodTestLaw() *lawTextResponse {
+	return &lawTextResponse{MatchCount: 1, Matches: []lawMatch{{
+		ID: 1325081, Name: "Raod Test", Creator: "reihtnog", Text: raodTestText,
+		Sections: []lawSection{{Title: "Section 1", Text: "On event Claim Or Unclaim Property if " +
+			"Action Location inside UO - Roads or UO - Docks\n then Prevent."}},
+	}}}
+}
+
+func TestParseRepealAlertReadsTheModsExactLine(t *testing.T) {
+	t.Parallel()
+	got, ok := parseRepealAlert(repealLineRuleTwo)
+	if !ok || got.law != "Raod Test" || got.trigger != "" {
+		t.Fatalf("rule 2 line parsed as %+v, %v", got, ok)
+	}
+	got, ok = parseRepealAlert("PreventGuard repealed law **Town: Doors** in the world: Prevent on OpenDoor\n")
+	if !ok || got.law != "Town: Doors" || got.trigger != "OpenDoor" {
+		t.Fatalf("rule 1 line parsed as %+v, %v", got, ok)
+	}
+	for _, line := range []string{
+		"PreventGuard loaded. Repeals will be posted here.",
+		"PreventGuard repealed law **X** in Y: some other reason",
+		"hello " + repealLineRuleTwo,
+	} {
+		if _, ok := parseRepealAlert(line); ok {
+			t.Errorf("%q must post as an ordinary message", line)
+		}
+	}
+}
+
+func TestRuleTwoNamesTheSectionAndTheExactConditionToAdd(t *testing.T) {
+	t.Parallel()
+	alert, _ := parseRepealAlert(repealLineRuleTwo)
+	messages := repealDetail(alert, raodTestLaw(), nil, 2000)
+	joined := strings.Join(messages, "\n")
+	for _, want := range []string{
+		"**Full text of Raod Test** (law 1325081 by reihtnog)",
+		"On event Claim Or Unclaim Property if Action Location inside UO - Roads or UO - Docks",
+		`**Rule broken:** "Section 1" has a Prevent with no "not" condition on ownership`,
+		"`Not(Is On Owned Deed)`",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("follow-up lacks %q:\n%s", want, joined)
+		}
+	}
+}
+
+func TestRuleTwoSkipsSectionsThatPassAndPollutionOnlySections(t *testing.T) {
+	t.Parallel()
+	sections := []lawSection{
+		{Title: "Smog", Text: "On event Pollute Air\n then Prevent."},
+		{Title: "Ok", Text: "On event Claim Or Unclaim Property if not Action Location is on a deed owned by Citizen\n then Prevent."},
+		{Title: "Bad", Text: "On event Claim Or Unclaim Property if Claiming Land\n and not Citizen is a leader\n then Prevent (no)"},
+	}
+	alert, _ := parseRepealAlert(repealLineRuleTwo)
+	got := ruleBroken(alert, sections)
+	if !strings.Contains(got, `"Bad" has a Prevent`) || strings.Contains(got, "Smog") || strings.Contains(got, "Ok") {
+		t.Errorf("flagged the wrong sections: %s", got)
+	}
+}
+
+func TestRuleTwoSaysWhenItCannotPlaceTheSection(t *testing.T) {
+	t.Parallel()
+	alert, _ := parseRepealAlert(repealLineRuleTwo)
+	got := ruleBroken(alert, []lawSection{{Title: "Else", Text: "On event Open Door\n then Prevent."}})
+	if got2 := ruleBroken(alert, nil); !strings.Contains(got2, "could not place") {
+		t.Errorf("no sections: %s", got2)
+	}
+	if !strings.Contains(got, `"Else" has a Prevent`) {
+		t.Errorf("a Prevent with no ownership text is flagged: %s", got)
+	}
+}
+
+func TestRuleOneNamesTheSectionOnThatTrigger(t *testing.T) {
+	t.Parallel()
+	alert, _ := parseRepealAlert("PreventGuard repealed law **Doors** in Riverton: Prevent on OpenDoor")
+	law := &lawTextResponse{MatchCount: 1, Matches: []lawMatch{{ID: 7, Name: "Doors", Creator: "x", Text: "t",
+		Sections: []lawSection{
+			{Title: "Roads", Text: "On event Claim Or Unclaim Property\n then Prevent."},
+			{Title: "Locks", Text: "On event Open Door if Citizen is a visitor\n then Prevent."},
+		}}}}
+	joined := strings.Join(repealDetail(alert, law, nil, 2000), "\n")
+	if !strings.Contains(joined, `"Locks" prevents the OpenDoor action`) || strings.Contains(joined, `"Roads" prevents`) {
+		t.Errorf("rule 1 named the wrong section:\n%s", joined)
+	}
+	if !strings.Contains(joined, "outside Open Action, Open Door, Mount Action") {
+		t.Errorf("rule 1 fix is missing:\n%s", joined)
+	}
+}
+
+func TestFencedChunksStayUnderTheLimitAndLoseNothing(t *testing.T) {
+	t.Parallel()
+	var lines []string
+	for index := 0; index < 120; index++ {
+		lines = append(lines, "line é "+strings.Repeat("x", index%40)+" ```")
+	}
+	lines = append(lines, strings.Repeat("y", 700))
+	text := strings.Join(lines, "\n")
+	chunks := fencedChunks(text, 300)
+	var rebuilt []string
+	for _, chunk := range chunks {
+		if utf8.RuneCountInString(chunk) > 300 {
+			t.Fatalf("chunk of %d runes passes the limit", utf8.RuneCountInString(chunk))
+		}
+		if !strings.HasPrefix(chunk, "```\n") || !strings.HasSuffix(chunk, "\n```") {
+			t.Fatalf("chunk is not fenced: %q", chunk)
+		}
+		rebuilt = append(rebuilt, strings.TrimSuffix(strings.TrimPrefix(chunk, "```\n"), "\n```"))
+	}
+	want := strings.ReplaceAll(text, "```", "'''")
+	if got := strings.ReplaceAll(strings.Join(rebuilt, "\n"), "\n", ""); got != strings.ReplaceAll(want, "\n", "") {
+		t.Errorf("text changed across chunks")
+	}
+}
+
+func repealedLawServer(t *testing.T, status int, law *lawTextResponse) *httptest.Server {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path != "/preview/law.json" || request.URL.Query().Get("name") != "Raod Test" ||
+			request.URL.Query().Get("state") != "Removed" {
+			http.Error(writer, "wrong query "+request.URL.String(), http.StatusBadRequest)
+			return
+		}
+		writer.WriteHeader(status)
+		_ = json.NewEncoder(writer).Encode(law)
+	}))
+	t.Cleanup(server.Close)
+	return server
+}
+
+func sentContents(t *testing.T, seen *sentToDiscord) []string {
+	t.Helper()
+	seen.mutex.Lock()
+	defer seen.mutex.Unlock()
+	var out []string
+	for _, body := range seen.bodies {
+		var sent struct {
+			Content string `json:"content"`
+		}
+		if err := json.Unmarshal(body, &sent); err != nil {
+			t.Fatalf("Discord body: %v", err)
+		}
+		out = append(out, sent.Content)
+	}
+	return out
+}
+
+func postRepeal(t *testing.T, lawURL string) []string {
+	t.Helper()
+	agent, seen := messageAgent(t, http.StatusOK, `{"id":"900000000000000001"}`)
+	agent.cfg.LawTextURL = lawURL
+	body, _ := json.Marshal(map[string]string{"channel": "gaming-arpgs", "content": repealLineRuleTwo})
+	if recorder := postMessage(agent, string(body)); recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body %q", recorder.Code, recorder.Body.String())
+	}
+	done := make(chan struct{})
+	go func() { agent.background.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the follow-up never finished")
+	}
+	return sentContents(t, seen)
+}
+
+func TestRepealAlertIsFollowedByLawTextRuleAndFix(t *testing.T) {
+	t.Parallel()
+	server := repealedLawServer(t, http.StatusOK, raodTestLaw())
+	posts := postRepeal(t, server.URL)
+	if len(posts) != 5 {
+		t.Fatalf("Discord saw %d posts, want alert, header, text, rule, fix: %q", len(posts), posts)
+	}
+	if posts[0] != repealLineRuleTwo {
+		t.Errorf("the original line is not first and verbatim: %q", posts[0])
+	}
+	if !strings.Contains(posts[2], raodTestText) || !strings.Contains(posts[3], "**Rule broken:**") ||
+		!strings.Contains(posts[4], "**How to fix:**") {
+		t.Errorf("follow-up out of order or incomplete: %q", posts[1:])
+	}
+}
+
+func TestRepealAlertStillExplainsTheRuleWhenTheTextCannotBeRead(t *testing.T) {
+	t.Parallel()
+	server := repealedLawServer(t, http.StatusBadGateway, &lawTextResponse{})
+	posts := postRepeal(t, server.URL)
+	if len(posts) != 4 || !strings.HasPrefix(posts[1], "**Law text unavailable.**") ||
+		!strings.Contains(posts[3], "`Not(Is On Owned Deed)`") {
+		t.Fatalf("unreadable law must still carry the fix: %q", posts)
+	}
+}
+
+func TestRepealAlertWithNoLawTextURLPostsTheAlertAlone(t *testing.T) {
+	t.Parallel()
+	if posts := postRepeal(t, ""); len(posts) != 1 || posts[0] != repealLineRuleTwo {
+		t.Fatalf("posts = %q, want the alert alone", posts)
+	}
+}
