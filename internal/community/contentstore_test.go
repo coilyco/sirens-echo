@@ -337,6 +337,52 @@ func runContentStoreContract(t *testing.T, open func(*testing.T, *testClock) Con
 		}
 	})
 
+	t.Run("search ranks plain words and skips deleted and other types", func(t *testing.T) {
+		store, _ := fresh(t)
+		add := func(typ, title, phrases, body string) ContentEntry {
+			e := lawEntry("seed", title)
+			e.Type, e.Body, e.Fields = typ, body, map[string]string{"phrases": phrases}
+			made, err := store.Create(ctx, e)
+			if err != nil {
+				t.Fatalf("create: %v", err)
+			}
+			return made
+		}
+		trees := add("law", "Tree felling prevent", "stop people cutting trees\nprotect forest", "On event Chop Tree then Prevent")
+		add("law", "Road block pay", "pay citizens for roads", "On event Tamp Road then Pay Citizen")
+		gone := add("law", "Old tree law", "cutting trees", "Prevent tree cutting")
+		_ = store.Delete(ctx, gone.ID, "staff")
+		add("guide", "Trees for beginners", "cutting trees", "A guide")
+
+		hits, err := store.Search(ctx, ContentSearch{Type: "law", Terms: []string{"stop people cutting trees near town"}})
+		if err != nil || len(hits) == 0 || hits[0].Entry.ID != trees.ID {
+			t.Fatalf("hits = %+v, err %v", hits, err)
+		}
+		for _, hit := range hits {
+			if hit.Entry.Type != "law" || hit.Entry.ID == gone.ID {
+				t.Errorf("returned %s (%s)", hit.Entry.Title, hit.Entry.Type)
+			}
+		}
+		if len(hits) > 1 && hits[0].Score <= hits[1].Score {
+			t.Errorf("scores do not rank: %v then %v", hits[0].Score, hits[1].Score)
+		}
+		if hits, _ := store.Search(ctx, ContentSearch{Type: "law", Terms: []string{"protect forest"}}); len(hits) != 1 || hits[0].Entry.ID != trees.ID {
+			t.Errorf("a phrase did not find its law: %+v", hits)
+		}
+		if hits, _ := store.Search(ctx, ContentSearch{Type: "law", Terms: []string{"the and of"}}); len(hits) != 0 {
+			t.Errorf("stop words matched %d entries", len(hits))
+		}
+		if hits, _ := store.Search(ctx, ContentSearch{Type: "law", Terms: []string{"x'); DROP TABLE content_entries;--"}}); len(hits) != 0 {
+			t.Errorf("hostile text matched %d", len(hits))
+		}
+		if hits, _ := store.Search(ctx, ContentSearch{Type: "law", Terms: []string{"road tree"}, Limit: 1}); len(hits) != 1 {
+			t.Errorf("limit gave %d", len(hits))
+		}
+		if hits, _ := store.Search(ctx, ContentSearch{Type: "law", Terms: []string{"pay roads"}}); len(hits) != 1 || hits[0].Entry.Title != "Road block pay" {
+			t.Errorf("expansion terms OR together: %+v", hits)
+		}
+	})
+
 	t.Run("a finished draft can be dropped", func(t *testing.T) {
 		store, _ := fresh(t)
 		draft, _ := store.PutDraft(ctx, ContentDraft{Type: "guide", Author: "u-1", Step: "1"})

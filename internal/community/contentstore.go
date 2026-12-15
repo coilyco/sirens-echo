@@ -64,6 +64,20 @@ type ContentFilter struct {
 	Limit int
 }
 
+// ContentSearch is a ranked lookup. Terms are the player's words plus any
+// expansion of them, and an entry matching any term is a candidate.
+type ContentSearch struct {
+	Type  string
+	Terms []string
+	Limit int
+}
+
+// ContentHit is one ranked result. Scores compare within one search only.
+type ContentHit struct {
+	Entry ContentEntry
+	Score float64
+}
+
 // ContentDraft is an entry mid-way through a multi-step submit. It expires, so
 // an abandoned modal leaves nothing behind.
 type ContentDraft struct {
@@ -102,6 +116,10 @@ type ContentStore interface {
 	Audit(ctx context.Context, id string) ([]ContentAudit, error)
 	// PurgeDeleted removes entries deleted before cutoff and their audit lines.
 	PurgeDeleted(ctx context.Context, cutoff time.Time) (int, error)
+
+	// Search ranks entries of one type against plain words. Title and the
+	// "phrases" field weigh most, "summary" next, body least.
+	Search(ctx context.Context, query ContentSearch) ([]ContentHit, error)
 
 	PutDraft(ctx context.Context, draft ContentDraft) (ContentDraft, error)
 	GetDraft(ctx context.Context, id string) (ContentDraft, error)

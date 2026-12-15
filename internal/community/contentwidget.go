@@ -410,6 +410,8 @@ func (w *contentWidget) setStatus(ctx context.Context, request widgetRequest) wi
 	}
 	if _, err := w.store.Update(ctx, id, request.Principal, func(entry *ContentEntry) error {
 		entry.Status = to
+		// A re-seed must not undo what staff decided.
+		entry.Fields["staff_status"] = "true"
 		return nil
 	}); err != nil {
 		return ephemeralNotice("no entry has that id")

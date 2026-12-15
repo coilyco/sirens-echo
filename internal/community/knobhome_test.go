@@ -38,6 +38,7 @@ var elsewhereByDesign = map[string]string{
 	"jevToolMaxOptions":        "the choice size Jev is reliable at, a property of the model rather than of a deployment",
 	"jevToolContested":         "where a rival server's tool pick blocks a direct call: part of the routing rule under measurement (sirens-echo#8229), not deployment tuning",
 	"discordInteractionWindow": "Discord's own deadline for answering an interaction, a fact of the platform rather than a deployment's tuning",
+	"lawCatalogSchema":         "the law catalog's schema_version this reads: a contract with eco-ops, which bumps it on a breaking change, so no deployment sets it",
 	"maxTemplateReplyRunes":    "the reply-template contract's cap, shared with eco-app's reference renderer: changing it here alone would break the contract",
 }
 

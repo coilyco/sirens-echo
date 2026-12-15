@@ -37,6 +37,10 @@ smoke *ARGS:
 seed-assets *ARGS:
     @cd assets/seed/src && uv run --no-project --with skia-pathops==0.9.2 --with fonttools==4.69.1 --with pillow==12.3.0 python build.py "$@"
 
+# Load a checkout of the eco-ops law catalog into the content store. Dry unless -write.
+law-seed *ARGS:
+    @go run ./cmd/sirens-echo-law-seed "$@"
+
 # Run the SEED forum sync once. Dry unless -write. See docs/sirens-echo-seed.md.
 seed-sync *ARGS:
     @go run ./cmd/sirens-echo-seed "$@"
