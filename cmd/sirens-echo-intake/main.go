@@ -1,6 +1,6 @@
 // Command sirens-echo-intake holds a Discord gateway session and writes every
 // event it receives to the Postgres queue the worker answers from. Several run
-// at once. See docs/sirens-echo-jobs.md.
+// at once.
 package main
 
 import (

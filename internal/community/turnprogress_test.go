@@ -203,7 +203,7 @@ func TestProgressStagesUseTheHarnessFormat(t *testing.T) {
 }
 
 // The reported defect. A turn that waits makes no stage change, so Stage alone
-// never posts. See docs/sirens-echo-progress.md.
+// never posts.
 func TestAWaitingStagePostsWithoutAStageChange(t *testing.T) {
 	t.Parallel()
 	sink := &recordingSink{}

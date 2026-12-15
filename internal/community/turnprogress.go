@@ -10,7 +10,7 @@ import (
 )
 
 // A long turn says what it is doing. A short one is untouched, because a
-// progress line for a two-second reply is noise. See docs/sirens-echo-progress.md.
+// progress line for a two-second reply is noise.
 
 // The stage phrases. They come from the closed notice vocabulary, so a progress
 // line reads as the harness speaking rather than as the model.
@@ -89,7 +89,7 @@ type turnProgress struct {
 	// Reset on a stage change, because the new line restarts the narration.
 	waits []int
 	// waitEdits counts the timer-driven edits this turn spent, which is what
-	// the backoff doubles against. See docs/sirens-echo-progress.md.
+	// the backoff doubles against.
 	waitEdits int
 	// rows is the worklog, one entry per tool call, kept whole so the cap is a
 	// rendering decision rather than a lossy one.
@@ -518,7 +518,7 @@ func settleDelayFromContext(ctx context.Context) time.Duration {
 }
 
 // Carry turns the narration into the turn's answer, for a notice that could not
-// be sent. See docs/sirens-echo-delivery.md.
+// be sent.
 func (p *turnProgress) Carry(ctx context.Context, notice string) {
 	if p == nil || p.sink == nil || strings.TrimSpace(notice) == "" {
 		return
@@ -584,7 +584,7 @@ func (p *turnProgress) Finish(ctx context.Context) {
 }
 
 // waitBackoff doubles per timer edit and never stops, so a long wait costs a
-// handful of writes. See docs/sirens-echo-progress.md.
+// handful of writes.
 func (p *turnProgress) waitBackoff() time.Duration {
 	backoff := turnProgressEvery
 	for range p.waitEdits {

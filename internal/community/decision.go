@@ -18,7 +18,7 @@ var (
 )
 
 // urlSpan matches a bare link. Every check here reads prose, and a link is not
-// prose. See docs/sirens-echo-prompt.md.
+// prose.
 var urlSpan = regexp.MustCompile(`https?://[^\s<>()\[\]]+`)
 
 // maskURLs hides links from a prose check. The replacement is a plain word, so
@@ -109,8 +109,7 @@ func claimsCompletedTrackerAction(reply string) bool {
 	return false
 }
 
-// ErrReplySilent reports a model that returned no final text. See
-// docs/sirens-echo-reply-assembly.md.
+// ErrReplySilent reports a model that returned no final text.
 var ErrReplySilent = errors.New("model reply is empty")
 
 // ParseReply bounds the reply and reads empty as silence. Nothing unwraps a

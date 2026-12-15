@@ -2,7 +2,7 @@
 # Bake one verified bundle per roster role. roles.kdl is purely additive: it
 # grants a role its allowlisted skills, it does not decide which roles exist.
 # sirens-echo-compose expands the graph and writes the declaration agent-compose
-# consumes. See docs/sirens-echo-compose.md.
+# consumes.
 set -euo pipefail
 
 # Usage: stage-compose-sources.sh <bundle out dir> <catalogue> [catalogue...]
@@ -67,7 +67,7 @@ fi
 echo "stage-compose-sources: baking $(echo "$roles" | wc -w | tr -d ' ') roster roles"
 
 # Community person-package roles bake beside the core roster ones, each from a
-# request gaining a person-source node. See docs/sirens-echo-compose.md.
+# request gaining a person-source node.
 person_dir=${SIRENS_ECHO_PERSON_DIR:-agent/compose/person}
 community_roles=""
 person_rel=""

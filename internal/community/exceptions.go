@@ -150,7 +150,6 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		fault:    faultService,
 	},
 	// The tool answered and reported its own failure, so the turn continues.
-	// See docs/sirens-echo-telemetry.md.
 	exceptionMCPToolReportedError: {
 		typeName: "sirens_echo.mcp.tool_reported_error",
 		message:  "An MCP tool reported its own call as failed.",
@@ -289,7 +288,7 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		fault:    faultService,
 	},
 	// The jobs stage. Its own stage rather than http, because a job outlives
-	// the request that submitted it. See docs/sirens-echo-jobs.md.
+	// the request that submitted it.
 	exceptionJobRequestInvalid: {
 		typeName: "sirens_echo.jobs.request_invalid",
 		message:  "The job request body is not valid JSON.",

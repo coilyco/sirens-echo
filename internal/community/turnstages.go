@@ -19,7 +19,7 @@ const (
 )
 
 // qualityChecks are the rules about how an answer reads. A quality refusal is
-// recorded and the reply still ships. See docs/sirens-echo-delivery.md.
+// recorded and the reply still ships.
 var qualityChecks = map[string]bool{
 	replyCheckResponseStyle:  true,
 	replyCheckToolCallMarkup: true,
@@ -96,7 +96,7 @@ func (a *Agent) runReplyChecks(
 		// the check that does not depend on anticipating the framing.
 		{replyCheckIdentifiers, func() error { return a.identifiers.Validate(reply) }},
 		// Bound for every style. Not being mistaken for a human is a safety
-		// property, not a voice preference. See docs/sirens-echo-prompt.md.
+		// property, not a voice preference.
 		{replyCheckIdentityClaim, func() error {
 			return ValidateIdentityClaim(reply, a.cfg.Principal)
 		}},

@@ -14,7 +14,7 @@ import (
 )
 
 // The durable hand-off between the gateway sessions that receive Discord events
-// and the worker that answers them. See docs/sirens-echo-jobs.md.
+// and the worker that answers them.
 
 // Discord event kinds a gateway session offers to the queue.
 const (

@@ -6,7 +6,7 @@ import "strings"
 // docs/sirens-echo-tool-markup.md and sirens-echo#413.
 
 // serviceFacts is what the service knows about the turn and the answer does
-// not. See docs/sirens-echo-reply-assembly.md.
+// not.
 type serviceFacts struct {
 	executed []ExecutedTool
 	prefill  prefillNote
@@ -63,7 +63,7 @@ func AssembleReply(answer string, limit int, executed ...ExecutedTool) string {
 }
 
 // assembleReplyFacts is the same step with every service fact, not only the
-// tools. See docs/sirens-echo-reply-assembly.md.
+// tools.
 func assembleReplyFacts(answer string, limit int, facts serviceFacts) string {
 	return assembleReplyWithin(answer, limit, maxAssemblyPasses, facts)
 }

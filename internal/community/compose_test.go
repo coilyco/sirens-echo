@@ -141,7 +141,6 @@ func TestRequestSourcesAlwaysUseADeclaration(t *testing.T) {
 }
 
 // A composing profile must show the bundle, and the neutral profile must not.
-// See docs/sirens-echo-compose.md for why the anchors changed.
 func TestComposedProfileRequiresItsBundleSurface(t *testing.T) {
 	t.Parallel()
 	definition := Definition{

@@ -108,7 +108,7 @@ func (a *Agent) filingCheck(ctx context.Context, requestID, title, body string) 
 		verdict, err := a.filingVerdict(ctx, requestID, stage.prompt, proposed, stage.allowed)
 		if err != nil {
 			// A classifier that fails is not a denial, matching the content
-			// gate. See docs/sirens-echo-content-gate.md.
+			// gate.
 			a.telemetry.Error(ctx, "issue.filing.check.failed",
 				slog.String("stage", string(stage.name)),
 				slog.String("error", err.Error()))

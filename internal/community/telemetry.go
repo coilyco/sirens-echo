@@ -178,7 +178,7 @@ func NewTelemetry(ctx context.Context, cfg Config) (*Telemetry, error) {
 }
 
 // The SDK default boundaries top out at 10s, and a turn's p50 is above that, so
-// every turn landed in the overflow bucket. See docs/sirens-echo-telemetry.md.
+// every turn landed in the overflow bucket.
 var turnDurationBoundaries = []float64{
 	250, 500, 1000, 2500, 5000, 10000, 15000, 30000,
 	45000, 60000, 90000, 120000, 180000, 240000, 300000,
@@ -400,7 +400,7 @@ func (t *Telemetry) log(
 		)
 	}
 	// A job id joins trace_id and span_id as a row field, so a job's whole log
-	// history is retrievable by id. See docs/sirens-echo-jobs.md.
+	// history is retrievable by id.
 	if id := JobIDFromContext(ctx); id != "" {
 		attrs = append(attrs, slog.String("job_id", id))
 	}

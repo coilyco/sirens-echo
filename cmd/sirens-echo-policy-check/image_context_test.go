@@ -18,7 +18,7 @@ var imageContextPaths = []string{
 }
 
 // The publish job that catches a missing path runs only after a merge to main,
-// so this test is that gate moved earlier. See docs/sirens-echo-access.md.
+// so this test is that gate moved earlier.
 func TestPolicyCheckRunsInsideTheImageContext(t *testing.T) {
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go toolchain unavailable")

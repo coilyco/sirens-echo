@@ -12,8 +12,7 @@ import (
 	"time"
 )
 
-// The store is an interface because the deployment picks the backend. See
-// docs/sirens-echo-jobs.md.
+// The store is an interface because the deployment picks the backend.
 
 // ErrJobNotFound is returned for an id the store does not hold.
 var ErrJobNotFound = errors.New("job not found")
@@ -355,7 +354,7 @@ func RecoverStrandedJobs(store JobStore, ids []string, outcome string) ([]Job, e
 }
 
 // SettleDroppedJobs moves jobs a restart left queued to failed, because
-// nothing requeues one. See docs/sirens-echo-jobs.md.
+// nothing requeues one.
 func SettleDroppedJobs(store JobStore, ids []string, outcome string) ([]Job, error) {
 	return settleInterrupted(store, ids, outcome, map[JobState]JobState{
 		JobQueued: JobFailed,

@@ -385,7 +385,7 @@ var (
 	// with a bad block in it, and the member is better served by the refusal.
 	maxRedactedBlocks int
 	// inventedChannelRunes bounds the one piece of model-written text a refusal
-	// carries into telemetry. See docs/sirens-echo-delivery.md.
+	// carries into telemetry.
 	inventedChannelRunes int
 	// maxObjectEmoji bounds the legibility emoji a neutral reply may carry.
 	// Kai set it on sirens-echo#203 after declining every earlier bound.
@@ -453,8 +453,7 @@ var (
 	DefaultVerbatimWords int
 )
 
-// The Discord event queue, read only under SIRENS_ECHO_DISCORD_QUEUE. See
-// docs/sirens-echo-jobs.md.
+// The Discord event queue, read only under SIRENS_ECHO_DISCORD_QUEUE.
 var (
 	// discordQueuePoll is how long an empty claim waits before the next.
 	discordQueuePoll time.Duration
@@ -961,7 +960,7 @@ func (b ModelBudget) ladderTop() int {
 }
 
 // Principal identifies the one speaker the prompt trusts. The values are
-// deployment-owned. See docs/sirens-echo-prompt.md.
+// deployment-owned.
 type Principal struct {
 	Handle string
 	UserID string
@@ -1083,8 +1082,7 @@ type Config struct {
 	// DiscordGateway connects this process's own gateway session. Off, the
 	// session posts over REST and events arrive through the queue.
 	DiscordGateway bool
-	// DiscordQueue takes Discord events from the queue the intake writes. See
-	// docs/sirens-echo-jobs.md.
+	// DiscordQueue takes Discord events from the queue the intake writes.
 	DiscordQueue bool
 	// CoalesceEnabled batches a member's rapid comments onto a worker pool in
 	// place of the execution slot. See docs/sirens-echo-admission.md.
@@ -1097,10 +1095,10 @@ type Config struct {
 	JobRepository string
 	JobVerb       string
 	// JobStoreDir is the durable job store's directory. Empty keeps jobs in
-	// memory, which loses them on restart. See docs/sirens-echo-jobs.md.
+	// memory, which loses them on restart.
 	JobStoreDir string
 	// JobStoreDSN points the store at Postgres instead of a directory. It is a
-	// credential, so it is never logged. See docs/sirens-echo-jobs.md.
+	// credential, so it is never logged.
 	JobStoreDSN string
 	// RepoInventoryURL and RepoInventoryOrg name the forge and organization the
 	// inventory lists. Either empty offers no tool.

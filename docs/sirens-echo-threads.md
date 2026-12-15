@@ -7,7 +7,7 @@ Where a turn arrives from, and where a long answer goes.
 One deployment can serve several Discord channels across several guilds, plus direct messages, from a
 single bot token and process. **Routing is a deployment fact**, so it lives in environment configuration
 rather than the tracked agent definition. The full form is the git-tracked
-[access policy](sirens-echo-access.md); without it, `DISCORD_CHANNEL_ID` lists the channels that may
+access policy; without it, `DISCORD_CHANNEL_ID` lists the channels that may
 summon the service plus their threads (**globally unique, so one list spans guilds**),
 `DISCORD_GUILD_IDS` is an optional guild allowlist, and `SIRENS_ECHO_DISCORD_DM_ENABLED` defaults
 `false`. Every ID is validated as a numeric snowflake at startup, so **a channel name in place of an ID

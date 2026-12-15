@@ -26,5 +26,4 @@ lane composes it yet, and `SIRENS_ECHO_ROLE=librarian` selects its baked bundle 
 
 ## See also
 
-* [Composing a lane identity](../../../docs/sirens-echo-compose.md) - the allowlist, the request, and the bake.
 * [Identity](../../../docs/sirens-echo-identity.md) - role and voice as separate axes.

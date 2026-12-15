@@ -16,7 +16,7 @@ import (
 )
 
 // A gateway session that only writes what it receives to the Discord event
-// queue. See docs/sirens-echo-jobs.md.
+// queue.
 
 // discordOfferer turns gateway events into queue offers. The intake and a
 // queue-mode worker both register it, so every session derives the same keys.

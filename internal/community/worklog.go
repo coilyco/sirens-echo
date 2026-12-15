@@ -40,7 +40,7 @@ type progressView struct {
 }
 
 // worklogRow renders one call in the notice shape, so harness text inside an
-// embed keeps the contract it has outside one. See docs/sirens-echo-delivery.md.
+// embed keeps the contract it has outside one.
 func worklogRow(row progressRow) string {
 	if row.done && row.detail != "" {
 		return stageNotice(skillReadGlyph+" "+toolOutcomeGlyph(row.outcome), row.detail, false)

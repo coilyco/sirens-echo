@@ -8,8 +8,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-// A delivery failure used to record that it happened and discard why. See
-// docs/sirens-echo-delivery.md.
+// A delivery failure used to record that it happened and discard why.
 
 // undeliveredReply marks a turn error as the reply send itself failing. See
 // docs/sirens-echo-turn-stages.md and #292.

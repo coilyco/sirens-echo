@@ -7,7 +7,6 @@ import (
 )
 
 // A name from a tool result is never resolved to a mention (COI-3283).
-// See docs/sirens-echo-mentions.md.
 
 // toolSourced collects the text a turn's tools returned or rendered.
 type toolSourced struct {

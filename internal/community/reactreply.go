@@ -13,7 +13,7 @@ import (
 )
 
 // Some answers are a mark on the member's own message rather than a message of
-// their own. See docs/sirens-echo-progress.md.
+// their own.
 
 // reactInvocation is what the model writes to answer with a mark. The same
 // shape a phrase takes, so one alphabet covers both.
@@ -146,7 +146,7 @@ func (a *Agent) finishByReacting(
 	glyph string,
 ) error {
 	// A line that just went up should be readable before the answer lands, the
-	// same courtesy a sent reply gets. See docs/sirens-echo-progress.md.
+	// same courtesy a sent reply gets.
 	a.settleWithSpan(ctx, progress.settleDelay(), progress.Settle)
 	if err := turnReactor(ctx, target).React(ctx, glyph); err != nil {
 		a.telemetry.Info(

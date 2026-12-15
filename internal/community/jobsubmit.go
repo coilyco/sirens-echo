@@ -27,7 +27,7 @@ var JobKinds = map[string]string{
 }
 
 // DeriveIdempotencyKey builds a key from the origin when a caller supplies
-// none. Discord redelivers a message under one id. See docs/sirens-echo-jobs.md.
+// none. Discord redelivers a message under one id.
 func DeriveIdempotencyKey(submission Submission) string {
 	if trimmed := strings.TrimSpace(submission.IdempotencyKey); trimmed != "" {
 		return trimmed

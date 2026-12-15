@@ -13,7 +13,7 @@ import (
 )
 
 // The rendered prompt is the model's whole instruction surface, and it is
-// assembled from several files. See docs/sirens-echo-prompt.md.
+// assembled from several files.
 const renderedName = "rendered/prompt.txt"
 
 var trackedDefinitions = []string{

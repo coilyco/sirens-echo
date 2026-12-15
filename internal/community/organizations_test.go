@@ -7,7 +7,7 @@ import (
 )
 
 // The org relationship is one source both agents read, so neither infers it.
-// See sirens-echo#806 and docs/sirens-echo-compose.md.
+// See sirens-echo#806.
 
 const orgSkillRoot = ".agents/skills/coilyco-org"
 

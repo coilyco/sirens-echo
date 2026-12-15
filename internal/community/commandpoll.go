@@ -7,8 +7,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-// /poll posts a member-invoked, free-form native poll. See
-// docs/sirens-echo-commands.md.
+// /poll posts a member-invoked, free-form native poll.
 
 // pollMinAnswers and pollMinDuration are Discord's structural floor, not a
 // deployment's tuning. See knobhome_test.go's elsewhereByDesign.

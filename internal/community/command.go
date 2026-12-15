@@ -8,7 +8,6 @@ import (
 )
 
 // A command's parameter schema is an authority boundary, not input validation.
-// See docs/sirens-echo-commands.md.
 
 // CommandParameterType is the closed set of argument shapes.
 type CommandParameterType string
@@ -52,7 +51,7 @@ type CommandDefinition struct {
 }
 
 // JobCommands is the closed command set, one reviewed act to add to. mcpServers
-// closes /mcp's argument, and empty drops it. See docs/sirens-echo-commands.md.
+// closes /mcp's argument, and empty drops it.
 func JobCommands(mcpServers []string) []CommandDefinition {
 	commands := []CommandDefinition{
 		{

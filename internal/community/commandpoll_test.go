@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// /poll is member-invoked and free-form. See docs/sirens-echo-commands.md.
+// /poll is member-invoked and free-form.
 
 func pollArguments(overrides map[string]string) map[string]string {
 	arguments := map[string]string{
@@ -114,7 +114,7 @@ func TestAValidPollCarriesNoNotice(t *testing.T) {
 }
 
 // The declared schema is what Discord's picker renders and what BindArguments
-// enforces, so the two cannot drift. See docs/sirens-echo-commands.md.
+// enforces, so the two cannot drift.
 func TestPollCommandIsDeclaredWithTwoRequiredAnswers(t *testing.T) {
 	t.Parallel()
 	command, declared := LookupCommand("poll", nil)

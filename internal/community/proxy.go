@@ -194,12 +194,12 @@ type ProxyClient struct {
 	// Budget is the definition's ceilings. Zero means the packaged defaults.
 	Budget ModelBudget
 	// ValidateReply offers the harness checks to the repair loop. Advisory, so a
-	// nil hook changes no verdict. See docs/sirens-echo-reply-assembly.md.
+	// nil hook changes no verdict.
 	ValidateReply func(reply string, prompt TurnPrompt, executed []ExecutedTool) error
 	// Now is the turn's only clock. Nil is the wall clock. See sirens-echo#855.
 	Now Clock
 	// Admission states who this deployment may answer, rendered from the access
-	// policy. Empty says nothing. See docs/sirens-echo-access.md.
+	// policy. Empty says nothing.
 	Admission string
 }
 
@@ -527,7 +527,7 @@ func (c ProxyClient) Complete(
 	// So the repair loop checks a reply against everything the model was sent.
 	prompt = prompt.WithReference(reference)
 	// The first message that changes every turn, so everything above it can be
-	// reused by a prompt cache. See docs/sirens-echo-prompt.md.
+	// reused by a prompt cache.
 	messages = append(messages, chatMessage{Role: "system", Content: clockMessage(c.now())})
 	// The conversation around the request is its own user turn. Merged into the
 	// request, it made the canonical user message unreadable downstream.
@@ -648,12 +648,12 @@ func (c ProxyClient) Complete(
 				}
 			}
 			// Advisory, and out of the way once the budget is spent, so the run
-			// after Complete still refuses. See docs/sirens-echo-reply-assembly.md.
+			// after Complete still refuses.
 			if contractErr == nil && repairAttempts < maxResponseRepairs {
 				contractErr = c.harnessRefusal(reply, prompt, executed)
 			}
 			// A quality rule records rather than discards, because the reply is
-			// well formed and the model finished. See docs/sirens-echo-delivery.md.
+			// well formed and the model finished.
 			if contractErr != nil && repairAttempts >= maxResponseRepairs && !checkGates(refused) {
 				telemetry.Info(
 					ctx,
@@ -802,7 +802,7 @@ func (c ProxyClient) Complete(
 				slog.Any("limit", toolLimitArg(arguments)),
 			)
 			// A tool round is where a long turn spends its time, so it is worth
-			// narrating. See docs/sirens-echo-progress.md.
+			// narrating.
 			reportStage(toolCtx, toolStagePhrase(definition.Server))
 			// The row opens here and resolves below, so a member sees a call in
 			// flight rather than only the finished ones. See sirens-echo#111.

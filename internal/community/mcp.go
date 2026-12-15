@@ -207,7 +207,7 @@ func (p *MCPProvider) Open(ctx context.Context) (ToolSession, error) {
 		}
 	}
 	// Stated rather than inferred from the span's duration, and unavailable
-	// tells a warm roster from a dead one. See docs/sirens-echo-telemetry.md.
+	// tells a warm roster from a dead one.
 	trace.SpanFromContext(ctx).SetAttributes(
 		attribute.Int("mcp.tools.configured", len(p.entries)),
 		attribute.Int("mcp.tools.reached", reached),
@@ -327,7 +327,6 @@ func (p *MCPProvider) readyLocked(
 		return false, false, nil
 	}
 	// From here a round trip happens, and it gets a span naming the server.
-	// See docs/sirens-echo-telemetry.md.
 	discoveryCtx, span := p.startDiscoverySpan(base, entry.definition.Name)
 	defer span.End()
 	if connecting {

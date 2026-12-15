@@ -1,5 +1,5 @@
 // Offline validation of an agent definition against the skill tree this image
-// carries, for a caller that cannot import Go. See docs/sirens-echo-compose.md.
+// carries, for a caller that cannot import Go.
 package main
 
 import (

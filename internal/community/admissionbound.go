@@ -6,7 +6,7 @@ import (
 )
 
 // Who this deployment may answer, rendered from the mounted access policy so it
-// cannot drift from the gate. See docs/sirens-echo-access.md.
+// cannot drift from the gate.
 
 // AdmissionBound states the admitted surface in one line. Counts and shape
 // only: an id is an identifier and the guard refuses a reply carrying one.

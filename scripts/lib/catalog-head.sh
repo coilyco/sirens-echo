@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The catalogue commit the image bakes, resolved by the caller and passed in as a
-# build arg. See docs/sirens-echo-compose.md.
+# build arg.
 
 AOS_CATALOG_URL="https://github.com/coilyco/agentic-os.git"
 

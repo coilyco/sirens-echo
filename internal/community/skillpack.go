@@ -24,7 +24,7 @@ type SkillReference struct {
 }
 
 // LoadSkillpack loads what every turn carries: each root's entrypoint, plus the
-// references that must not be optional. See docs/sirens-echo-prompt.md.
+// references that must not be optional.
 func LoadSkillpack(roots []string) (string, error) {
 	pack, _, err := loadSkills(roots, nil)
 	return pack, err
@@ -122,7 +122,7 @@ func isReferencePath(path string) bool {
 }
 
 // inlineAlways reports a reference that must not be optional. A model that has
-// to choose to read its own boundaries may not. See docs/sirens-echo-prompt.md.
+// to choose to read its own boundaries may not.
 func inlineAlways(raw string) bool {
 	return frontmatterFlag(raw, "inline")
 }
@@ -176,7 +176,7 @@ Agent-compose assigned you the ` + "`<role>`" + ` role from the caller's compose
 Placeholder. Deployment selects the role and the image bakes the real bundle.`
 
 // rosterSource holds the composer's own identity doctrine, which stays eager
-// whatever those files declare. See docs/sirens-echo-compose.md.
+// whatever those files declare.
 const rosterSource = "roster:core"
 
 // bundleRoots lists a bundle's skill roots. Shared so the pack and the
@@ -222,7 +222,7 @@ func bundleRoots(dir string) ([]string, map[string]bool, error) {
 }
 
 // LoadBundle reads one materialized agent-compose bundle: the identity card
-// plus every selected skill as its own policy root. See docs/sirens-echo-compose.md.
+// plus every selected skill as its own policy root.
 func LoadBundle(dir string) (string, error) {
 	card, err := os.ReadFile(filepath.Join(dir, "content", "instructions.md"))
 	if err != nil {

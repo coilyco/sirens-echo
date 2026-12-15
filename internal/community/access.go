@@ -9,7 +9,7 @@ import (
 )
 
 // The access policy is the deployment-owned answer to who may summon this
-// service. See docs/sirens-echo-access.md.
+// service.
 
 const accessPolicySchema = "coilyco-harness.access.v1"
 
@@ -34,8 +34,7 @@ const (
 	accessDeniedDraining accessReason = "denied_draining"
 )
 
-// Allowlist is either the literal `all` or an explicit ID list. See
-// docs/sirens-echo-access.md.
+// Allowlist is either the literal `all` or an explicit ID list.
 type Allowlist struct {
 	All bool
 	IDs []string
@@ -215,7 +214,7 @@ func (g *GuildAccess) validate() error {
 	if err := g.resolveOverrides(); err != nil {
 		return err
 	}
-	// See docs/sirens-echo-access.md. The deployment tier an open guild would
+	// The deployment tier an open guild would
 	// otherwise inherit is process-wide.
 	if g.Users.All && !g.boundsPerUser() {
 		return fmt.Errorf(

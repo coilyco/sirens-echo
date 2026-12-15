@@ -196,7 +196,7 @@ func (r *batchRunner) Run(_ context.Context, batch coalesce.Batch) error {
 }
 
 // recoverTurn contains a crashed batch and tells the member, because a turn
-// that died silently reads as being ignored. See docs/sirens-echo-delivery.md.
+// that died silently reads as being ignored.
 func (r *batchRunner) recoverTurn(ctx context.Context, turn turnIO) {
 	recovered := recover()
 	if recovered == nil {

@@ -62,9 +62,7 @@ func TestTheUnwiredBindingIsDocumentedAsUnwired(t *testing.T) {
 		wired := productionCallers(t, writer) > 0
 		if wired && documentsUnwired {
 			t.Errorf("%s now has a production caller and docs/sirens-echo-threads.md "+
-				"still says it is unwired. Update that doc, and update the Thread "+
-				"binding section of docs/sirens-echo-commands.md, which already "+
-				"describes this as shipped. See sirens-echo#620", writer)
+				"still says it is unwired. Update that doc. See sirens-echo#620", writer)
 		}
 		if !wired && !documentsUnwired {
 			t.Errorf("%s has no production caller and docs/sirens-echo-threads.md "+

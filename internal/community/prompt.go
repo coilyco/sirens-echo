@@ -171,11 +171,11 @@ func cleanMediaType(value string) string {
 }
 
 // BuildSystemPrompt joins the prompt sections with a blank line. An empty
-// section drops out. See docs/sirens-echo-prompt.md.
+// section drops out.
 func BuildSystemPrompt(definition Definition, principal Principal, composed, localSkillpack string) string {
 	sections := []string{
 		// The org relationship is a knowledge source rather than a string here.
-		// See .agents/skills/coilyco-org and docs/sirens-echo-compose.md.
+		// See .agents/skills/coilyco-org.
 		fmt.Sprintf(`You are %s, an agent running the custom sirens-echo harness.
 You are a part of the coilyco Gaming Robotics Division.`, definition.Identity),
 		pronounPolicy,
@@ -360,7 +360,7 @@ func ValidateSystemPrompt(definition Definition, principal Principal, prompt str
 	}
 	if definition.Composed {
 		// Anchored on the stable half of each line, since upstream owns the card's
-		// wording and revises it. See docs/sirens-echo-compose.md.
+		// wording and revises it.
 		for _, required := range []string{
 			"<composed-identity>",
 			"Agent-compose assigned",
@@ -484,7 +484,7 @@ func (p TurnPrompt) Supplied() string {
 }
 
 // BuildTurnPrompt splits the turn into the conversation around it and the
-// request itself. See docs/sirens-echo-prompt.md.
+// request itself.
 func BuildTurnPrompt(
 	system string,
 	history []TranscriptEntry,
@@ -504,7 +504,7 @@ type turnLocated interface {
 }
 
 // withTurnLocation says where this turn is happening, in the turn context
-// rather than the system prompt. See docs/sirens-echo-prompt.md.
+// rather than the system prompt.
 func withTurnLocation(assembled string, turn turnIO) string {
 	located, ok := turn.(turnLocated)
 	if !ok {

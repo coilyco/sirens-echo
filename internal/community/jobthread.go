@@ -6,7 +6,7 @@ import (
 )
 
 // A thread binds to the job it is about, so a follow-up needs no id. The
-// binding is on the record. See docs/sirens-echo-commands.md.
+// binding is on the record.
 
 // BindJobToThread records the thread a job owns. The binding is set once, so a
 // thread cannot be repointed at a different job later.
