@@ -68,12 +68,9 @@ type catalogVariant struct {
 	EcoEra         string   `yaml:"eco_era"`
 	ModsRequired   []string `yaml:"mods_required"`
 	Civics         struct {
-		File         string `yaml:"file"`
-		Status       string `yaml:"status"`
-		Dependencies []struct {
-			Type string `yaml:"type"`
-			Name string `yaml:"name"`
-		} `yaml:"dependencies"`
+		File         string   `yaml:"file"`
+		Status       string   `yaml:"status"`
+		Dependencies []string `yaml:"dependencies"`
 	} `yaml:"civics"`
 	Sources []catalogSource `yaml:"sources"`
 }
@@ -373,6 +370,10 @@ func catalogImages(ctx context.Context, store ContentStore, catalogDir string, p
 // readCatalogFile reads a catalog-relative file and refuses any path that
 // leaves the catalog directory.
 func readCatalogFile(catalogDir, repoPath string) ([]byte, error) {
+	// A system lists bare file names, which sit with the #law-examples captures.
+	if !strings.Contains(repoPath, "/") {
+		repoPath = "sources/law-examples/" + repoPath
+	}
 	relative := filepath.FromSlash(strings.TrimPrefix(repoPath, "docs/law-catalog/"))
 	full := filepath.Join(catalogDir, relative)
 	if back, err := filepath.Rel(catalogDir, full); err != nil || back == ".." || strings.HasPrefix(back, ".."+string(filepath.Separator)) {

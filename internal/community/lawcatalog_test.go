@@ -51,7 +51,7 @@ variants:
     current_version: unknown
     eco_era: "9.x"
     mods_required: [PreventGuard]
-    civics: {file: "docs/law-catalog/civics/tree-felling-prevent.json", status: authored, dependencies: []}
+    civics: {file: "docs/law-catalog/civics/tree-felling-prevent.json", status: authored, dependencies: ["currency 'Example Credit' exists on the world"]}
     sources:
       - {origin: "discord #eco-chat", date: "2025-01-01"}
 `
@@ -204,7 +204,10 @@ func TestSeedStoresCatalogScreenshotsAndNamesTheMissingOnes(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := writeCatalogDir(t, map[string]string{"tree-felling-prevent.json": `{"version":[1,0]}`})
-	if err := os.WriteFile(filepath.Join(dir, "a.png"), testPNG(t, 3, 3), 0o644); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "sources", "law-examples"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "sources", "law-examples", "a.png"), testPNG(t, 3, 3), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	store := NewMemoryContentStore(nil)
