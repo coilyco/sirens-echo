@@ -81,7 +81,9 @@ matched in `member_games`.
 ## Widgets
 
 A widget is one channel message that Echo keeps current by editing it. No model is involved.
-`SIRENS_ECHO_WIDGETS` names a YAML file the deployment owns, and a malformed one stops boot.
+`SIRENS_ECHO_WIDGETS` names a YAML file the deployment owns, or a directory of `*.yaml` files merged
+in name order, each with its own `schema:` and `widgets:`. A malformed file stops boot, and a widget
+`name` used twice stops it too, across files as well.
 [The reference file](widgets.reference.yaml) carries the Eco map. The bot needs View Channel, Send
 Messages, Embed Links, and Read Message History there. Give widgets a quiet channel.
 

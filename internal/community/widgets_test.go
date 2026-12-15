@@ -378,3 +378,108 @@ func TestWidgetRowNamesOneFieldOfEachObjectInAList(t *testing.T) {
 		t.Fatalf("an index no longer selects: %v", got)
 	}
 }
+
+const widgetFileHeader = "schema: " + widgetsSchema + "\nwidgets:\n"
+
+func widgetEntry(name string) string {
+	return "  - {name: " + name + ", channel: c, title: t, image: 'http://h/i'}\n"
+}
+
+func writeWidgetFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func widgetNames(widgets []Widget) []string {
+	names := make([]string, 0, len(widgets))
+	for _, widget := range widgets {
+		names = append(names, widget.Name)
+	}
+	return names
+}
+
+func TestLoadWidgetsDirectoryMergesEveryYAMLFileByName(t *testing.T) {
+	dir := t.TempDir()
+	writeWidgetFile(t, filepath.Join(dir, "b.yaml"), widgetFileHeader+widgetEntry("beta")+widgetEntry("gamma"))
+	writeWidgetFile(t, filepath.Join(dir, "a.yaml"), widgetFileHeader+widgetEntry("alpha"))
+	writeWidgetFile(t, filepath.Join(dir, "notes.txt"), "not widgets")
+	writeWidgetFile(t, filepath.Join(dir, ".hidden.yaml"), "not: widgets")
+	if err := os.Mkdir(filepath.Join(dir, "sub.yaml"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	widgets, err := LoadWidgets(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(widgetNames(widgets), ","); got != "alpha,beta,gamma" {
+		t.Fatalf("widgets %q, want alpha,beta,gamma", got)
+	}
+	if widgets[0].Interval() != widgetDefaultEvery {
+		t.Fatalf("a directory widget skipped validate: interval %s", widgets[0].Interval())
+	}
+}
+
+func TestLoadWidgetsDirectoryReadsAMountedConfigMap(t *testing.T) {
+	dir := t.TempDir()
+	// The kubelet's layout: keys are links into ..data, itself a link.
+	writeWidgetFile(t, filepath.Join(dir, "..2026_12_15", "one.yaml"), widgetFileHeader+widgetEntry("one"))
+	writeWidgetFile(t, filepath.Join(dir, "..2026_12_15", "two.yaml"), widgetFileHeader+widgetEntry("two"))
+	if err := os.Symlink("..2026_12_15", filepath.Join(dir, "..data")); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"one.yaml", "two.yaml"} {
+		if err := os.Symlink(filepath.Join("..data", name), filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	widgets, err := LoadWidgets(dir)
+	if err != nil || strings.Join(widgetNames(widgets), ",") != "one,two" {
+		t.Fatalf("mounted directory: %v, %v", widgetNames(widgets), err)
+	}
+}
+
+func TestLoadWidgetsDirectoryStopsBootOnWhatItCannotTrust(t *testing.T) {
+	for name, files := range map[string]map[string]string{
+		"a name used in two files": {
+			"a.yaml": widgetFileHeader + widgetEntry("same"), "b.yaml": widgetFileHeader + widgetEntry("same"),
+		},
+		"a name used twice in one file": {"a.yaml": widgetFileHeader + widgetEntry("same") + widgetEntry("same")},
+		"a malformed file":              {"a.yaml": widgetFileHeader + widgetEntry("fine"), "b.yaml": "widgets: [unclosed"},
+		"a file with the wrong schema":  {"a.yaml": "schema: other\nwidgets: []\n"},
+		"an invalid widget":             {"a.yaml": widgetFileHeader + "  - {name: Bad Name, channel: c, title: t, image: 'http://h/i'}\n"},
+		"no yaml file at all":           {"notes.txt": "nothing"},
+	} {
+		dir := t.TempDir()
+		for file, content := range files {
+			writeWidgetFile(t, filepath.Join(dir, file), content)
+		}
+		if _, err := LoadWidgets(dir); err == nil {
+			t.Errorf("%s: loaded", name)
+		}
+	}
+	dir := t.TempDir()
+	if err := os.Symlink(filepath.Join(dir, "missing"), filepath.Join(dir, "dangling.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadWidgets(dir); err == nil {
+		t.Error("a dangling key loaded")
+	}
+}
+
+func TestLoadWidgetsDirectoryNamesTheFileThatFailed(t *testing.T) {
+	dir := t.TempDir()
+	writeWidgetFile(t, filepath.Join(dir, "a.yaml"), widgetFileHeader+widgetEntry("same"))
+	writeWidgetFile(t, filepath.Join(dir, "b.yaml"), widgetFileHeader+widgetEntry("same"))
+	if _, err := LoadWidgets(dir); err == nil || !strings.Contains(err.Error(), "a.yaml") || !strings.Contains(err.Error(), "b.yaml") {
+		t.Fatalf("duplicate error does not name both files: %v", err)
+	}
+	writeWidgetFile(t, filepath.Join(dir, "b.yaml"), "widgets: [unclosed")
+	if _, err := LoadWidgets(dir); err == nil || !strings.Contains(err.Error(), "b.yaml") {
+		t.Fatalf("parse error does not name its file: %v", err)
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -56,8 +57,67 @@ type WidgetRows struct {
 // Interval is how often the widget is refreshed.
 func (w Widget) Interval() time.Duration { return w.interval }
 
-// LoadWidgets reads and validates the deployment's widgets file.
+// LoadWidgets reads and validates the deployment's widgets: one file, or every
+// *.yaml in a directory merged in file-name order. Names are unique across all.
 func LoadWidgets(path string) ([]Widget, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, fmt.Errorf("read widgets file: %w", err)
+	}
+	if !info.IsDir() {
+		return loadWidgetsFile(path)
+	}
+	names, err := widgetFileNames(path)
+	if err != nil {
+		return nil, err
+	}
+	if len(names) == 0 {
+		return nil, fmt.Errorf("widgets directory %s holds no *.yaml file", path)
+	}
+	var merged []Widget
+	owner := map[string]string{}
+	for _, name := range names {
+		widgets, err := loadWidgetsFile(filepath.Join(path, name))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		for _, widget := range widgets {
+			if first, taken := owner[widget.Name]; taken {
+				return nil, fmt.Errorf("widget name %q is used in %s and %s", widget.Name, first, name)
+			}
+			owner[widget.Name] = name
+		}
+		merged = append(merged, widgets...)
+	}
+	return merged, nil
+}
+
+// widgetFileNames lists a directory's *.yaml files in name order. A mounted
+// ConfigMap keeps ..data beside its keys, so dot names go and a symlink is followed.
+func widgetFileNames(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("read widgets directory: %w", err)
+	}
+	var names []string
+	for _, entry := range entries {
+		name := entry.Name()
+		if strings.HasPrefix(name, ".") || !strings.HasSuffix(name, ".yaml") {
+			continue
+		}
+		info, err := os.Stat(filepath.Join(dir, name))
+		if err != nil {
+			return nil, fmt.Errorf("read widgets file %s: %w", name, err)
+		}
+		if !info.IsDir() {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
+// loadWidgetsFile reads and validates one widgets file.
+func loadWidgetsFile(path string) ([]Widget, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("read widgets file: %w", err)
