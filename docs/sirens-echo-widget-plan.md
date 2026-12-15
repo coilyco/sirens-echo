@@ -13,7 +13,7 @@ three seats at once. Everything else stays planned.** Read at sirens-echo `aa9b9
 * **Standing** - Echo edits one channel message on an interval. This is the existing widget.
 * **On demand** - a member asks for one item, tag, recipe, species, store, day or law and Echo answers
   with a card. Echo has no such mode, and slash commands are a closed compiled set (`JobCommands`).
-  The sibling input-side design owns it. **Design only for now, nothing built.** Discord caps an app at
+  The sibling input-side design owns it. It builds the interaction layer first, designed in COI-5181 (`docs/sirens-echo-content-widgets.md`, PR 71). Discord caps an app at
   100 global slash commands, so on-demand widgets share a few grouped commands with a subcommand per
   content type (`/eco item`, `/eco tag`), never one command each.
 
@@ -78,7 +78,7 @@ channel is needed.
 * **civics, mods, species** - `eco-info` - `civics.json`, `get_government`, `get_mods`, `get_species`.
 * **map** - `eco-info` - already live as `eco-map`.
 
-## On-demand cards (sibling, design only)
+## On-demand cards (sibling, COI-5181)
 
 Each reads the same data and picture as its page, with the asked value in the query.
 
