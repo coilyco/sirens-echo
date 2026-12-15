@@ -43,9 +43,9 @@ is a line someone has to write a reason next to**.
 
 ## The merge lane
 
-The closing-reference convention predates the Teable migration and assumed a same-repo Forgejo
-issue; `has_issues: false` means none exists to close. **Cite the motivating record as
-`teable:<owner>/<repo>#<n>` in the pull request body instead**, and close that record as its own step -
-no keyword does it for you. The AGit push-option path (`refs/for/main`) was Forgejo's mechanism and
+The closing-reference convention assumed a same-repo Forgejo issue; `has_issues: false` means
+none exists to close. **The pull request body is the motivating record's `COI-<n>` ref plus one line**,
+the reasoning goes on that record, and the record is closed as its own step - no keyword does it
+for you. The AGit push-option path (`refs/for/main`) was Forgejo's mechanism and
 retired with Forgejo on 2026-11-01. Push a task branch, then `gh pr create --repo coilyco/sirens-echo` and
 `gh pr merge <number> --repo coilyco/sirens-echo --squash` once it is green.
