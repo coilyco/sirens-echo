@@ -420,7 +420,8 @@ func (a *Agent) routeJev(
 	}
 
 	client := systemone.Client{
-		BaseURL: a.cfg.AgentProxyURL,
+		BaseURL: valueOrDefault(a.cfg.JevURL, a.cfg.AgentProxyURL),
+		APIKey:  a.cfg.JevAPIKey,
 		Model:   a.cfg.JevModel,
 		Origin:  a.cfg.AgentOrigin,
 		Timeout: jevTimeout,

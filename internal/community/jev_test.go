@@ -316,3 +316,45 @@ func TestTheJevCallCarriesTheTurnsTraceToAgentProxy(t *testing.T) {
 		t.Fatalf("systemone traceparent = %q, want trace %s", got, want)
 	}
 }
+
+// Built by NewAgent, so dropping either field on the way to the client fails here.
+func TestRouteJevUsesItsOwnEndpointAndKey(t *testing.T) {
+	var authorization atomic.Value
+	jev := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		authorization.Store(request.Header.Get("Authorization"))
+		http.Error(writer, "unused", http.StatusServiceUnavailable)
+	}))
+	defer jev.Close()
+	proxy := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/v1/systemone" {
+			t.Error("route.jev called Agent Proxy although JevURL is set")
+		}
+		http.Error(writer, "unused", http.StatusServiceUnavailable)
+	}))
+	defer proxy.Close()
+	agent, err := NewAgent(Config{
+		Definition: Definition{
+			Identity:        "Sirens Deep of coilyco",
+			AuditRole:       "general",
+			ResponseStyle:   ResponseStyleSocial,
+			LocalSkillRoots: []string{filepath.Join("..", "..", ".agents", "skills", "coilyco-general")},
+		},
+		InstanceName:    "sirens-deep",
+		AgentProxyURL:   proxy.URL,
+		AgentProxyModel: "sirens-echo/deepseek",
+		JevModel:        "jev-latest",
+		JevURL:          jev.URL,
+		JevAPIKey:       "sk-jev-test",
+		HTTPListenAddr:  "127.0.0.1:0",
+		RequestTimeout:  time.Second,
+	}, nil)
+	if err != nil {
+		t.Fatalf("NewAgent: %v", err)
+	}
+
+	agent.routeJev(context.Background(), TranscriptEntry{Content: "hi"}, "req-own-endpoint", false, false)
+
+	if got, _ := authorization.Load().(string); got != "Bearer sk-jev-test" {
+		t.Fatalf("Authorization at the Jev endpoint = %q", got)
+	}
+}

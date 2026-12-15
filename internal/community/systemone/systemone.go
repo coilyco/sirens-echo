@@ -152,10 +152,13 @@ func kindForStatus(status int) FailureKind {
 	}
 }
 
-// Client calls one Agent Proxy deployment's /v1/systemone route.
+// Client calls one deployment's /v1/systemone route: Agent Proxy's shim, or a
+// gateway that forwards it unchanged.
 type Client struct {
-	// BaseURL is the Agent Proxy origin, e.g. "http://agent-proxy:8080".
+	// BaseURL is the origin serving the route, e.g. "http://agent-proxy:8080".
 	BaseURL string
+	// APIKey is sent as a bearer token. Empty sends none.
+	APIKey string
 	// Model is pinned by the caller's configuration, never chosen per call.
 	Model string
 	// Origin is sent as OriginHeader. Empty sends none.
@@ -210,6 +213,9 @@ func (c Client) Ask(ctx context.Context, req Request) (Response, error) {
 	httpReq.Header.Set("Content-Type", "application/json")
 	if c.Origin != "" {
 		httpReq.Header.Set(OriginHeader, c.Origin)
+	}
+	if c.APIKey != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+c.APIKey)
 	}
 
 	resp, err := c.httpClient().Do(httpReq)

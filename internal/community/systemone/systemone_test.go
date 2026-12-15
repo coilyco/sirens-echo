@@ -158,3 +158,22 @@ func TestAskSendsAgentOrigin(t *testing.T) {
 		t.Fatalf("x-agent-origin = %q", got)
 	}
 }
+
+func TestAskSendsBearerKeyOnlyWhenSet(t *testing.T) {
+	var got []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("Authorization"))
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+
+	for _, key := range []string{"", "sk-test"} {
+		client := Client{BaseURL: server.URL, Model: "jev-latest", APIKey: key}
+		if _, err := client.Ask(context.Background(), Request{}); err != nil {
+			t.Fatalf("Ask: %v", err)
+		}
+	}
+	if len(got) != 2 || got[0] != "" || got[1] != "Bearer sk-test" {
+		t.Fatalf("Authorization = %q", got)
+	}
+}
