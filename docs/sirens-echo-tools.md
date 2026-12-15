@@ -23,6 +23,9 @@ fatal, an invocation failure ends the turn with the tool-failure notice, and an 
 grounded data the model self-corrects from **once**: an identical failed call is replayed, not re-made
 (#943).
 
+**route.jev calls its own endpoint when told to**: `SIRENS_ECHO_JEV_URL`, with `SIRENS_ECHO_JEV_API_KEY` as
+a bearer token. Unset, it calls Agent Proxy with no key.
+
 **route.jev can prune a server per turn**: one Jev answers below 0.5 for loses its tools, guidance, and
 grounding from the answer's call, and a call to its tool is refused. **Only an explicit no prunes**, so a
 skipped stage, fallback, or missing answer keeps all. `SIRENS_ECHO_JEV_DISABLE=server` disables it (#8139).

@@ -1019,6 +1019,10 @@ type Config struct {
 	// JevModel pins the systemone model route.jev calls. Empty skips the
 	// stage entirely: no network call, every family falls back to today's turn.
 	JevModel string
+	// JevURL and JevAPIKey send route.jev to its own endpoint. An empty URL
+	// uses AgentProxyURL, and an empty key sends none.
+	JevURL    string
+	JevAPIKey string
 	// JevDisable names the families route.jev must not ask about, each
 	// falling back to today's behaviour independently of the others.
 	JevDisable []string
@@ -1193,6 +1197,8 @@ func LoadConfig() (Config, error) {
 		AccessPolicyPath:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_ACCESS_POLICY")),
 		ContentClassesPath:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_CONTENT_CLASSES")),
 		JevModel:              strings.TrimSpace(os.Getenv("SIRENS_ECHO_JEV_MODEL")),
+		JevURL:                strings.TrimSpace(os.Getenv("SIRENS_ECHO_JEV_URL")),
+		JevAPIKey:             strings.TrimSpace(os.Getenv("SIRENS_ECHO_JEV_API_KEY")),
 		JevDisable:            splitList(os.Getenv("SIRENS_ECHO_JEV_DISABLE")),
 		JevGeneralServers:     splitList(os.Getenv("SIRENS_ECHO_JEV_GENERAL_SERVERS")),
 		JevSkipTools:          listOrDefault("SIRENS_ECHO_JEV_SKIP_TOOLS", []string{"mcp_beaver_info"}),
