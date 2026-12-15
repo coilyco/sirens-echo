@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -69,7 +70,7 @@ func renderWidget(widget Widget, payload any, imageVersion string) (*discordgo.M
 }
 
 func renderWidgetRows(rows WidgetRows, payload any, args map[string]any) ([]string, error) {
-	list, ok := resolveTemplatePath(rows.Path, payload, args).([]any)
+	list, ok := resolveWidgetPath(rows.Path, payload, args).([]any)
 	if !ok {
 		return nil, fmt.Errorf("rows path %q is not a list", rows.Path)
 	}
@@ -96,7 +97,7 @@ func fillWidgetTemplate(template string, payload any, args map[string]any) (stri
 	var missing []string
 	filled := templatePlaceholder.ReplaceAllStringFunc(template, func(match string) string {
 		path := strings.TrimSuffix(strings.TrimPrefix(match, "{{"), "}}")
-		value, ok := formatWidgetValue(resolveTemplatePath(path, payload, args))
+		value, ok := formatWidgetValue(resolveWidgetPath(path, payload, args))
 		if !ok {
 			missing = append(missing, path)
 		}
@@ -106,6 +107,46 @@ func fillWidgetTemplate(template string, payload any, args map[string]any) (stri
 		return "", fmt.Errorf("tool result has no value at %s", strings.Join(missing, ", "))
 	}
 	return filled, nil
+}
+
+// resolveWidgetPath is resolveTemplatePath plus field projection: on a list, a
+// non-index segment names that field of every element. One miss misses the path.
+func resolveWidgetPath(path string, payload any, args map[string]any) any {
+	segments := strings.Split(path, ".")
+	var node any = payload
+	if segments[0] == "args" {
+		node, segments = args, segments[1:]
+	}
+	return walkWidgetPath(node, segments)
+}
+
+func walkWidgetPath(node any, segments []string) any {
+	for position, segment := range segments {
+		switch typed := node.(type) {
+		case map[string]any:
+			node = typed[segment]
+		case []any:
+			if index, err := strconv.Atoi(segment); err == nil {
+				if index < 0 || index >= len(typed) {
+					return nil
+				}
+				node = typed[index]
+				continue
+			}
+			picked := make([]any, 0, len(typed))
+			for _, element := range typed {
+				value := walkWidgetPath(element, segments[position:])
+				if value == nil {
+					return nil
+				}
+				picked = append(picked, value)
+			}
+			return picked
+		default:
+			return nil
+		}
+	}
+	return node
 }
 
 // formatWidgetValue is formatTemplateValue plus lists of scalars, escaped.
