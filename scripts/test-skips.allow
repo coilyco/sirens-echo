@@ -52,3 +52,9 @@ TestThePostgresDiscordQueueClaimsEachEventOnce
 # once against a live deployment; this entry stays until that measurement has
 # a permanent home (a nightly job against a real endpoint, most likely).
 TestRouteJevQuestionCountAndLatency
+
+# Needs a Postgres, which CI provides nowhere. It runs the same contract the
+# memory store passes, and was run against Postgres 17 when the store landed
+# (set SIRENS_ECHO_TEST_POSTGRES_DSN). It stays unrun in CI until a service
+# container exists, so a Postgres-only regression is caught by hand until then.
+TestPostgresContentStoreHoldsTheContract

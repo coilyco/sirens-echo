@@ -482,6 +482,18 @@ var (
 // PreventGuard alert (repeal.go).
 var lawTextTimeout time.Duration
 
+// Player-authored content (contentstore.go, docs/sirens-echo-content-widgets.md).
+var (
+	// contentDailyCap is how many entries one member may create per type per day.
+	contentDailyCap int
+	// contentOpenDrafts is how many unfinished submits one member holds per type.
+	contentOpenDrafts int
+	// contentDraftTTL is how long an unfinished multi-step submit survives.
+	contentDraftTTL time.Duration
+	// contentDeleteRetention is how long a deleted entry stays recoverable.
+	contentDeleteRetention time.Duration
+)
+
 // Sentry crash reporting, traces, and logs (crash.go, sentrytraces.go).
 // Gates nothing: SENTRY_DSN unset leaves them off.
 var (
@@ -501,6 +513,10 @@ func knobs() []knob {
 		overridable(&jevTimeout, "SIRENS_ECHO_JEV_TIMEOUT", 10*time.Second),
 		overridable(&jevSplitAt, "SIRENS_ECHO_JEV_SPLIT_AT", 60),
 		overridable(&lawTextTimeout, "SIRENS_ECHO_LAW_TEXT_TIMEOUT", 8*time.Second),
+		overridable(&contentDailyCap, "SIRENS_ECHO_CONTENT_DAILY_CAP", 10),
+		overridable(&contentOpenDrafts, "SIRENS_ECHO_CONTENT_OPEN_DRAFTS", 3),
+		overridable(&contentDraftTTL, "SIRENS_ECHO_CONTENT_DRAFT_TTL", 24*time.Hour),
+		overridable(&contentDeleteRetention, "SIRENS_ECHO_CONTENT_DELETE_RETENTION", 30*24*time.Hour),
 		overridable(&maxToolRounds, "SIRENS_ECHO_TOOL_ROUNDS", 6),
 		overridable(&turnModelCalls, "SIRENS_ECHO_TURN_MODEL_CALLS", 24),
 		overridable(&maxResponseRepairs, "SIRENS_ECHO_RESPONSE_REPAIRS", 1),
