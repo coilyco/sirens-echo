@@ -257,6 +257,13 @@ tree. Echo reads the format and ships none of the mod's code, so the licence doe
 
 ### Getting laws in
 
+* **Catalog seed** - the eco-ops law catalog (COI-5179, schema v2, `docs/law-catalog/`) holds law shapes, not
+  single laws. Each variant has a stable `key`, `title`, `law_text`, a PreventGuard verdict, and a
+  `civics.file` export. The seed verb reads a checkout of it from a folder, because eco-ops is private and
+  Echo fetches nothing from it. `key` becomes the law's external id, so a re-run updates in place. The verdicts
+  map `pass` to "ignored by the guard", `keep` to `kept`, and `repeal` to `repealed`, and `verified: false`
+  shows as "from the guard's source, not yet seen in game". `current_version: false` sets the version flag.
+  Until a variant's `civics.status` leaves `pending-seed`, its `law_text` is the card text and no JSON exists.
 * **Seed import** - an operator verb reads a folder of screenshots with a sidecar file naming the channel,
   date, and display name of each. The verb never touches a player flow, and each row lands as `unverified`.
 * **Transcription** - a chat model reads each image, and the card shows the result as transcribed, never as
