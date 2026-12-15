@@ -38,6 +38,7 @@ type Agent struct {
 	proxyHTTP         *http.Client
 	readinessEndpoint string
 	readinessRoute    string
+	readinessKey      string
 	readinessTimeout  time.Duration
 	slots             chan struct{}
 	// turns records a turn while it runs, so a roll leaves a report rather
@@ -86,9 +87,10 @@ type Agent struct {
 
 // NewAgent builds the independently deployable Sirens Echo runtime.
 func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
-	readinessEndpoint, err := agentProxyReadinessEndpoint(
+	readinessEndpoint, err := chatReadinessEndpoint(
 		cfg.AgentProxyURL,
 		cfg.AgentProxyModel,
+		cfg.AgentProxyAPIKey,
 	)
 	if err != nil {
 		return nil, err
@@ -201,6 +203,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	}
 	proxy := ProxyClient{
 		BaseURL:       cfg.AgentProxyURL,
+		APIKey:        cfg.AgentProxyAPIKey,
 		Model:         cfg.AgentProxyModel,
 		AuditRole:     cfg.Definition.AuditRole,
 		Attribution:   cfg.Definition.Identity,
@@ -225,6 +228,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		proxyHTTP:         httpClient,
 		readinessEndpoint: readinessEndpoint,
 		readinessRoute:    cfg.AgentProxyModel,
+		readinessKey:      cfg.AgentProxyAPIKey,
 		readinessTimeout:  defaultReadinessTimeout,
 		seen:              newSeenMessages(1024),
 		scope:             newChannelScope(256),

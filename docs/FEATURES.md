@@ -96,7 +96,7 @@ Ingress: [admission](sirens-echo-admission.md), [access](sirens-echo-access.md),
 Tools: [commands](sirens-echo-commands.md), [tools](sirens-echo-tools.md), [mcp](sirens-echo-mcp.md),
 [tool-markup](sirens-echo-tool-markup.md).
 The turn: [turn-stages](sirens-echo-turn-stages.md), [prompt](sirens-echo-prompt.md),
-[model-call](sirens-echo-model-call.md), [reply-assembly](sirens-echo-reply-assembly.md),
+[model-call](sirens-echo-model-call.md), [chat-backend](sirens-echo-chat-backend.md), [reply-assembly](sirens-echo-reply-assembly.md),
 [progress](sirens-echo-progress.md), [delivery](sirens-echo-delivery.md).
 Safety: [content-gate](sirens-echo-content-gate.md), [phrases](sirens-echo-phrases.md), [untrusted-input](sirens-echo-untrusted-input.md),
 [reasoning](sirens-echo-reasoning.md), [grounding](sirens-echo-grounding.md).

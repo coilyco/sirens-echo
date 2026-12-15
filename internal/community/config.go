@@ -1006,6 +1006,8 @@ type Config struct {
 	DiscordDMEnabled bool
 	AgentProxyURL    string
 	AgentProxyModel  string
+	// AgentProxyAPIKey authenticates chat to a LiteLLM endpoint. Empty sends none.
+	AgentProxyAPIKey string
 	// AgentOrigin names this lane to Agent Proxy. See resolveAgentOrigin.
 	AgentOrigin    string
 	OTLPEndpoint   string
@@ -1191,6 +1193,7 @@ func LoadConfig() (Config, error) {
 		DiscordGuildIDs:       splitList(os.Getenv("DISCORD_GUILD_IDS")),
 		AgentProxyURL:         valueOrDefault(os.Getenv("AGENT_PROXY_URL"), DefaultAgentProxyURL),
 		AgentProxyModel:       strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
+		AgentProxyAPIKey:      strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
 		OTLPEndpoint:          valueOrDefault(os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"), DefaultOTLPEndpoint),
 		HTTPListenAddr:        valueOrDefault(os.Getenv("SIRENS_ECHO_HTTP_ADDR"), defaultHTTPListenAddr),
 		MCPRosterPath:         strings.TrimSpace(os.Getenv("SIRENS_ECHO_MCP_ROSTER")),

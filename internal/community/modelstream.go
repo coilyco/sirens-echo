@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -31,7 +33,9 @@ type streamHeartbeat struct {
 // streamChunk is one `data:` frame. Agent Proxy sends OpenAI chunk shape, so
 // the fields that matter are the delta and the finish reason.
 type streamChunk struct {
-	Model   string `json:"model"`
+	// Error is LiteLLM's frame for a failure after the 200 is already sent.
+	Error   *streamError `json:"error"`
+	Model   string       `json:"model"`
 	Choices []struct {
 		Delta struct {
 			Content          string                `json:"content"`
@@ -43,6 +47,20 @@ type streamChunk struct {
 }
 
 // streamToolCallDelta is one fragment of one tool call, keyed by index.
+type streamError struct {
+	Code any `json:"code"`
+}
+
+// status trusts only 429 and 5xx. LiteLLM labels a backend that died mid-stream
+// 400, and a real rejection arrives as an HTTP status before any frame.
+func (e streamError) status() int {
+	code, err := strconv.Atoi(fmt.Sprint(e.Code))
+	if err != nil || (code != http.StatusTooManyRequests && (code < 500 || code > 599)) {
+		return http.StatusBadGateway
+	}
+	return code
+}
+
 type streamToolCallDelta struct {
 	Index    int    `json:"index"`
 	ID       string `json:"id"`
@@ -148,6 +166,10 @@ func readModelStream(
 			var chunk streamChunk
 			if err := json.Unmarshal([]byte(payload), &chunk); err != nil {
 				return chatChoice{}, fmt.Errorf("decode Agent Proxy chunk: %w", err)
+			}
+			if chunk.Error != nil {
+				// Whatever arrived first is a fragment, never a reply.
+				return chatChoice{}, modelHTTPError{Status: chunk.Error.status()}
 			}
 			if chunk.Model != "" {
 				choice.ServedModel = chunk.Model
