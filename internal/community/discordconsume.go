@@ -24,6 +24,9 @@ const discordInteractionWindow = 3 * time.Second
 type discordEventHandlers struct {
 	message     func(*discordgo.Message)
 	interaction func(*discordgo.InteractionCreate)
+	// widget takes every interaction that is not a slash command: a button, a
+	// select, an autocomplete, or a modal submit, which alone carries a submit.
+	widget func(*discordgo.InteractionCreate, *modalSubmit)
 }
 
 // openDiscordEventQueue shares the job store's pool, which is the database the
@@ -122,16 +125,24 @@ func dispatchDiscordEvent(
 			outcome = "expired"
 			return
 		}
-		var interaction discordgo.Interaction
-		if err := json.Unmarshal(event.Payload, &interaction); err != nil {
+		created, submit, err := decodeInteraction(event.Payload)
+		if err != nil {
 			outcome = "undecodable"
+			return
+		}
+		if created.Type != discordgo.InteractionApplicationCommand {
+			if handlers.widget == nil {
+				outcome = "unhandled"
+				return
+			}
+			handlers.widget(created, submit)
 			return
 		}
 		if handlers.interaction == nil {
 			outcome = "unhandled"
 			return
 		}
-		handlers.interaction(&discordgo.InteractionCreate{Interaction: &interaction})
+		handlers.interaction(created)
 	default:
 		outcome = "unknown_kind"
 	}
@@ -151,6 +162,10 @@ func (a *Agent) discordEventHandlers() discordEventHandlers {
 		handlers.interaction = func(event *discordgo.InteractionCreate) {
 			a.hydrateDiscordState(event.GuildID, event.ChannelID)
 			a.onInteraction(a.session, event)
+		}
+		handlers.widget = func(event *discordgo.InteractionCreate, submit *modalSubmit) {
+			a.hydrateDiscordState(event.GuildID, event.ChannelID)
+			a.onWidgetInteraction(a.session, event, submit)
 		}
 	}
 	return handlers

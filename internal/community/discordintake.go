@@ -50,10 +50,26 @@ func (o *discordOfferer) onMessageEdit(session *discordgo.Session, event *discor
 }
 
 func (o *discordOfferer) onInteraction(_ *discordgo.Session, event *discordgo.InteractionCreate) {
-	if event == nil || event.Interaction == nil || event.Type != discordgo.InteractionApplicationCommand {
+	if event == nil || event.Interaction == nil {
 		return
 	}
-	o.offer(discordEventInteraction, "discord:interaction:"+event.ID, event.Interaction)
+	switch event.Type {
+	case discordgo.InteractionApplicationCommand,
+		discordgo.InteractionApplicationCommandAutocomplete,
+		discordgo.InteractionMessageComponent:
+		o.offer(discordEventInteraction, "discord:interaction:"+event.ID, event.Interaction)
+	}
+	// A modal submit is offered from its raw payload, because discordgo cannot
+	// decode a Label and hands this handler an interaction with no data.
+}
+
+// onRawEvent offers a modal submit with its payload intact.
+func (o *discordOfferer) onRawEvent(_ *discordgo.Session, event *discordgo.Event) {
+	id, raw, ok := rawModalSubmit(event)
+	if !ok {
+		return
+	}
+	o.offer(discordEventInteraction, "discord:interaction:"+id, raw)
 }
 
 func (o *discordOfferer) offer(kind, key string, payload any) {
@@ -156,6 +172,7 @@ func (i *Intake) Run(ctx context.Context) error {
 	i.session.AddHandler(offerer.onMessageEdit)
 	if i.cfg.DiscordCommandsEnabled {
 		i.session.AddHandler(offerer.onInteraction)
+		i.session.AddHandler(offerer.onRawEvent)
 	}
 	i.session.AddHandler(i.onReady)
 	i.session.AddHandler(i.onResumed)

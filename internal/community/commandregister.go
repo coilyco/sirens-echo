@@ -32,11 +32,23 @@ func registerCommands(
 	mcpServers []string,
 	telemetry *Telemetry,
 ) error {
-	telemetry = telemetryOrNoop(telemetry)
 	commands, err := discordCommands(mcpServers)
 	if err != nil {
 		return fmt.Errorf("render commands: %w", err)
 	}
+	return publishCommands(ctx, registrar, appID, guilds, commands, telemetry)
+}
+
+// publishCommands writes one already rendered set to every guild.
+func publishCommands(
+	ctx context.Context,
+	registrar commandRegistrar,
+	appID string,
+	guilds []string,
+	commands []*discordgo.ApplicationCommand,
+	telemetry *Telemetry,
+) error {
+	telemetry = telemetryOrNoop(telemetry)
 	if appID == "" {
 		return fmt.Errorf("no application id, so commands cannot be registered")
 	}
@@ -86,10 +98,35 @@ func (a *Agent) registerCommandsOnReady(ctx context.Context, ready *discordgo.Re
 		ready.User == nil {
 		return
 	}
-	if err := registerCommands(
-		ctx, a.session, ready.User.ID, a.admittedGuilds(), a.mcpServerNames(), a.telemetry,
-	); err != nil {
+	commands, err := a.allCommands()
+	if err == nil {
+		err = publishCommands(ctx, a.session, ready.User.ID, a.admittedGuilds(), commands, a.telemetry)
+	}
+	if err != nil {
 		a.telemetry.Error(ctx, "discord.commands.registration_failed",
 			slog.String("error", err.Error()))
 	}
+}
+
+// allCommands is the job commands and every widget's command, checked against
+// Discord's cap on one application's commands before anything is published.
+func (a *Agent) allCommands() ([]*discordgo.ApplicationCommand, error) {
+	commands, err := discordCommands(a.mcpServerNames())
+	if err != nil {
+		return nil, fmt.Errorf("render commands: %w", err)
+	}
+	taken := make(map[string]bool, len(commands))
+	for _, command := range commands {
+		taken[command.Name] = true
+	}
+	for _, widget := range widgetCommands(a.widgets) {
+		if taken[widget.Name] {
+			return nil, fmt.Errorf("widget command %q collides with a declared command", widget.Name)
+		}
+		commands = append(commands, widget)
+	}
+	if len(commands) > discordLimits.Commands {
+		return nil, fmt.Errorf("%d commands is over Discord's cap of %d", len(commands), discordLimits.Commands)
+	}
+	return commands, nil
 }

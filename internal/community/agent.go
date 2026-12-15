@@ -57,6 +57,8 @@ type Agent struct {
 	// per channel rather than one per message.
 	threads *channelScope
 	access  *AccessPolicy
+	// widgets are the input widgets. Empty until one is registered.
+	widgets widgetRouter
 	limiter *rateLimiter
 	// lookups bounds Discord REST calls forced during gate evaluation, so an
 	// unscoped channel cannot make the process call the API per message.
@@ -285,12 +287,14 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 			session.AddHandler(offerer.onMessageEdit)
 			if cfg.DiscordCommandsEnabled {
 				session.AddHandler(offerer.onInteraction)
+				session.AddHandler(offerer.onRawEvent)
 			}
 		default:
 			session.AddHandler(agent.onMessage)
 			session.AddHandler(agent.onMessageEdit)
 			if cfg.DiscordCommandsEnabled {
 				session.AddHandler(agent.onInteraction)
+				session.AddHandler(agent.onRawEvent)
 			}
 		}
 	}
