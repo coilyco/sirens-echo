@@ -224,6 +224,8 @@ var (
 	// widgetTimeout bounds one refresh: the tool call, the image, and the write.
 	widgetTimeout    time.Duration
 	widgetImageBytes int
+	// widgetSourceBytes caps one source.url document, read whole before it is parsed.
+	widgetSourceBytes int
 	// widgetHistoryPages bounds the search for a widget's own message.
 	widgetHistoryPages int
 	widgetRowLimit     int
@@ -554,6 +556,7 @@ func knobs() []knob {
 		overridable(&widgetEditCooldown, "SIRENS_ECHO_WIDGET_EDIT_COOLDOWN", time.Hour),
 		overridable(&widgetTimeout, "SIRENS_ECHO_WIDGET_TIMEOUT", 30*time.Second),
 		overridable(&widgetImageBytes, "SIRENS_ECHO_WIDGET_IMAGE_BYTES", 4*1024*1024),
+		overridable(&widgetSourceBytes, "SIRENS_ECHO_WIDGET_SOURCE_BYTES", 4*1024*1024),
 		overridable(&widgetHistoryPages, "SIRENS_ECHO_WIDGET_HISTORY_PAGES", 3),
 		overridable(&widgetRowLimit, "SIRENS_ECHO_WIDGET_ROWS", 10),
 		overridable(&widgetDescriptionRunes, "SIRENS_ECHO_WIDGET_DESCRIPTION_RUNES", 4096),

@@ -1,9 +1,11 @@
 package community
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -53,11 +55,7 @@ type widgetKeeper struct {
 // refresh brings the message up to date. Source and image are read first, so a
 // failed read leaves the last good message standing.
 func (k *widgetKeeper) refresh(ctx context.Context) (widgetOutcome, error) {
-	payload, err := k.payload(ctx)
-	if err != nil {
-		return widgetFailed, err
-	}
-	version, err := k.imageVersion(ctx)
+	payload, version, err := fetchWidget(ctx, k.widget, k.tools, k.http)
 	if err != nil {
 		return widgetFailed, err
 	}
@@ -101,19 +99,35 @@ func (k *widgetKeeper) refresh(ctx context.Context) (widgetOutcome, error) {
 	return widgetEdited, nil
 }
 
-func (k *widgetKeeper) payload(ctx context.Context) (any, error) {
-	source := k.widget.Source
-	if source == nil {
-		return nil, nil
+// fetchWidget reads a widget's payload and image version, so any layer that
+// renders one can call it without a widgetKeeper. Either read failing fails it.
+func fetchWidget(ctx context.Context, widget Widget, tools ToolProvider, client *http.Client) (any, string, error) {
+	payload, err := widgetPayload(ctx, widget, tools, client)
+	if err != nil {
+		return nil, "", err
 	}
-	if k.tools == nil {
+	version, err := widgetImageVersion(ctx, widget, client)
+	if err != nil {
+		return nil, "", err
+	}
+	return payload, version, nil
+}
+
+func widgetPayload(ctx context.Context, widget Widget, tools ToolProvider, client *http.Client) (any, error) {
+	source := widget.Source
+	switch {
+	case source == nil:
+		return nil, nil
+	case source.URL != "":
+		return widgetURLPayload(ctx, source.URL, client)
+	case tools == nil:
 		return nil, errors.New("widget has a source and no MCP roster is configured")
 	}
 	name, err := proxyToolName(source.Server, source.Tool)
 	if err != nil {
 		return nil, err
 	}
-	session, err := k.tools.Open(ctx)
+	session, err := tools.Open(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("open tools: %w", err)
 	}
@@ -131,17 +145,52 @@ func (k *widgetKeeper) payload(ctx context.Context) (any, error) {
 	return result.Structured, nil
 }
 
-// imageVersion hashes the image, since a game server rewrites its map file
-// whether or not the picture changed.
-func (k *widgetKeeper) imageVersion(ctx context.Context) (string, error) {
-	if k.widget.Image == "" {
+// widgetURLPayload is a plain GET of one JSON document. Numbers stay exact as
+// json.Number, which is what an MCP result's structuredContent carries too.
+func widgetURLPayload(ctx context.Context, source string, client *http.Client) (any, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Accept", "application/json")
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("read source: %w", err)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("read source: status %d", response.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(response.Body, int64(widgetSourceBytes)+1))
+	if err != nil {
+		return nil, fmt.Errorf("read source: %w", err)
+	}
+	if len(body) > widgetSourceBytes {
+		return nil, fmt.Errorf("source is over %d bytes", widgetSourceBytes)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	var payload any
+	if err := decoder.Decode(&payload); err != nil {
+		return nil, fmt.Errorf("source is not JSON: %w", err)
+	}
+	if payload == nil {
+		return nil, errors.New("source is JSON null, nothing to fill from")
+	}
+	return payload, nil
+}
+
+// widgetImageVersion hashes the image, since a game server rewrites its map
+// file whether or not the picture changed.
+func widgetImageVersion(ctx context.Context, widget Widget, client *http.Client) (string, error) {
+	if widget.Image == "" {
 		return "", nil
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, k.widget.Image, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, widget.Image, nil)
 	if err != nil {
 		return "", err
 	}
-	response, err := k.http.Do(request)
+	response, err := client.Do(request)
 	if err != nil {
 		return "", fmt.Errorf("read image: %w", err)
 	}

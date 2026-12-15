@@ -89,8 +89,14 @@ Messages, Embed Links, and Read Message History there. Give widgets a quiet chan
   policy's guilds until it matches, so it may be created after rollout.
 * **`every`** is at least 5 minutes, 10 by default. **`title`** and **`url`** head the embed.
 * **`image`** is hashed into `?v=<hash>`, so Discord refetches only a changed picture.
-* **`source`** is one [MCP roster](sirens-echo-mcp.md) call. **`body`** and **`rows`** fill
-  `{{dotted.path}}` placeholders from its `structuredContent`. A text-only tool cannot fill a widget.
+* **`source`** is one read, either an [MCP roster](sirens-echo-mcp.md) call (`server`, `tool`,
+  `arguments`) or a GET of a JSON document (`url`), never both. The URL comes from this file only.
+  A non-200 answer, non-JSON, or a document over `SIRENS_ECHO_WIDGET_SOURCE_BYTES` is a failed
+  read. **`body`** and **`rows`** fill `{{dotted.path}}` placeholders from the result's
+  `structuredContent` or the document. A text-only tool cannot fill a widget.
+* **A list of objects** reads one field of each element, so `{{topItems.pretty}}` joins every
+  item's `pretty` from a store's `topItems`, and an empty list prints `none`. One element without
+  the field leaves the last message standing. A numeric segment still picks one element.
 
 ```yaml
   - name: eco-government

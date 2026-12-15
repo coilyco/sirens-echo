@@ -37,11 +37,13 @@ type Widget struct {
 	interval time.Duration
 }
 
-// WidgetSource is the one MCP tool call that fills a widget.
+// WidgetSource is the one read that fills a widget: an MCP call (server, tool)
+// or a GET of a JSON document (url), never both. The URL is file-only.
 type WidgetSource struct {
 	Server    string         `yaml:"server"`
 	Tool      string         `yaml:"tool"`
 	Arguments map[string]any `yaml:"arguments"`
+	URL       string         `yaml:"url"`
 }
 
 // WidgetRows renders one line per element of a list in the tool's result.
@@ -107,11 +109,7 @@ func (w *Widget) validate() error {
 		return fmt.Errorf("every %s is under the %s floor", w.interval, widgetMinEvery)
 	}
 	for field, value := range map[string]string{"url": w.URL, "image": w.Image} {
-		if value == "" {
-			continue
-		}
-		parsed, err := url.Parse(value)
-		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		if value != "" && !isHTTPURL(value) {
 			return fmt.Errorf("%s must be an http or https URL", field)
 		}
 	}
@@ -122,8 +120,10 @@ func (w *Widget) validate() error {
 	if templated != (w.Source != nil) {
 		return fmt.Errorf("source and body or rows come together")
 	}
-	if w.Source != nil && (w.Source.Server == "" || w.Source.Tool == "") {
-		return fmt.Errorf("source needs a server and a tool")
+	if w.Source != nil {
+		if err := w.Source.validate(); err != nil {
+			return err
+		}
 	}
 	if w.Rows != nil {
 		if w.Rows.Path == "" || w.Rows.Line == "" {
@@ -134,4 +134,25 @@ func (w *Widget) validate() error {
 		}
 	}
 	return nil
+}
+
+func (s WidgetSource) validate() error {
+	if s.URL == "" {
+		if s.Server == "" || s.Tool == "" {
+			return fmt.Errorf("source needs a server and a tool, or a url")
+		}
+		return nil
+	}
+	if s.Server != "" || s.Tool != "" || len(s.Arguments) > 0 {
+		return fmt.Errorf("source takes a url or a server and a tool, not both")
+	}
+	if !isHTTPURL(s.URL) {
+		return fmt.Errorf("source url must be an http or https URL")
+	}
+	return nil
+}
+
+func isHTTPURL(value string) bool {
+	parsed, err := url.Parse(value)
+	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Host != ""
 }

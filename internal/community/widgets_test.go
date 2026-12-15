@@ -2,6 +2,7 @@ package community
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -215,6 +216,10 @@ func TestLoadWidgets(t *testing.T) {
 		"source without shape": "image: 'http://h/i', source: {server: s, tool: t}",
 		"file URL":             "image: 'file:///etc/passwd'",
 		"unknown field":        "image: 'http://h/i', colour: red",
+		"url and a tool":       "body: b, source: {url: 'http://h/s', server: s, tool: t}",
+		"url with arguments":   "body: b, source: {url: 'http://h/s', arguments: {a: 1}}",
+		"url not http":         "body: b, source: {url: 'file:///etc/passwd'}",
+		"source names nothing": "body: b, source: {}",
 	} {
 		path := filepath.Join(t.TempDir(), "widgets.yaml")
 		if err := os.WriteFile(path, []byte(header+fragment+"}\n"), 0o600); err != nil {
@@ -223,5 +228,153 @@ func TestLoadWidgets(t *testing.T) {
 		if _, err := LoadWidgets(path); err == nil || strings.Contains(err.Error(), "did not find") {
 			t.Errorf("%s: err = %v", name, err)
 		}
+	}
+}
+
+const storesJSON = `{"stores":[
+  {"name":"Fern's Goods","trades":12,"topItems":[{"pretty":"Corn"},{"pretty":"<color=red>Flour</color>"}]},
+  {"name":"Empty Shelf","trades":0,"topItems":[]}
+]}`
+
+func storesWidget(source string) Widget {
+	return Widget{
+		Name: "shops", Channel: "eco-trades", Title: "Shops",
+		Source: &WidgetSource{URL: source},
+		Rows:   &WidgetRows{Path: "stores", Limit: 10, Line: "{{name}} ({{trades}}): {{topItems.pretty}}"},
+	}
+}
+
+func TestWidgetURLSourceFillsRowsAndKeepsTheLastMessageOnAFailure(t *testing.T) {
+	body, status := storesJSON, http.StatusOK
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "eco-trades")}}
+	keeper := &widgetKeeper{
+		widget: storesWidget(server.URL + "/stores.json"), discord: discord, http: server.Client(), guilds: []string{"guild"},
+	}
+	refreshed(t, keeper, widgetPosted)
+	want := "Fern's Goods (12): Corn, Flour\nEmpty Shelf (0): none"
+	if got := discord.messages[0].Embeds[0].Description; got != want {
+		t.Fatalf("description %q, want %q", got, want)
+	}
+	refreshed(t, keeper, widgetUnmoved)
+
+	status = http.StatusBadGateway
+	if outcome, err := keeper.refresh(context.Background()); err == nil || outcome != widgetFailed {
+		t.Fatalf("a failing source refreshed as %q, %v", outcome, err)
+	}
+	body, status = `{"stores":[{"name":"Only","trades":1,"topItems":[{"pretty":"Corn"}]}]}`, http.StatusOK
+	refreshed(t, keeper, widgetEdited)
+	if discord.sends != 1 || discord.edits != 1 {
+		t.Fatalf("sends %d edits %d", discord.sends, discord.edits)
+	}
+}
+
+func TestWidgetURLSourceRejectsWhatItCannotRead(t *testing.T) {
+	big := widgetSourceBytes
+	t.Cleanup(func() { widgetSourceBytes = big })
+	widgetSourceBytes = 16
+	for name, body := range map[string]string{
+		"not json":  "<html>",
+		"null":      "null",
+		"too large": `{"stores":[],"padding":"xxxxxxxxxxxxxxxxxxxxxxxx"}`,
+		"trailing":  `{"stores":[`,
+	} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte(body))
+		}))
+		_, _, err := fetchWidget(context.Background(), storesWidget(server.URL), nil, server.Client())
+		server.Close()
+		if err == nil {
+			t.Errorf("%s: read as a payload", name)
+		}
+	}
+}
+
+// fakeTools answers every call with one structured result.
+type fakeTools struct {
+	result ToolResult
+	err    error
+	called string
+}
+
+type fakeToolSession struct {
+	ToolSession
+	tools *fakeTools
+}
+
+func (f *fakeTools) Open(context.Context) (ToolSession, error) {
+	return fakeToolSession{tools: f}, nil
+}
+
+func (s fakeToolSession) Call(_ context.Context, name string, _ map[string]any) (ToolResult, error) {
+	s.tools.called = name
+	return s.tools.result, s.tools.err
+}
+
+func (fakeToolSession) Close() error { return nil }
+
+func TestFetchWidgetReturnsPayloadAndImageVersionWithoutAKeeper(t *testing.T) {
+	picture := "a picture"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/image.png" {
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write([]byte(picture))
+			return
+		}
+		_, _ = w.Write([]byte(`{"open":3}`))
+	}))
+	t.Cleanup(server.Close)
+
+	fromURL := Widget{Name: "u", Image: server.URL + "/image.png", Source: &WidgetSource{URL: server.URL + "/s.json"}}
+	payload, version, err := fetchWidget(context.Background(), fromURL, nil, server.Client())
+	if err != nil || version == "" || payload.(map[string]any)["open"] == nil {
+		t.Fatalf("url source: %v, %q, %v", payload, version, err)
+	}
+
+	tools := &fakeTools{result: ToolResult{Structured: map[string]any{"open": 5}}}
+	fromTool := Widget{Name: "t", Image: fromURL.Image, Source: &WidgetSource{Server: "eco-game", Tool: "get_government"}}
+	payload, again, err := fetchWidget(context.Background(), fromTool, tools, server.Client())
+	if err != nil || again != version || payload.(map[string]any)["open"] != 5 {
+		t.Fatalf("tool source: %v, %q, %v", payload, again, err)
+	}
+	if tools.called == "" {
+		t.Fatal("the tool was never called")
+	}
+
+	tools.err = errors.New("down")
+	if _, _, err := fetchWidget(context.Background(), fromTool, tools, server.Client()); err == nil {
+		t.Fatal("a failed call returned a payload")
+	}
+	if _, _, err := fetchWidget(context.Background(), fromTool, nil, server.Client()); err == nil {
+		t.Fatal("a tool source filled with no roster")
+	}
+}
+
+func TestWidgetRowNamesOneFieldOfEachObjectInAList(t *testing.T) {
+	widget := Widget{
+		Name: "shops", Title: "Shops", Source: &WidgetSource{URL: "http://h/s"},
+		Rows: &WidgetRows{Path: "stores", Limit: 10, Line: "{{name}}: {{items.pretty}}"},
+	}
+	store := func(items ...any) map[string]any { return map[string]any{"name": "S", "items": items} }
+	embed, err := renderWidget(widget, map[string]any{"stores": []any{
+		store(map[string]any{"pretty": "Corn"}, map[string]any{"pretty": "a_b"}),
+		store(),
+	}}, "")
+	if err != nil || embed.Description != "S: Corn, a\\_b\nS: none" {
+		t.Fatalf("description %q, %v", embed.Description, err)
+	}
+	// One object without the field is a hole, so the last message stands.
+	_, err = renderWidget(widget, map[string]any{"stores": []any{
+		store(map[string]any{"pretty": "Corn"}, map[string]any{"other": "x"}),
+	}}, "")
+	if err == nil {
+		t.Fatal("an object missing the field rendered")
+	}
+	if got := resolveWidgetPath("stores.1.name", map[string]any{"stores": []any{store(), map[string]any{"name": "B"}}}, nil); got != "B" {
+		t.Fatalf("an index no longer selects: %v", got)
 	}
 }
