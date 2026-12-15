@@ -13,7 +13,7 @@ import (
 )
 
 // bd31e36 stated the cache hit rather than leaving it to be timed, and the
-// tests that shipped with it cover needsTools. See sirens-echo#520.
+// tests that shipped with it cover needsTools.
 
 // listingSpanAttributes opens the provider inside a recorded mcp.tools.list
 // span and returns what that span was told.
@@ -63,7 +63,7 @@ func liveToolServer(t *testing.T) string {
 }
 
 // unreachableToolServer is an address nothing is listening on, so a connect
-// reaches the network and fails. See sirens-echo#540.
+// reaches the network and fails.
 func unreachableToolServer(t *testing.T) string {
 	t.Helper()
 	server := httptest.NewServer(http.HandlerFunc(
@@ -75,7 +75,7 @@ func unreachableToolServer(t *testing.T) string {
 }
 
 // All three states on one table, because a field is only worth anything if the
-// cases it separates actually report differently. See sirens-echo#540.
+// cases it separates actually report differently.
 func TestTheListingAttributeSeparatesAllThreeStates(t *testing.T) {
 	t.Parallel()
 	provider := &MCPProvider{

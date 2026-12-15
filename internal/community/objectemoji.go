@@ -35,7 +35,7 @@ var emotiveRunes = &unicode.RangeTable{
 }
 
 // indicatorRunes are status dots, geometric shapes, and verdict marks. They
-// are legible and they are not objects, which is the line Kai drew on #203.
+// are legible and they are not objects.
 var indicatorRunes = &unicode.RangeTable{
 	R16: []unicode.Range16{
 		{Lo: 0x2190, Hi: 0x21FF, Stride: 1}, // arrows
@@ -62,7 +62,7 @@ func objectEmojiCount(reply string) (count int, refused bool) {
 	inCluster := false
 	for _, current := range reply {
 		// ASCII is never decorative, and Sk holds the grave accent, so
-		// scanning it would ban a code span. See sirens-echo#203.
+		// scanning it would ban a code span.
 		if current < 0x80 {
 			inCluster = false
 			continue

@@ -32,7 +32,7 @@ func threadSummonSession(t *testing.T, botID, threadOwner string) *discordgo.Ses
 }
 
 // A thread this service opened is its own conversation, so an ordinary message
-// in it summons. See sirens-echo#750.
+// in it summons.
 func TestMessageInServiceOwnedThreadSummons(t *testing.T) {
 	t.Parallel()
 	const botID = "bot-1"

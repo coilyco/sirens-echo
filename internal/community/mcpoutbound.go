@@ -9,7 +9,7 @@ import (
 )
 
 // outboundContext keeps the turn's end and trace, and drops its values: go-sdk
-// v1.7.0 sends an inbound caller's protocol version from there (COI-3407).
+// v1.7.0 sends an inbound caller's protocol version from there.
 func outboundContext(
 	turnCtx context.Context, bound time.Duration,
 ) (context.Context, context.CancelFunc) {

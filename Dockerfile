@@ -57,7 +57,7 @@ RUN echo "${SIRENS_ECHO_BUILD_NONCE}" > /tmp/.build-nonce
 # The tools image has agent-compose but not the composed catalogue, so this stage
 # fetches it, which is the one thing it adds: git. The ref floats on main by design,
 # so a rebuild takes the catalogue as it stands; override it to reproduce an older
-# bundle. See docs/sirens-echo-compose.md.
+# bundle.
 FROM tools AS compose
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
@@ -69,7 +69,7 @@ ARG AOS_CATALOG_HEAD
 USER root
 WORKDIR /src
 # The resolved commit is fetched rather than the branch re-resolved, because the
-# branch moves during the build and re-resolving raced it. See sirens-echo#1118.
+# branch moves during the build and re-resolving raced it.
 RUN set -eu; \
     if [ -z "${AOS_CATALOG_HEAD:-}" ]; then \
       echo "AOS_CATALOG_HEAD is required; resolve it with scripts/lib/catalog-head.sh" >&2; \
@@ -99,7 +99,7 @@ COPY --from=build /out/sirens-echo-prompt /usr/local/bin/sirens-echo-prompt
 RUN SIRENS_ECHO_COMPOSE_BIN=/usr/local/bin/sirens-echo-compose \
     bash scripts/stage-compose-sources.sh /out/bundles /tmp/aos-catalog
 # Every baked role must render a valid composed prompt, so one that failed to
-# compose stops the image here. See docs/sirens-echo-compose.md.
+# compose stops the image here.
 RUN sirens-echo-prompt --bundles /out/bundles
 ARG SIRENS_ECHO_BUILD_NONCE=
 RUN echo "${SIRENS_ECHO_BUILD_NONCE}" > /tmp/.build-nonce
@@ -110,18 +110,17 @@ USER root
 WORKDIR /app
 COPY --from=build --chown=1000:1000 /out/sirens-echo /usr/local/bin/sirens-echo
 # Shipped so another layer can expand the same allowlist with catalogues this
-# build cannot see. See docs/sirens-echo-compose.md.
+# build cannot see.
 COPY --from=build --chown=1000:1000 /out/sirens-echo-compose /usr/local/bin/sirens-echo-compose
 # Deploy's CI invokes this against the ConfigMap before applying it, so it has
-# to reach the released image and not only the build stage. See #628.
+# to reach the released image and not only the build stage.
 COPY --from=build --chown=1000:1000 /out/sirens-echo-access-check /usr/local/bin/sirens-echo-access-check
 COPY --from=build --chown=1000:1000 /out/sirens-echo-slack-access-check /usr/local/bin/sirens-echo-slack-access-check
 # The same shape, for the field where divergence from the image is a bug rather
 # than a preference. Run from the image it compares a deploy-owned definition
-# against the tree this image actually carries. See sirens-echo#973.
+# against the tree this image actually carries.
 COPY --from=build --chown=1000:1000 /out/sirens-echo-definition-check /usr/local/bin/sirens-echo-definition-check
-# The gateway intake, run as its own Deployment from this image. See
-# docs/sirens-echo-jobs.md.
+# The gateway intake, run as its own Deployment from this image.
 COPY --from=build --chown=1000:1000 /out/sirens-echo-intake /usr/local/bin/sirens-echo-intake
 COPY --chown=1000:1000 scripts/stage-compose-sources.sh /app/scripts/stage-compose-sources.sh
 COPY --chown=1000:1000 agent /app/agent

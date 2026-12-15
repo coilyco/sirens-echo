@@ -12,8 +12,7 @@ import (
 	"time"
 )
 
-// The store is an interface because the deployment picks the backend. See
-// docs/sirens-echo-jobs.md.
+// The store is an interface because the deployment picks the backend.
 
 // ErrJobNotFound is returned for an id the store does not hold.
 var ErrJobNotFound = errors.New("job not found")
@@ -35,7 +34,7 @@ type JobStore interface {
 	// the write. A refused move leaves the stored record untouched.
 	Transition(id string, next JobState, mutate func(*Job)) (Job, error)
 	// Update applies mutate to a stored job without moving it under the state
-	// machine, for a writer whose subject is not the state. See issue 620.
+	// machine, for a writer whose subject is not the state.
 	Update(id string, mutate func(*Job)) (Job, error)
 }
 
@@ -355,7 +354,7 @@ func RecoverStrandedJobs(store JobStore, ids []string, outcome string) ([]Job, e
 }
 
 // SettleDroppedJobs moves jobs a restart left queued to failed, because
-// nothing requeues one. See docs/sirens-echo-jobs.md.
+// nothing requeues one.
 func SettleDroppedJobs(store JobStore, ids []string, outcome string) ([]Job, error) {
 	return settleInterrupted(store, ids, outcome, map[JobState]JobState{
 		JobQueued: JobFailed,
@@ -397,7 +396,7 @@ func StrandedJobIDs(jobs []Job) []string {
 }
 
 // DroppedJobIDs lists the jobs a restart found queued. They are dropped rather
-// than stranded, because no worker ever held one. See sirens-echo#878.
+// than stranded, because no worker ever held one.
 func DroppedJobIDs(jobs []Job) []string {
 	return jobIDsInState(jobs, JobQueued)
 }

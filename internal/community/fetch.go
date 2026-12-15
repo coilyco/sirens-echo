@@ -204,7 +204,7 @@ func hostAllowed(host, allowed string) bool {
 		return false
 	}
 	// Every label before the suffix has to be a label. Naming the bad shapes
-	// one at a time left nine standing. See sirens-echo#726.
+	// one at a time left nine standing.
 	prefix := host[:len(host)-len(suffix)-1]
 	if prefix == "" {
 		return false
@@ -218,7 +218,7 @@ func hostAllowed(host, allowed string) bool {
 }
 
 // validHostLabel accepts what a hostname label may be, rather than refusing
-// what it may not. See sirens-echo#726.
+// what it may not.
 func validHostLabel(label string) bool {
 	// 63 octets is the label limit, and an empty label is the doubled dot.
 	if len(label) == 0 || len(label) > 63 {

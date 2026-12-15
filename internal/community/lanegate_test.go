@@ -9,7 +9,7 @@ import (
 )
 
 // The lane guard refuses a gate run from main when AGENTS.md frontmatter
-// declares pull-request-and-merge. Behaviour, not source text. See issue 329.
+// declares pull-request-and-merge. Behaviour, not source text.
 
 // laneFixture is a throwaway repository, because the guard reads a branch name
 // and a declared workflow and nothing else about the tree.

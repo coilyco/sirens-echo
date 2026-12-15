@@ -107,7 +107,7 @@ func TestContentIsRefusedForTheSameReasonAReplyIs(t *testing.T) {
 }
 
 // Row 2, the other direction: an unwired validator must not become an
-// unchecked path to a member. See sirens-echo#621 for that shape.
+// unchecked path to a member.
 func TestContentWithoutAValidatorIsRefused(t *testing.T) {
 	t.Parallel()
 	sink := &recordingContentSink{}
@@ -143,7 +143,7 @@ func TestTheFloodBoundRefusesRatherThanDropping(t *testing.T) {
 }
 
 // The window opens on the first message and closes ten minutes later, which
-// is the other half of the ceiling Kai decided on sirens-echo#236.
+// is the other half of the ceiling.
 func TestTheAnswerWindowClosesOnTime(t *testing.T) {
 	t.Parallel()
 	moment := time.Now()
@@ -271,7 +271,7 @@ func TestContentAndProgressDoNotShareABound(t *testing.T) {
 }
 
 // A re-execution repeats the executor's emits. The member must not read the
-// same paragraph twice. See sirens-echo#621.
+// same paragraph twice.
 
 // storedJob puts a real job in a real store, so the effect guard is exercised
 // against the machinery rather than a stub of it.

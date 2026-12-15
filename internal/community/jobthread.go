@@ -6,7 +6,7 @@ import (
 )
 
 // A thread binds to the job it is about, so a follow-up needs no id. The
-// binding is on the record. See docs/sirens-echo-commands.md.
+// binding is on the record.
 
 // BindJobToThread records the thread a job owns. The binding is set once, so a
 // thread cannot be repointed at a different job later.
@@ -31,7 +31,7 @@ func BindJobToThread(store JobStore, id, threadID string) (Job, error) {
 		}
 	}
 	// Not a transition: the state read above goes stale the moment the runner
-	// starts the job, and naming it here loses the binding. See issue 620.
+	// starts the job, and naming it here loses the binding.
 	return store.Update(id, func(target *Job) {
 		target.Origin.ThreadID = threadID
 	})

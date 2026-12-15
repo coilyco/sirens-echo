@@ -7,7 +7,6 @@ import (
 )
 
 // A mark that describes work in flight stops being true when the turn ends.
-// See sirens-echo#475.
 
 // clearingReactor records both directions, so a test can tell a mark that was
 // never applied from one applied and then removed.

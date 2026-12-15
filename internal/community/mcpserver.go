@@ -32,7 +32,7 @@ type TurnOutput struct {
 }
 
 // serverInstructions says what this deployment is, so a client holding several
-// servers can tell an agent from a data source. See sirens-echo#647.
+// servers can tell an agent from a data source.
 func (a *Agent) serverInstructions() string {
 	identity := strings.TrimSpace(a.cfg.Definition.Identity)
 	if identity == "" {

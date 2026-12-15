@@ -65,7 +65,7 @@ type exceptionSpec struct {
 	stage    string
 	outcome  string
 	// fault separates a caller mistake from a service failure. The stage cannot
-	// do it: prompt_failed is an MCP failure on the HTTP path. See issue 159.
+	// do it: prompt_failed is an MCP failure on the HTTP path.
 	fault string
 }
 
@@ -141,7 +141,7 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		fault:    faultService,
 	},
 	// Split from tool_call_failed so a trace can confirm a timeout rather than
-	// leaving the duration to imply one. See sirens-echo#873.
+	// leaving the duration to imply one.
 	exceptionMCPToolCallTimedOut: {
 		typeName: "sirens_echo.mcp.tool_call_timed_out",
 		message:  "MCP tool call exceeded its deadline.",
@@ -150,7 +150,6 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		fault:    faultService,
 	},
 	// The tool answered and reported its own failure, so the turn continues.
-	// See docs/sirens-echo-telemetry.md.
 	exceptionMCPToolReportedError: {
 		typeName: "sirens_echo.mcp.tool_reported_error",
 		message:  "An MCP tool reported its own call as failed.",
@@ -215,7 +214,7 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		fault:    faultService,
 	},
 	// Silence is not the same failure as a slow answer, and the whole point of
-	// the idle timeout is being able to say which. See sirens-echo#171.
+	// the idle timeout is being able to say which.
 	exceptionModelSilent: {
 		typeName: "sirens_echo.model.silent",
 		message:  "The model backend sent nothing within the idle timeout.",
@@ -289,7 +288,7 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		fault:    faultService,
 	},
 	// The jobs stage. Its own stage rather than http, because a job outlives
-	// the request that submitted it. See docs/sirens-echo-jobs.md.
+	// the request that submitted it.
 	exceptionJobRequestInvalid: {
 		typeName: "sirens_echo.jobs.request_invalid",
 		message:  "The job request body is not valid JSON.",
@@ -312,7 +311,7 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		fault:    faultCaller,
 	},
 	// Separate from rejected, because a refusal a retry can never satisfy must
-	// not read as a request the caller could correct. See sirens-echo#825.
+	// not read as a request the caller could correct.
 	exceptionJobNotPermitted: {
 		typeName: "sirens_echo.jobs.not_permitted",
 		message:  "The principal is not granted this job kind.",

@@ -10,7 +10,6 @@ import (
 )
 
 // A role snapshot records what a baked bundle selected, not what it says.
-// See docs/sirens-echo-compose.md.
 
 // bundleManifest is the subset of agent-compose's manifest this repository
 // gates on. Digests are deliberately absent.

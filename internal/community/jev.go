@@ -14,7 +14,7 @@ import (
 	"github.com/coilyco/sirens-echo/internal/community/systemone"
 )
 
-// route.jev runs between context.assemble and the content gate (sirens-echo#8050).
+// route.jev runs between context.assemble and the content gate.
 // PR 1 computes and traces the decision; consuming it is a follow-up.
 
 // RouteFamily is the closed set of questions route.jev asks. Every family
@@ -177,7 +177,7 @@ func gameFociOnDisk(localSkillRoots []string) map[string]string {
 }
 
 // shapeOptions reads the live reaction and phrase registries rather than a
-// hardcoded list, since both are still changing (sirens-echo#8050).
+// hardcoded list, since both are still changing.
 func (a *Agent) shapeOptions() []systemone.Criterion {
 	options := []systemone.Criterion{
 		{Name: "full", Description: "An ordinary answer: the main model runs as it does today."},

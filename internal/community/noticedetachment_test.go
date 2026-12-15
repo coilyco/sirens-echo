@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// notifyFailure detaches twice and its comment names one. See sirens-echo#627.
+// notifyFailure detaches twice and its comment names one.
 
 // deadlineTurn records the context its Reply was handed, so a test can ask what
 // survived the detachment rather than inferring it from the send succeeding.

@@ -17,7 +17,7 @@ import (
 )
 
 // A rejection was attributable to the model and not to the check that made it,
-// and seconds of every turn had no span at all. See sirens-echo#652.
+// and seconds of every turn had no span at all.
 
 // answeringClient returns one fixed reply, so a test picks which check refuses.
 type answeringClient struct{ reply string }
@@ -105,7 +105,7 @@ func TestARefusedReplyCarriesTheReasonItWasRefused(t *testing.T) {
 }
 
 // The exception fields are the catalog's, and a refusal reason is runtime data.
-// Recording the reason must not have routed it through them. See #795.
+// Recording the reason must not have routed it through them.
 func TestARefusalReasonStaysOutOfTheExceptionFields(t *testing.T) {
 	t.Parallel()
 	spans, _ := recordedTurn(t, "The roster is posted in #invented-room each cycle.")
@@ -273,7 +273,7 @@ func TestAnUndeliveredReplyIsNotRecordedAsDelivered(t *testing.T) {
 }
 
 // The rejection that ends a turn as model_failed is the completion layer's own
-// contract check, and it used to record only an attempt count. See #651.
+// contract check, and it used to record only an attempt count.
 func TestARepairRecordsWhatItRefused(t *testing.T) {
 	t.Parallel()
 	// The exact answer sirens-echo#651 reports, which is first person and so

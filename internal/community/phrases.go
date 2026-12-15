@@ -104,7 +104,7 @@ func (r PhraseRegistry) Configured() bool { return len(r.Phrases) > 0 }
 func Invoked(reply string) bool { return phraseInvocation.MatchString(reply) }
 
 // InvokedKeys names the keys a reply invoked, in order. The registry authors
-// these, so a caller may use one as a metric label. See sirens-echo#176.
+// these, so a caller may use one as a metric label.
 func InvokedKeys(reply string) []string {
 	matches := phraseInvocation.FindAllStringSubmatch(reply, -1)
 	keys := make([]string, 0, len(matches))
@@ -115,10 +115,10 @@ func InvokedKeys(reply string) []string {
 }
 
 // Terminal reports whether one invocation is the whole reply. A prefix returns
-// every padding problem the registry exists to prevent. See sirens-echo#176.
+// every padding problem the registry exists to prevent.
 func Terminal(reply string) bool {
 	// Exactly one. Stripping them all and finding nothing left was also true of
-	// two, and two phrases is not a phrase. See sirens-echo#613.
+	// two, and two phrases is not a phrase.
 	if len(phraseInvocation.FindAllStringIndex(reply, -1)) != 1 {
 		return false
 	}

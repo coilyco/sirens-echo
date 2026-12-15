@@ -13,8 +13,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-// How a queue-mode worker takes the Discord events an intake wrote. See
-// docs/sirens-echo-jobs.md.
+// How a queue-mode worker takes the Discord events an intake wrote.
 
 // Discord refuses an interaction answered more than three seconds after it was
 // sent, so an older one is dropped rather than answered into an error.

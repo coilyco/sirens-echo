@@ -47,7 +47,7 @@ type TranscriptEntry struct {
 	// it a screenshot reads as text alone. See docs/sirens-echo-untrusted-input.md.
 	Attachments []string
 	// ReplyTo is the message this one answers. A reply names its subject, and
-	// the channel's latest message is not it. See sirens-echo#579.
+	// the channel's latest message is not it.
 	ReplyTo *ReplySubject
 	// Comments is how many of the author's comments this entry carries. More
 	// than one is a coalesced turn. See docs/sirens-echo-admission.md.
@@ -171,11 +171,11 @@ func cleanMediaType(value string) string {
 }
 
 // BuildSystemPrompt joins the prompt sections with a blank line. An empty
-// section drops out. See docs/sirens-echo-prompt.md.
+// section drops out.
 func BuildSystemPrompt(definition Definition, principal Principal, composed, localSkillpack string) string {
 	sections := []string{
 		// The org relationship is a knowledge source rather than a string here.
-		// See .agents/skills/coilyco-org and docs/sirens-echo-compose.md.
+		// See .agents/skills/coilyco-org.
 		fmt.Sprintf(`You are %s, an agent running the custom sirens-echo harness.
 You are a part of the coilyco Gaming Robotics Division.`, definition.Identity),
 		pronounPolicy,
@@ -360,7 +360,7 @@ func ValidateSystemPrompt(definition Definition, principal Principal, prompt str
 	}
 	if definition.Composed {
 		// Anchored on the stable half of each line, since upstream owns the card's
-		// wording and revises it. See docs/sirens-echo-compose.md.
+		// wording and revises it.
 		for _, required := range []string{
 			"<composed-identity>",
 			"Agent-compose assigned",
@@ -398,7 +398,7 @@ func validateSharedPolicy(definition Definition, principal Principal, prompt str
 		pronounPolicy,
 		identityPolicy,
 		// Shared rather than neutral-only: the 14-of-15 breach was measured on
-		// the social lane against its real composed bundle (#843).
+		// the social lane against its real composed bundle.
 		boundaryBrevityPolicy,
 		coveragePolicy,
 	}
@@ -484,7 +484,7 @@ func (p TurnPrompt) Supplied() string {
 }
 
 // BuildTurnPrompt splits the turn into the conversation around it and the
-// request itself. See docs/sirens-echo-prompt.md.
+// request itself.
 func BuildTurnPrompt(
 	system string,
 	history []TranscriptEntry,
@@ -498,13 +498,13 @@ func BuildTurnPrompt(
 }
 
 // turnLocated is an optional turn capability, like the reactor. A transport
-// that can say which room it is in declares it. See sirens-echo#1032.
+// that can say which room it is in declares it.
 type turnLocated interface {
 	LocationLabel() string
 }
 
 // withTurnLocation says where this turn is happening, in the turn context
-// rather than the system prompt. See docs/sirens-echo-prompt.md.
+// rather than the system prompt.
 func withTurnLocation(assembled string, turn turnIO) string {
 	located, ok := turn.(turnLocated)
 	if !ok {

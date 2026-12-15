@@ -9,7 +9,7 @@ import (
 )
 
 // The inventory is public-only because it carries no credential, not because it
-// filters. That is the property worth testing. See sirens-echo#642.
+// filters. That is the property worth testing.
 
 const orgReposJSON = `[
  {"name":"sirens-echo","full_name":"coilyco-gaming/sirens-echo","description":"a harness",
@@ -142,7 +142,7 @@ func TestTheToolSaysItIsPublicOnly(t *testing.T) {
 	}
 }
 
-// The file read, sibling to the inventory. See sirens-echo#679.
+// The file read, sibling to the inventory.
 
 // fileServer records the request and serves the body.
 func fileServer(t *testing.T, body string, status int) (*repoInventorySession, *string, *http.Header) {

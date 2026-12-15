@@ -9,7 +9,7 @@ import (
 )
 
 // 447 and e5c9163 stopped the two code surfaces drifting apart. The doc is a
-// third copy and nothing related it to either. See sirens-echo#447.
+// third copy and nothing related it to either.
 
 const glyphDoc = "sirens-echo-tool-markup.md"
 

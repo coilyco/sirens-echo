@@ -33,7 +33,7 @@ func silentTurnAgent(client CompletionClient) *Agent {
 }
 
 // A turn that already spoke through a tool does not answer twice (#895), and
-// marks the message rather than end silent (#8364).
+// marks the message rather than end silent.
 func TestATurnThatAlreadyAnsweredThroughAToolMarksTheMessage(t *testing.T) {
 	t.Parallel()
 	agent := silentTurnAgent(answeredThroughToolClient{})
@@ -70,7 +70,7 @@ func TestAnUnmarkableTurnThatAnsweredThroughAToolReportsTheReaction(t *testing.T
 }
 
 // readOnlyBlankClient reads and then says nothing, the Discord shape of the
-// probes that came back blank over /v1/turn (sirens-echo#8326, #8328).
+// probes that came back blank over /v1/turn.
 type readOnlyBlankClient struct{}
 
 func (readOnlyBlankClient) Complete(

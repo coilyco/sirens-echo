@@ -9,7 +9,7 @@ import (
 )
 
 // The pointers were decorative: `Read references/x.md` instructed the model to
-// read something already above it in the same prompt. See sirens-echo#859.
+// read something already above it in the same prompt.
 
 // skillRoot writes one root with an inline reference and an optional one.
 func skillRoot(t *testing.T) string {

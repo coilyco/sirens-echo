@@ -9,7 +9,7 @@ import (
 )
 
 // reactionRefused existed and fired on nothing, so the state most specifically
-// about a content boundary was silent on the only one. See sirens-echo#447.
+// about a content boundary was silent on the only one.
 
 // reactionNames are the four states, checked against the file that declares
 // them so a fifth cannot be added without meeting this test.

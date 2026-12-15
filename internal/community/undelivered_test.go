@@ -10,7 +10,7 @@ import (
 )
 
 // A reply that was composed and did not arrive left the member with silence,
-// which is indistinguishable from being ignored. See issue 137.
+// which is indistinguishable from being ignored.
 
 // recordingTurn accepts the notice and records it. The reply that failed did so
 // before this path is reached, so the notice send is the first call here.
@@ -76,7 +76,7 @@ func (t *alwaysRefusingTurn) Reply(context.Context, string) error {
 }
 
 // The reply failing and its notice failing are different member outcomes: one
-// got nothing, the other got the answer and no apology. See #675.
+// got nothing, the other got the answer and no apology.
 
 // The notice keeps reporting its own failure, which TestAnUndeliverableNotice
 // above relies on, and the turn no longer inherits that verdict.

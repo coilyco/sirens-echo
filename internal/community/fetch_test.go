@@ -7,7 +7,7 @@ import (
 )
 
 // An arbitrary-URL fetch runs inside the cluster, so the allowlist is the
-// feature and the fetching is the easy part. See sirens-echo#412.
+// feature and the fetching is the easy part.
 
 func fetchSessionFor(t *testing.T, hosts ...string) *fetchSession {
 	t.Helper()
@@ -106,7 +106,7 @@ func TestTheAllowlistIsReadFromOneString(t *testing.T) {
 }
 
 // The tailnet is carrier-grade NAT, which IsPrivate does not cover, so it read
-// as public to every predicate in the guard. See sirens-echo#428.
+// as public to every predicate in the guard.
 func TestTheTailnetRangeIsRefused(t *testing.T) {
 	t.Parallel()
 	for _, address := range []string{
@@ -153,7 +153,7 @@ func TestTheGuardKeepsItsExistingReachAndRefusals(t *testing.T) {
 }
 
 // A page cut at the cap used to come back looking whole, so the model answered
-// from a document whose ending it never saw. See sirens-echo#435.
+// from a document whose ending it never saw.
 func TestATruncatedPageSaysSo(t *testing.T) {
 	t.Parallel()
 	oversized := []byte(strings.Repeat("a", maxFetchBytes+1))
@@ -199,8 +199,7 @@ func TestTruncationDoesNotSplitARune(t *testing.T) {
 	}
 }
 
-// Two gaps in the wildcard, both found by probing rather than reading. See
-// sirens-echo#668.
+// Two gaps in the wildcard, both found by probing rather than reading.
 
 // A host whose first label is empty carries the suffix and names nothing, so
 // the allowlist must not be the stage that says yes to it.

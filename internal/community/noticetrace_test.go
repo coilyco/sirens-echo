@@ -9,7 +9,7 @@ import (
 )
 
 // A member reporting "it said no and I do not know why" should be handing over
-// a query. See sirens-echo#336.
+// a query.
 
 func tracedContext(t *testing.T) (context.Context, string) {
 	t.Helper()
@@ -40,7 +40,7 @@ func TestNoticeCarriesTheTraceID(t *testing.T) {
 }
 
 // Both lines have to survive the notice shape, or a member cannot tell a
-// harness string from model output. See docs/sirens-echo-delivery.md.
+// harness string from model output.
 func TestBothNoticeLinesKeepTheHarnessShape(t *testing.T) {
 	t.Parallel()
 	ctx, _ := tracedContext(t)

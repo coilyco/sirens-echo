@@ -11,7 +11,7 @@ import (
 )
 
 // A delivery failure that records only that it failed cannot be diagnosed, and
-// the reply it dropped was already paid for. See issue 292.
+// the reply it dropped was already paid for.
 
 func attrValue(attrs []slog.Attr, key string) (slog.Value, bool) {
 	for _, attr := range attrs {
@@ -115,7 +115,7 @@ func TestTheCauseAgreesWithTheNoticeAMemberReads(t *testing.T) {
 }
 
 // A budget this service chose is not Discord failing to answer, and reading a
-// run of them as an outage is the mistake the split prevents. See #648.
+// run of them as an outage is the mistake the split prevents.
 func TestASendWeAbandonedIsNotASendDiscordIgnored(t *testing.T) {
 	t.Parallel()
 	for _, testCase := range []struct {
@@ -165,7 +165,7 @@ func TestARestErrorIsStillClassifiedByItsStatus(t *testing.T) {
 }
 
 // The sentence above was true of the comment and not of the code: only a bare
-// rejection was passed, and a joined one reported abandoned. See #292.
+// rejection was passed, and a joined one reported abandoned.
 func TestARejectionKeepsItsVerdictBesideAContextError(t *testing.T) {
 	t.Parallel()
 	rejection := func() *discordgo.RESTError {
@@ -202,7 +202,7 @@ func TestARejectionKeepsItsVerdictBesideAContextError(t *testing.T) {
 }
 
 // Thirteen of fourteen classified turn failures were stage failures wearing a
-// Discord verdict, which is why every sample read no_response. See #292.
+// Discord verdict, which is why every sample read no_response.
 func TestATurnThatNeverSentIsNotADiscordVerdict(t *testing.T) {
 	t.Parallel()
 	for name, err := range map[string]error{

@@ -7,7 +7,7 @@ import (
 )
 
 // The render half lands before the prompt half, because the reverse is what
-// puts a raw marker in a member's channel. See sirens-echo#588.
+// puts a raw marker in a member's channel.
 
 func phraseAgent(t *testing.T) *Agent {
 	t.Helper()
@@ -86,7 +86,7 @@ func TestAKnownKeyRendersItsPhrase(t *testing.T) {
 }
 
 // An unknown key fails the turn, which reaches the member as a canned notice
-// rather than as model prose. See sirens-echo#176.
+// rather than as model prose.
 func TestAnUnknownKeyIsRefused(t *testing.T) {
 	t.Parallel()
 	got, err := phraseAgent(t).renderPhrases(context.Background(), "{{phrase:invented}}")

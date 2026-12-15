@@ -8,7 +8,7 @@ import (
 )
 
 // A listing that never left the process and one that did are different events.
-// Duration was doing the work of a field. See sirens-echo#520.
+// Duration was doing the work of a field.
 
 // The seam the span attribute reports. A fresh cache lists nothing, so a
 // per-turn lookup is not a per-turn round trip.

@@ -6,7 +6,7 @@ import (
 )
 
 // A validator rejection stops discarding a well-formed reply, and the split is
-// what the reply would cost a member rather than which rule fired. See #651.
+// what the reply would cost a member rather than which rule fired.
 
 // A style rule is about how an answer reads, so the answer still lands.
 func TestAQualityRefusalStillReachesTheMember(t *testing.T) {

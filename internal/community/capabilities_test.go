@@ -12,7 +12,7 @@ import (
 )
 
 // The state this reports is the one that costs two greps across two
-// repositories to establish today. See sirens-echo#539.
+// repositories to establish today.
 
 // capabilityLine captures what the line actually emits. telemetryOrNoop writes
 // to io.Discard, so a test built on it asserts against an empty string.

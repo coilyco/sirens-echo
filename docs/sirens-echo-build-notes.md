@@ -11,8 +11,7 @@ has no coverage anywhere, which is the silent-success shape docs/sirens-echo-tes
 exists to catch.
 
 Its DSN is scoped to the `job store SQL` step rather than the job, so the suite above it
-still skips those tests and scripts/test-skips.allow stays true locally and in CI alike. See
-docs/sirens-echo-jobs.md.
+still skips those tests and scripts/test-skips.allow stays true locally and in CI alike.
 
 That step runs through ci-job-store-sql.sh rather than a bare `go test`, because go test
 prints ok for a skip: a service that never came up would otherwise leave the one step whose
@@ -20,7 +19,7 @@ job is to run that SQL green having run none of it.
 
 THE ROLE COMPOSE CHECK runs here as well as at Dockerfile step 26. The image build is what
 stops a bad image. This step is what says so in seconds rather than two thirds of the way
-through a build. See docs/sirens-echo-compose.md.
+through a build.
 
 This repository is public, so every job runs on a GitHub-hosted runner (COI-3096). The
 pre-commit step is left out until the hook pin moves to GitHub (COI-3019), because a hosted
@@ -31,7 +30,7 @@ runner cannot clone the Forgejo URL it names.
 The community librarian, authored here rather than in the Core Roster because the seat
 serves the community lanes alone. Single-role package, so no boundary or adjacency entities:
 their owners and targets are not defined roles here, and the charter body carries the
-hand-offs instead. See docs/sirens-echo-compose.md.
+hand-offs instead.
 
 ## `agent/compose/request.kdl`
 
@@ -49,14 +48,13 @@ Every source uses `declaration=`, never `root=`. With `root=` the source reposit
 job-search, and LinkedIn context because they serve Kai rather than a public Discord agent.
 That binding is also what makes `ops` safe here: agentic-os-kai binds infrastructure,
 deploy, and hardware to that role, and a declaration admits none of it, so Echo composes the
-operator charter without the estate. See docs/sirens-echo-compose.md.
+operator charter without the estate.
 
 ## `agent/compose/roles.kdl`
 
 The allowlist, in agent-compose's own role-graph format. Globs are fine here:
 scripts/stage-compose-sources.sh expands them against the pinned catalogue and fails on any
-match in the denied set, so a pattern cannot quietly reach private context. See
-docs/sirens-echo-compose.md.
+match in the denied set, so a pattern cannot quietly reach private context.
 
 This file is purely additive. It grants a role its allowlisted skills and does not decide
 which roles exist: the agent-compose roster does, and the build bakes a bundle for every
@@ -65,7 +63,7 @@ deliberately bare agent, and a role added to agent-compose later needs no change
 
 It declares no ordinary-skill provider repositories. Sources reach a bundle through the
 request's declaration entries, which is the reviewed path, and a globalized provider would
-bypass that review. See docs/sirens-echo-compose.md.
+bypass that review.
 
 Patterns expand only against the composed catalogues the build passes, and both the
 Dockerfile and role-drift-check pass public agentic-os alone. An agentic-os-kai skill named

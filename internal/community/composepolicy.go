@@ -10,7 +10,7 @@ import (
 )
 
 // The role graph is agent-compose's own format, so the allowlist stays terse
-// and globbed. See docs/sirens-echo-compose.md.
+// and globbed.
 
 // DeniedComposedSkills must never reach an agent that answers strangers. Every
 // name must resolve, which is what VerifyDenyListResolves holds true.
@@ -196,7 +196,7 @@ func RenderDeclaration(id string, names []string) string {
 }
 
 // CheckGraphRoles refuses an allowlist entry for a role the roster does not
-// have. See docs/sirens-echo-compose.md.
+// have.
 func CheckGraphRoles(graph RoleGraph, roster []string) error {
 	known := make(map[string]bool, len(roster))
 	for _, role := range roster {
@@ -220,7 +220,7 @@ func CheckGraphRoles(graph RoleGraph, roster []string) error {
 }
 
 // checkGraphGlobals refuses a globalized private repository. The graph declares
-// none today, and this keeps re-adding one from being quiet. See #126.
+// none today, and this keeps re-adding one from being quiet.
 func CheckGraphGlobals(graph RoleGraph) error {
 	for _, id := range graph.Globals {
 		path, declared := graph.Repositories[id]

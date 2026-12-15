@@ -8,7 +8,7 @@ import (
 )
 
 // A job command's id-less fallback could never resolve, because nothing wrote
-// the binding it reads. See sirens-echo#620.
+// the binding it reads.
 
 // commandAgent runs commands against a memory store, which is what a job
 // submission needs and all this exercises.
@@ -138,7 +138,7 @@ func (s racingStore) Get(id string) (Job, error) {
 }
 
 // Binding named the state it had just read, and queued is not reachable from
-// running, so a job the runner started first lost its thread. See issue 620.
+// running, so a job the runner started first lost its thread.
 func TestBindingSurvivesTheRunnerStartingTheJob(t *testing.T) {
 	t.Parallel()
 	store := racingStore{NewMemoryJobStore(nil)}

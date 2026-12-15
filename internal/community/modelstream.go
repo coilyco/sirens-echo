@@ -186,7 +186,7 @@ func readModelStream(
 			for _, delta := range first.Delta.ToolCalls {
 				call, known := calls[delta.Index]
 				// Some backends send parallel calls whole, all at index 0, which
-				// joined two names into one call. See sirens-echo#8071.
+				// joined two names into one call.
 				if !known || startsAnotherCall(call, delta) {
 					call = &assembledToolCall{}
 					calls[delta.Index] = call

@@ -8,7 +8,7 @@ import (
 )
 
 // Labels for the Complete returns failureCause leaves in stage_failed. They
-// add no class, so no notice or alert moves. See COI-2058.
+// add no class, so no notice or alert moves.
 var (
 	ErrRepairToolCall = errors.New("tool call during response repair")
 	ErrNoToolRoster   = errors.New("tool requested with no MCP roster")

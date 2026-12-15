@@ -8,7 +8,7 @@ import (
 )
 
 // The reference half of a skill, read when it is relevant rather than every
-// turn. See docs/sirens-echo-prompt.md.
+// turn.
 
 const (
 	skillToolServer = "skills"

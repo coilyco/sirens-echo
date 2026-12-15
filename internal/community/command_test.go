@@ -24,7 +24,7 @@ func TestEveryDeclaredCommandIsValid(t *testing.T) {
 }
 
 // The schema is the authority on arguments, so an undeclared one is refused
-// rather than ignored. Ignoring lets a caller believe it took effect. See #147.
+// rather than ignored. Ignoring lets a caller believe it took effect.
 func TestUndeclaredArgumentsAreRefusedNotIgnored(t *testing.T) {
 	t.Parallel()
 	command, ok := LookupCommand("echo", nil)

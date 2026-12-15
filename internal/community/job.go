@@ -7,8 +7,7 @@ import (
 	"time"
 )
 
-// A job is a unit of work that outlives the turn that created it. See
-// docs/sirens-echo-jobs.md.
+// A job is a unit of work that outlives the turn that created it.
 
 // JobState is the closed set of states a job can be in. It is a metric label,
 // so it never carries an identifier.
@@ -84,7 +83,7 @@ type Job struct {
 	// IdempotencyKey collapses a redelivered submission onto one job.
 	IdempotencyKey string `json:"idempotency_key"`
 	// Principal is the account that asked, carried from the start because
-	// adding an owner later is worse. It grants nothing. See docs/sirens-echo-jobs.md.
+	// adding an owner later is worse. It grants nothing.
 	Principal string `json:"principal"`
 	// Kind names what the job does, from a closed set the harness declares.
 	Kind      string    `json:"kind"`
@@ -98,7 +97,7 @@ type Job struct {
 	// Outcome is a short harness-authored phrase, never upstream error text.
 	Outcome string `json:"outcome,omitempty"`
 	// Attempts counts executions started, so a restart cannot look like a
-	// first run. See docs/sirens-echo-jobs.md.
+	// first run.
 	Attempts int `json:"attempts"`
 	// Effects records what the job has already applied, so a resumed job does
 	// not double-apply. Keys are step names the job kind declares.

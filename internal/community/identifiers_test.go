@@ -52,7 +52,7 @@ func TestIdentifierGuardRefusesEndpointAndSecretValues(t *testing.T) {
 }
 
 // Configured, not secret. Guarding them made a channel link unsayable in every
-// form, which is what issue 289 measured. Kai decided they come out.
+// form, which is what issue 289 measured.
 func TestIdentifierGuardAdmitsChannelAndGuildIDs(t *testing.T) {
 	t.Parallel()
 	guard := guardFixture(t)
@@ -73,7 +73,7 @@ func TestIdentifierGuardAdmitsChannelAndGuildIDs(t *testing.T) {
 }
 
 // The half that must not move. An @-mention is the shape a successful
-// exfiltration takes, so markup earns no exemption. See issue 289.
+// exfiltration takes, so markup earns no exemption.
 func TestIdentifierGuardStillRefusesThePrincipalIDInEveryShape(t *testing.T) {
 	t.Parallel()
 	guard := guardFixture(t)

@@ -10,7 +10,7 @@ import (
 )
 
 // Content is an answer, so it is ordered, never edited, and validated the way
-// a reply is. Progress is a status line and stays what it was. See #356.
+// a reply is. Progress is a status line and stays what it was.
 
 // JobContentReporter delivers one ordered message of a job's answer. It is a
 // sibling of JobProgressReporter rather than a change to it.
@@ -51,7 +51,7 @@ func (c *contentCounter) moment() time.Time {
 }
 
 // contentEffectStep names the message a job has already delivered. Keyed by
-// position, because that is what a re-execution repeats. See sirens-echo#621.
+// position, because that is what a re-execution repeats.
 func contentEffectStep(sequence int) string {
 	return fmt.Sprintf("content:%d", sequence)
 }
@@ -125,7 +125,7 @@ func (r *JobRunner) contentFor(ctx context.Context, job Job) func(string) error 
 			return err
 		}
 		// A re-execution repeats the executor's emits. Recorded per position, so
-		// the second run skips what the first delivered. See sirens-echo#621.
+		// the second run skips what the first delivered.
 		step := contentEffectStep(counter.sequence(job.ID))
 		if r.Store != nil {
 			current, err := r.Store.Get(job.ID)

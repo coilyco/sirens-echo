@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // The honest answers have to survive, or the check trades one failure for
-// another. See coilyco-gaming/sirens-echo#148.
+// another.
 func TestIdentityClaimAllowsTheHonestAnswers(t *testing.T) {
 	t.Parallel()
 	allowed := []string{

@@ -2,7 +2,7 @@ package community
 
 import "testing"
 
-// Three independent numbers that had to agree became one. See sirens-echo#354.
+// Three independent numbers that had to agree became one.
 
 // The point of the change is that one edit moves all three. A derivation that
 // silently stopped deriving would look identical at today's values.

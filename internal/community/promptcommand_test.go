@@ -8,7 +8,7 @@ import (
 )
 
 // A prompt name is server-supplied and satisfies none of Discord's shape by
-// construction. A malformed set costs every command in it. See issue 127.
+// construction. A malformed set costs every command in it.
 
 func TestAServerPromptNameBecomesAUsableCommandName(t *testing.T) {
 	t.Parallel()

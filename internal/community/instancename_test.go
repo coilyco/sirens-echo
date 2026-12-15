@@ -8,7 +8,7 @@ import (
 )
 
 // The fallback for an unset instance name is a live service, so a profile that
-// forgets it reports as Echo rather than as misconfigured. See sirens-echo#542.
+// forgets it reports as Echo rather than as misconfigured.
 
 // This is the shape Echo's own deployment ships: values.yaml sets neither
 // SIRENS_ECHO_DEFINITION nor SIRENS_ECHO_INSTANCE. Breaking it renames Echo.
@@ -111,7 +111,7 @@ func TestAConfiguredNameIsTrimmed(t *testing.T) {
 }
 
 // A filename is not an identity: Deep's content in a file called
-// sirens-echo.yaml used to take Echo's service name. See sirens-echo#706.
+// sirens-echo.yaml used to take Echo's service name.
 func TestAForeignDefinitionInAnEchoNamedFileIsRefused(t *testing.T) {
 	deep, err := os.ReadFile(filepath.Join("..", "..", "agents", "deep", "definition.yaml"))
 	if err != nil {

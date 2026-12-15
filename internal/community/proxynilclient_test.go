@@ -9,7 +9,7 @@ import (
 )
 
 // Every other field on ProxyClient treats zero as the packaged default. This
-// one treated it as a segfault on the first turn. See sirens-echo#959.
+// one treated it as a segfault on the first turn.
 func TestAProxyClientWithNoHTTPClientStillCalls(t *testing.T) {
 	t.Parallel()
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

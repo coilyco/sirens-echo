@@ -10,7 +10,7 @@ import (
 )
 
 // Three explanations produced identical telemetry: a quiet guild, stopped
-// ingress, and a dead process. See issue 190.
+// ingress, and a dead process.
 
 // Counts drain on each beat, so a reader sees the interval rather than a total
 // that needs a baseline to interpret.

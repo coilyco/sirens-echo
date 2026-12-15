@@ -45,7 +45,7 @@ func summaryTurn(thread string) *editableTurn {
 	}
 }
 
-// The shape Kai chose for sirens-echo#951: a thread carries one living answer
+// A thread carries one living answer
 // rather than a run of replies.
 func TestASecondTurnInAThreadRevisesTheFirstReply(t *testing.T) {
 	t.Parallel()

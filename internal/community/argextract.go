@@ -13,7 +13,7 @@ import (
 )
 
 // A direct tool call fills its arguments from a vocabulary the server publishes,
-// never from Jev: values are open-set (sirens-echo#8249).
+// never from Jev: values are open-set.
 const toolArgsMetaKey = "coilyco/args"
 
 // toolArgSpec is one argument's declared vocabulary, which entry field to pass,

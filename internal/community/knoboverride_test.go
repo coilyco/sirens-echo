@@ -35,7 +35,7 @@ func TestADurationOverrideApplies(t *testing.T) {
 	}
 }
 
-// The half Kai asked for: a count is as settable as a timeout, through the
+// A count is as settable as a timeout, through the
 // same helper and the same table.
 func TestACountOverrideApplies(t *testing.T) {
 	restoreKnobs(t)

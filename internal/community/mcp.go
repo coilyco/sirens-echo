@@ -32,7 +32,7 @@ type ToolDefinition struct {
 	Description string
 	InputSchema any
 	// ReadOnly is the server's readOnlyHint. Unset means the call may have
-	// spoken for the turn. See sirens-echo#8326.
+	// spoken for the turn.
 	ReadOnly bool
 }
 
@@ -207,7 +207,7 @@ func (p *MCPProvider) Open(ctx context.Context) (ToolSession, error) {
 		}
 	}
 	// Stated rather than inferred from the span's duration, and unavailable
-	// tells a warm roster from a dead one. See docs/sirens-echo-telemetry.md.
+	// tells a warm roster from a dead one.
 	trace.SpanFromContext(ctx).SetAttributes(
 		attribute.Int("mcp.tools.configured", len(p.entries)),
 		attribute.Int("mcp.tools.reached", reached),
@@ -287,7 +287,7 @@ func (p *MCPProvider) startLocked() {
 }
 
 // discoveryStage names where a round trip was when it failed, so a rejection is
-// attributable without a request body. See sirens-echo#139.
+// attributable without a request body.
 const (
 	discoveryStageConnect   = "connect"
 	discoveryStageTools     = "tools"
@@ -327,7 +327,6 @@ func (p *MCPProvider) readyLocked(
 		return false, false, nil
 	}
 	// From here a round trip happens, and it gets a span naming the server.
-	// See docs/sirens-echo-telemetry.md.
 	discoveryCtx, span := p.startDiscoverySpan(base, entry.definition.Name)
 	defer span.End()
 	if connecting {
@@ -421,7 +420,7 @@ func (p *MCPProvider) connectLocked(base context.Context, entry *supervisedServe
 }
 
 // Refresh marks every rostered server stale, so the next turn re-lists instead
-// of waiting out the interval. It dials nothing itself. See sirens-echo#163.
+// of waiting out the interval. It dials nothing itself.
 func (p *MCPProvider) Refresh() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -677,7 +676,7 @@ func (p *MCPProvider) readGrounding(
 		return candidates[i].URI < candidates[j].URI
 	})
 	documents := make([]GroundingDocument, 0, len(candidates))
-	// Per server, so a roster of eleven admits eleven of these. See #858.
+	// Per server, so a roster of eleven admits eleven of these.
 	budget := maxGroundingBytes
 	for _, resource := range candidates {
 		if len(documents) >= maxGroundingDocuments || budget <= 0 {
@@ -766,7 +765,7 @@ func (s *mcpToolSession) Grounding() []GroundingDocument {
 	return append([]GroundingDocument(nil), s.grounding...)
 }
 
-// Guidance is what each reachable server said it is for. See sirens-echo#647.
+// Guidance is what each reachable server said it is for.
 func (s *mcpToolSession) Guidance() []ServerGuidance {
 	return append([]ServerGuidance(nil), s.guidance...)
 }
@@ -895,7 +894,7 @@ func toolResultText(result *mcp.CallToolResult) (string, error) {
 }
 
 // binaryNotice replaces a part the model cannot read. Its base64 form is cut by
-// the result bound into a fragment that reads as content (COI-1835).
+// the result bound into a fragment that reads as content.
 const binaryNotice = "[%s withheld by the runtime, %d bytes of %q: it cannot be " +
 	"read here, so nothing it shows is known]"
 
@@ -926,7 +925,7 @@ func (s *mcpToolSession) Close() error {
 
 func proxyToolName(server, tool string) (string, error) {
 	// Checked before composing. Trimming the separator leaves the other half
-	// standing, so an empty half passes the test below. See sirens-echo#587.
+	// standing, so an empty half passes the test below.
 	if strings.TrimSpace(server) == "" || strings.TrimSpace(tool) == "" {
 		return "", fmt.Errorf("MCP tool %q/%q is missing a server or tool name", server, tool)
 	}

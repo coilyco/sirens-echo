@@ -8,7 +8,7 @@ import (
 )
 
 // The summary the offline gate prints, so a reviewer can diff intent against
-// effect rather than reading snowflakes. See sirens-echo#628.
+// effect rather than reading snowflakes.
 
 // policyFile writes a policy and loads it the way the runtime does.
 func policyFile(t *testing.T, body string) (*AccessPolicy, error) {

@@ -7,7 +7,7 @@ import (
 )
 
 // A backend that answered and refused the request is not a backend that was
-// down, and telling a member to retry one of them is wrong. See sirens-echo#875.
+// down, and telling a member to retry one of them is wrong.
 
 func TestAMalformedRequestIsNotReportedAsAnOutage(t *testing.T) {
 	t.Parallel()

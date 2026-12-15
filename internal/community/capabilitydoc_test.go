@@ -39,7 +39,7 @@ func lane(path string) string {
 }
 
 // A shared copy declines to name the ceilings at all, and says so in this
-// phrase. Why, in docs/sirens-echo-prompt.md.
+// phrase.
 var deploymentSetBounds = regexp.MustCompile(`set per deployment`)
 
 // Digits only, because the docs spell small counts as words and "a separate

@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // A phrase is the whole reply or it is not a phrase, and two phrases is not
-// one. See sirens-echo#613.
+// one.
 
 func TestOneInvocationIsTerminal(t *testing.T) {
 	t.Parallel()

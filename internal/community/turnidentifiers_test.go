@@ -8,7 +8,7 @@ import (
 )
 
 // A trace id a member was handed is only worth opening if the turn it names
-// can be placed. See sirens-echo#337.
+// can be placed.
 
 func turnAttributes(t *testing.T, turn *discordMessageTurn) map[string]string {
 	t.Helper()
@@ -177,7 +177,7 @@ func TestTheAccountIDIsPresentByDecisionAndNotByAccident(t *testing.T) {
 		keys = append(keys, pair.Key)
 	}
 	// The reply body is a separate boundary and stays closed: identifiers go to
-	// telemetry, never into what a member reads. See sirens-echo#310.
+	// telemetry, never into what a member reads.
 	for _, key := range keys {
 		if key == "discord.user.name" || key == "discord.user.handle" {
 			t.Errorf("a member-visible name reached the span as %s", key)

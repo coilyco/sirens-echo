@@ -100,7 +100,7 @@ func TestSpillToolResultRefusesTraversalName(t *testing.T) {
 }
 
 // Provenance is a property rather than a convention: the model cannot write
-// where the runtime writes, so a file there was not planted. See issue 273.
+// where the runtime writes, so a file there was not planted.
 func TestTheModelCannotWriteIntoRuntimeOutput(t *testing.T) {
 	t.Parallel()
 	session := spillSession(t, "member-1")
@@ -201,7 +201,7 @@ func TestASpilledResultFitsAScratchFile(t *testing.T) {
 }
 
 // A model that drops the directory from the notice's path still reads the
-// spill, where it previously got "no such file" and looped (#8325, #8071).
+// spill, where it previously got "no such file" and looped.
 func TestABareSpillNameStillReads(t *testing.T) {
 	t.Parallel()
 	session := spillSession(t, "member-1")

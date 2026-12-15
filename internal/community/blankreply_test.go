@@ -7,7 +7,7 @@ import (
 )
 
 // A blank message reads as the thing being broken while carrying none of the
-// information a real failure would (#1035). The send refuses it (COI-3278).
+// information a real failure would (#1035). The send refuses it.
 
 func blankReplyAgent() *Agent {
 	return &Agent{telemetry: telemetryOrNoop(nil)}

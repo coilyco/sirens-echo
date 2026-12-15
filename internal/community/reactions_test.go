@@ -9,7 +9,7 @@ import (
 type recordingReactor struct {
 	applied []string
 	// attempts counts what reached the transport, including what failed, which
-	// is the cost the member never sees. See sirens-echo#460.
+	// is the cost the member never sees.
 	attempts int
 	err      error
 }
@@ -114,7 +114,7 @@ func TestReactFromContextWithoutAReactorIsInert(t *testing.T) {
 	}
 }
 
-// Every case Kai listed has its own mark, and no two share one.
+// Every case listed has its own mark, and no two share one.
 func TestEveryHarnessCaseHasADistinctReaction(t *testing.T) {
 	t.Parallel()
 	seen := make(map[string]string)
@@ -135,7 +135,7 @@ func TestEveryHarnessCaseHasADistinctReaction(t *testing.T) {
 }
 
 // The approved vocabulary, pinned to codepoints. Asserting only distinctness
-// is how two of these drifted. See sirens-echo#111.
+// is how two of these drifted.
 func TestTheReactionsAreTheOnesThatWereApproved(t *testing.T) {
 	t.Parallel()
 	for name, want := range map[string]struct{ got, approved string }{

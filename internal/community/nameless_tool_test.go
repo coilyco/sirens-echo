@@ -6,7 +6,7 @@ import (
 )
 
 // A nameless tool used to register under the server's own name, because
-// trimming the separator left that half standing. See sirens-echo#587.
+// trimming the separator left that half standing.
 
 func TestANamelessToolIsRefused(t *testing.T) {
 	t.Parallel()

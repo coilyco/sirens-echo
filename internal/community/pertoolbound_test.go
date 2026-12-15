@@ -6,7 +6,7 @@ import (
 )
 
 // A tool that names no bound keeps the budget-wide ceiling, so adding the
-// mechanism changes no deployment until someone configures one. See #635.
+// mechanism changes no deployment until someone configures one.
 func TestAnUnnamedToolInheritsTheBudgetCeiling(t *testing.T) {
 	t.Parallel()
 	budget := ModelBudget{ToolResultBytes: 8192}.resolved()

@@ -9,7 +9,7 @@ import (
 )
 
 // The access policy is the deployment-owned answer to who may summon this
-// service. See docs/sirens-echo-access.md.
+// service.
 
 const accessPolicySchema = "coilyco-harness.access.v1"
 
@@ -30,12 +30,11 @@ const (
 	// from the exchange bound, which refuses an agent it does permit.
 	accessDeniedAgent accessReason = "denied_agent"
 	// accessDeniedDraining is a summon that arrived during a restart. The
-	// policy allowed it and the process is going away. See sirens-echo#597.
+	// policy allowed it and the process is going away.
 	accessDeniedDraining accessReason = "denied_draining"
 )
 
-// Allowlist is either the literal `all` or an explicit ID list. See
-// docs/sirens-echo-access.md.
+// Allowlist is either the literal `all` or an explicit ID list.
 type Allowlist struct {
 	All bool
 	IDs []string
@@ -215,7 +214,7 @@ func (g *GuildAccess) validate() error {
 	if err := g.resolveOverrides(); err != nil {
 		return err
 	}
-	// See docs/sirens-echo-access.md. The deployment tier an open guild would
+	// The deployment tier an open guild would
 	// otherwise inherit is process-wide.
 	if g.Users.All && !g.boundsPerUser() {
 		return fmt.Errorf(
@@ -336,7 +335,7 @@ func (g *GuildAccess) permitsMember(userID string, roles []string) bool {
 }
 
 // StaffPosture reports whether this turn's author holds a role the guild marks
-// as staff. Named for posture because it grants nothing. See issue 230.
+// as staff. Named for posture because it grants nothing.
 func (p *AccessPolicy) StaffPosture(guildID string, roles []string) bool {
 	if p == nil || len(roles) == 0 {
 		return false

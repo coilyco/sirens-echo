@@ -7,7 +7,7 @@ import (
 )
 
 // The harness knows which check refused the reply. A production repair turn
-// spent its whole budget deducing it and emitted nothing. See #549, #651.
+// spent its whole budget deducing it and emitted nothing.
 func TestTheRepairPromptNamesTheCheckThatRefused(t *testing.T) {
 	t.Parallel()
 	for _, style := range []string{ResponseStyleNeutral, ResponseStyleSocial, ""} {

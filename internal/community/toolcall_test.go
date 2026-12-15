@@ -35,7 +35,7 @@ func TestResolveToolCallNamesWhyACallCannotRun(t *testing.T) {
 }
 
 // A backend that streams a call without an id still gets a well-formed next
-// request, with the assistant call and its result sharing one id (#8071).
+// request, with the assistant call and its result sharing one id.
 func TestCompleteGivesAnIDlessToolCallAnID(t *testing.T) {
 	t.Parallel()
 	requests := &atomic.Int32{}
@@ -81,7 +81,7 @@ func TestCompleteGivesAnIDlessToolCallAnID(t *testing.T) {
 }
 
 // A back-to-back identical call is answered from the last result and not run,
-// so a model looping on one empty search is told so (#8071).
+// so a model looping on one empty search is told so.
 func TestCompleteAnswersABackToBackRepeatWithoutRunningIt(t *testing.T) {
 	t.Parallel()
 	requests := &atomic.Int32{}
@@ -136,7 +136,7 @@ func (s readOnlySession) Tools() []ToolDefinition {
 }
 
 // After reads only, a summoned turn never gets a blank, on any transport
-// (#8326). A call that may have spoken keeps the chosen silence (#895).
+// (#8326). A call that may have spoken keeps the chosen silence.
 func TestAnEmptyReplyIsRepairedAfterReadsOnly(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

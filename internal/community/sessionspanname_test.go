@@ -7,7 +7,7 @@ import (
 )
 
 // A held-open session's lifetime is not a request latency, and sharing a span
-// name with the model path made it one. See sirens-echo#560.
+// name with the model path made it one.
 
 func TestASessionSpanIsNotNamedLikeARequest(t *testing.T) {
 	t.Parallel()

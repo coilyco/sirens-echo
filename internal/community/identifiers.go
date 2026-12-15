@@ -36,7 +36,7 @@ func NewIdentifierGuard(cfg Config, roster []MCPServerDefinition) *IdentifierGua
 	// unconditionally rather than only when no tool ran.
 	guard.addSnowflake(cfg.Principal.UserID)
 	// Channel and guild IDs are deliberately absent. They are configured, not
-	// secret, and guarding them made a channel link unsayable. See issue 289.
+	// secret, and guarding them made a channel link unsayable.
 	for _, server := range roster {
 		guard.addEndpoint(server.URL)
 		// A declared header carries a credential, so it is guarded the way the

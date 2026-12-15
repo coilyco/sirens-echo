@@ -127,7 +127,7 @@ var (
 	// meant to support.
 	maxGroundingBytes int
 	// maxServerGuidanceBytes bounds one server's own instructions, which the
-	// server writes and this prompt carries. See sirens-echo#647.
+	// server writes and this prompt carries.
 	maxServerGuidanceBytes int
 	maxGroundingDocuments  int
 	// reexportRefreshInterval bounds staleness for the roster advertised over
@@ -158,8 +158,7 @@ var (
 	defaultJobQueueDepth int
 	// defaultJobTimeout bounds one execution. Jobs are long, not unbounded.
 	defaultJobTimeout time.Duration
-	// The pair Kai decided on sirens-echo#236: ten messages or ten minutes,
-	// whichever comes first.
+	// Ten messages or ten minutes, whichever comes first.
 	maxJobContentMessages int
 	maxJobContentWindow   time.Duration
 )
@@ -240,7 +239,7 @@ var (
 	// build cannot be read into memory unbounded.
 	maxCommandOutputBytes int
 	// commandKillGrace bounds the wait after the deadline kills a command, so a
-	// grandchild holding the pipe cannot outlive it. See sirens-echo#892.
+	// grandchild holding the pipe cannot outlive it.
 	commandKillGrace        time.Duration
 	defaultReadinessTimeout time.Duration
 	// maxReadinessBody bounds the probe response this process will read.
@@ -309,7 +308,7 @@ var (
 	// defaultParameterMaxLength bounds a declared string argument.
 	defaultParameterMaxLength int
 	// threadPrefillBytes is the context budget for a whole-thread prefill.
-	// Oldest messages drop until the transcript fits. See sirens-echo#769.
+	// Oldest messages drop until the transcript fits.
 	threadPrefillBytes int
 	// threadPrefillPage is Discord's own ceiling on one history call.
 	threadPrefillPage int
@@ -385,10 +384,9 @@ var (
 	// with a bad block in it, and the member is better served by the refusal.
 	maxRedactedBlocks int
 	// inventedChannelRunes bounds the one piece of model-written text a refusal
-	// carries into telemetry. See docs/sirens-echo-delivery.md.
+	// carries into telemetry.
 	inventedChannelRunes int
 	// maxObjectEmoji bounds the legibility emoji a neutral reply may carry.
-	// Kai set it on sirens-echo#203 after declining every earlier bound.
 	maxObjectEmoji int
 	// maxBlockReasonWords bounds the reason. Every volunteered justification is
 	// a handle to pull, and this reply only ever appears at a boundary.
@@ -453,8 +451,7 @@ var (
 	DefaultVerbatimWords int
 )
 
-// The Discord event queue, read only under SIRENS_ECHO_DISCORD_QUEUE. See
-// docs/sirens-echo-jobs.md.
+// The Discord event queue, read only under SIRENS_ECHO_DISCORD_QUEUE.
 var (
 	// discordQueuePoll is how long an empty claim waits before the next.
 	discordQueuePoll time.Duration
@@ -667,7 +664,7 @@ func deriveKnobs() {
 	defaultRateLimitPolicy.MaxPending = executionSlots * 2
 
 	// The longest a turn can still be calling tools, plus the window that ends
-	// a trajectory. An hour was inherited. See sirens-echo#930.
+	// a trajectory. An hour was inherited.
 	trajectoryLifetime = defaultRequestTimeout + trajectoryIdle
 
 	// One context-injection budget. A grounding document and a tool result are
@@ -751,7 +748,7 @@ const (
 	// service actually runs. See resolveInstanceName and sirens-echo#542.
 	defaultInstanceName = "sirens-echo"
 	// The identity that fallback belongs to, so the guard compares the thing
-	// itself rather than a filename that can be spelled anything. See #706.
+	// itself rather than a filename that can be spelled anything.
 	defaultInstanceIdentity = "Sirens Echo"
 	defaultBundleDir        = "/app/agent/bundles"
 
@@ -853,7 +850,7 @@ type ModelBudget struct {
 	ToolResultBytes      int `json:"tool_result_bytes,omitempty" yaml:"tool_result_bytes,omitempty"`
 
 	// Keyed by the model-facing tool name. One ceiling across every tool is
-	// more suspect than its value, so a tool may name its own. See #635.
+	// more suspect than its value, so a tool may name its own.
 	ToolResultBytesByTool map[string]int `json:"tool_result_bytes_by_tool,omitempty" yaml:"tool_result_bytes_by_tool,omitempty"`
 }
 
@@ -934,7 +931,7 @@ func (b ModelBudget) validate() error {
 			resolved.MaxCompletionTokens, resolved.BaseCompletionTokens,
 		)
 	}
-	// A ceiling the rungs stop short of never applies. See sirens-echo#522.
+	// A ceiling the rungs stop short of never applies.
 	if reached := resolved.ladderTop(); reached < resolved.MaxCompletionTokens {
 		return fmt.Errorf(
 			"model_budget max_completion_tokens %d is unreachable: %d raises from %d "+
@@ -961,7 +958,7 @@ func (b ModelBudget) ladderTop() int {
 }
 
 // Principal identifies the one speaker the prompt trusts. The values are
-// deployment-owned. See docs/sirens-echo-prompt.md.
+// deployment-owned.
 type Principal struct {
 	Handle string
 	UserID string
@@ -1067,7 +1064,7 @@ type Config struct {
 	// TrackerOpenIssuesView carries the filter a search cannot send. Empty
 	// reads the table's default view.
 	TrackerOpenIssuesView string
-	// TrackerOrg and TrackerRepo replace the move-to-repo label. See #756.
+	// TrackerOrg and TrackerRepo replace the move-to-repo label.
 	TrackerOrg  string
 	TrackerRepo string
 	// TrackerPriority and TrackerRoles fill the tracker's remaining notNull
@@ -1083,8 +1080,7 @@ type Config struct {
 	// DiscordGateway connects this process's own gateway session. Off, the
 	// session posts over REST and events arrive through the queue.
 	DiscordGateway bool
-	// DiscordQueue takes Discord events from the queue the intake writes. See
-	// docs/sirens-echo-jobs.md.
+	// DiscordQueue takes Discord events from the queue the intake writes.
 	DiscordQueue bool
 	// CoalesceEnabled batches a member's rapid comments onto a worker pool in
 	// place of the execution slot. See docs/sirens-echo-admission.md.
@@ -1097,10 +1093,10 @@ type Config struct {
 	JobRepository string
 	JobVerb       string
 	// JobStoreDir is the durable job store's directory. Empty keeps jobs in
-	// memory, which loses them on restart. See docs/sirens-echo-jobs.md.
+	// memory, which loses them on restart.
 	JobStoreDir string
 	// JobStoreDSN points the store at Postgres instead of a directory. It is a
-	// credential, so it is never logged. See docs/sirens-echo-jobs.md.
+	// credential, so it is never logged.
 	JobStoreDSN string
 	// RepoInventoryURL and RepoInventoryOrg name the forge and organization the
 	// inventory lists. Either empty offers no tool.
@@ -1122,7 +1118,7 @@ type Config struct {
 	// ThreadSummary ends a thread turn by editing this service's first reply
 	// there. Off is the shipped default. See docs/sirens-echo-threads.md.
 	ThreadSummary bool
-	// ExecutionSlots is how many turns run at once. See sirens-echo#995.
+	// ExecutionSlots is how many turns run at once.
 	ExecutionSlots int
 	// ShutdownGrace is how long a restart waits for the turns already running.
 	// It has to fit the pod's kill window. See docs/sirens-echo-execution.md.
@@ -1131,13 +1127,13 @@ type Config struct {
 }
 
 // resolveInstanceName refuses to hand a non-Echo definition Echo's service name.
-// Defaulting there merges another profile's spans into Echo's. See #542.
+// Defaulting there merges another profile's spans into Echo's.
 func resolveInstanceName(identity, configured string) (string, error) {
 	if name := strings.TrimSpace(configured); name != "" {
 		return name, nil
 	}
 	// The definition's own identity, never its path or filename: both are
-	// spellings a foreign definition can also be given. See #706.
+	// spellings a foreign definition can also be given.
 	if identity != defaultInstanceIdentity {
 		return "", fmt.Errorf(
 			"SIRENS_ECHO_INSTANCE is required when the definition is %q rather "+
@@ -1170,7 +1166,7 @@ func LoadConfig() (Config, error) {
 		}
 	}
 	// Read from the knob pass rather than parsed a second time. Two readers of
-	// one name disagreed about what a bad value does. See sirens-echo#829.
+	// one name disagreed about what a bad value does.
 	rateLimit, err := loadRateLimitPolicy()
 	if err != nil {
 		return Config{}, err

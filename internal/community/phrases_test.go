@@ -7,7 +7,7 @@ import (
 )
 
 // A prompt rule asking for terseness is a behaviour and erodes. A key is a
-// lookup and does not. See sirens-echo#176.
+// lookup and does not.
 
 func trackedRegistry(t *testing.T) PhraseRegistry {
 	t.Helper()

@@ -37,7 +37,7 @@ const (
 var templatePlaceholder = regexp.MustCompile(`\{\{([A-Za-z0-9_.]+)\}\}`)
 
 // replyTemplate is one entry of a tool's _meta list, first eligible wins. A
-// WhenUnmatched entry is literal text for a word no vocabulary matches (#8424).
+// WhenUnmatched entry is literal text for a word no vocabulary matches.
 type replyTemplate struct {
 	WhenArgs      []string
 	WhenUnmatched []string
@@ -157,7 +157,7 @@ func formatTemplateValue(value any) (string, bool) {
 		}
 		return text, true
 	case json.Number:
-		// go-sdk decodes structuredContent numbers this way since v1.8 (COI-4683).
+		// go-sdk decodes structuredContent numbers this way since v1.8.
 		if whole, err := typed.Int64(); err == nil {
 			return strconv.FormatInt(whole, 10), true
 		}

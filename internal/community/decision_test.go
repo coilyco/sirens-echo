@@ -32,7 +32,7 @@ func TestParseReplyPreservesFencedAndBracedContent(t *testing.T) {
 }
 
 // An empty reply is silence rather than a fault, so an agent that already
-// answered through a tool can decline to answer twice. See sirens-echo#895.
+// answered through a tool can decline to answer twice.
 func TestParseReplyTreatsEmptyAsSilenceAndRejectsOverlong(t *testing.T) {
 	t.Parallel()
 	if reply, err := ParseReply("   "); err != nil || reply != "" {
@@ -318,7 +318,7 @@ func TestValidateNeutralStyleAllowsCodeSpansAndExponents(t *testing.T) {
 	}
 }
 
-// The ban narrowed to tone rather than to every emoji. See sirens-echo#203.
+// The ban narrowed to tone rather than to every emoji.
 // The status dot is still refused, now because an indicator is not an object.
 func TestValidateNeutralStyleStillRejectsEmoji(t *testing.T) {
 	t.Parallel()
@@ -399,7 +399,7 @@ func TestANamedSelfClaimIsCaughtInTheSimplePast(t *testing.T) {
 }
 
 // Two shapes against the whole path, not a count of what escapes it. QA
-// measured twelve surviving on sirens-echo#241. See sirens-echo#210.
+// measured twelve surviving on sirens-echo#241.
 func TestTheTwoPinnedShapesAgainstTheWholeReplyPath(t *testing.T) {
 	t.Parallel()
 	identity := "Sirens Echo"
@@ -426,7 +426,7 @@ func TestTheTwoPinnedShapesAgainstTheWholeReplyPath(t *testing.T) {
 }
 
 // A reply this service wrote calling itself "the service" is naming itself, and
-// the guard matched one literal identity. See sirens-echo#557.
+// the guard matched one literal identity.
 func TestAGenericSelfNounIsStillThisService(t *testing.T) {
 	t.Parallel()
 	const identity = "Sirens Echo"
@@ -459,7 +459,7 @@ func TestAGenericSelfNounIsStillThisService(t *testing.T) {
 }
 
 // A short form of the identity is not derived, because the last word of an
-// identity is the organisation for one profile. See sirens-echo#557.
+// identity is the organisation for one profile.
 func TestAShortFormOfTheIdentityIsNotDerived(t *testing.T) {
 	t.Parallel()
 	if ValidateSelfAttributedClaim(

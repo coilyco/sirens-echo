@@ -23,7 +23,7 @@ func gateVerbs(t *testing.T, script string) string {
 }
 
 // The gate exists so one habit replaces six. A check CI runs and the gate omits
-// is a check a push can miss while the gate reports ready. See issue 305.
+// is a check a push can miss while the gate reports ready.
 func TestTheGateCoversEveryCheckCIRuns(t *testing.T) {
 	t.Parallel()
 	gate, err := os.ReadFile("../../scripts/task.sh")
@@ -49,7 +49,7 @@ func TestTheGateCoversEveryCheckCIRuns(t *testing.T) {
 }
 
 // The repository declares its lane in AGENTS.md frontmatter and nothing read
-// it, so an agent could push to main with every check green. See issue 329.
+// it, so an agent could push to main with every check green.
 func TestTheGateReadsTheDeclaredWorkflow(t *testing.T) {
 	t.Parallel()
 	gate, err := os.ReadFile("../../scripts/task.sh")

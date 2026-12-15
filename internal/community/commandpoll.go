@@ -7,8 +7,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-// /poll posts a member-invoked, free-form native poll. See
-// docs/sirens-echo-commands.md.
+// /poll posts a member-invoked, free-form native poll.
 
 // pollMinAnswers and pollMinDuration are Discord's structural floor, not a
 // deployment's tuning. See knobhome_test.go's elsewhereByDesign.
@@ -92,7 +91,7 @@ func pollFromArguments(arguments map[string]string) (*discordgo.Poll, error) {
 }
 
 // pollDuration resolves the optional argument to Discord's hour count,
-// defaulting where the member named none. See sirens-echo#8067.
+// defaulting where the member named none.
 func pollDuration(raw string) (int, error) {
 	if raw == "" {
 		return pollDefaultDuration, nil

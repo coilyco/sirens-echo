@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// The hold before a reply lands was deliberate and invisible. See #652.
+// The hold before a reply lands was deliberate and invisible.
 
 func TestTheHoldIsSpannedWhenThereIsOne(t *testing.T) {
 	t.Parallel()

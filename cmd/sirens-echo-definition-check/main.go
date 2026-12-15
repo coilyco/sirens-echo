@@ -1,5 +1,5 @@
 // Offline validation of an agent definition against the skill tree this image
-// carries, for a caller that cannot import Go. See docs/sirens-echo-compose.md.
+// carries, for a caller that cannot import Go.
 package main
 
 import (
@@ -59,7 +59,7 @@ func check(path string) (string, error) {
 		return "", err
 	}
 	// The exact call that crashlooped the dowel lane for 90 minutes, run
-	// against the tree this image carries. See sirens-echo#973.
+	// against the tree this image carries.
 	pack, err := community.LoadSkillpack(definition.LocalSkillRoots)
 	if err != nil {
 		return "", err

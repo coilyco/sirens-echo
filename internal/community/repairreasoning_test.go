@@ -49,7 +49,7 @@ func reasoningRepairServer(t *testing.T, reasoning string, seen *string) *httpte
 }
 
 // The repair path carries reasoning content, so a thinking-mode model is not
-// sent an assistant message it refuses. See sirens-echo#678.
+// sent an assistant message it refuses.
 func TestTheRepairPathKeepsReasoningContent(t *testing.T) {
 	t.Parallel()
 	const reasoning = "The member greeted me, so a short greeting is enough."

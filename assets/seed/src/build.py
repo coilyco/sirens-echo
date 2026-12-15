@@ -80,7 +80,7 @@ def emblem_layers(clip=None):
     return [(c, inter(p, clip) if clip is not None else p) for c, p in layers]
 
 
-# Kai: one tone per logo, never a dark mark on a dark field (COI-3893).
+# One tone per logo, never a dark mark on a dark field.
 # Both cut the spiral through to the ground.
 VARIANTS = {
     "dark": {"body": m.GREEN, "crescent": m.PERIWINKLE, "words": (m.PERIWINKLE, m.GREEN),

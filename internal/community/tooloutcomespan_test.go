@@ -20,7 +20,7 @@ import (
 )
 
 // A member can see that a tool returned nothing, from the disclosure footer. An
-// operator reading the trace could not. See sirens-echo#570.
+// operator reading the trace could not.
 
 // recordedAttribute reads one attribute off a recorded span.
 func recordedAttribute(span sdktrace.ReadOnlySpan, key string) string {
@@ -128,7 +128,7 @@ func TestATraceSaysWhetherAToolReturnedAnything(t *testing.T) {
 }
 
 // 51 tool calls reported failure over 12h and 1 span carried error status, so
-// every generic error query sailed past them. See sirens-echo#873.
+// every generic error query sailed past them.
 func TestAToolReportingFailureCarriesSpanErrorStatus(t *testing.T) {
 	t.Parallel()
 	failed := toolCallSpan(t, FixtureTool{

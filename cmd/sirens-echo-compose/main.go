@@ -12,7 +12,7 @@ import (
 )
 
 // Expands the tracked role graph, stages the admitted bodies, and writes the
-// declaration agent-compose consumes. See docs/sirens-echo-compose.md.
+// declaration agent-compose consumes.
 const sourceID = "aos-public"
 
 func main() {

@@ -6,7 +6,7 @@ import (
 )
 
 // A capability that was never switched on is indistinguishable from inside the
-// process from one that was never built. See docs/sirens-echo.md.
+// process from one that was never built.
 
 // These name the stores, so a reader learns which one holds jobs. The durable
 // two stay distinct: file survives a restart, postgres survives the pod.

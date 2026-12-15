@@ -359,7 +359,7 @@ func TestDirectToolReplyFillsTheStageThenTheItemFromWhatIsLeft(t *testing.T) {
 }
 
 // Two items named is not no item named, so the literal miss must not fire:
-// each item is answered on its own (COI-2112).
+// each item is answered on its own.
 func TestDirectToolReplyAnswersEachNamedItemOnItsOwn(t *testing.T) {
 	cases := []struct {
 		message string

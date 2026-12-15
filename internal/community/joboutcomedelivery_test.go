@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // JobExecutor returns a string and the runner stores it on Job.Outcome. The
-// terminal notice reads State and never Outcome. See sirens-echo#356.
+// terminal notice reads State and never Outcome.
 
 // Two jobs differing only in what the executor produced. A member is told the
 // same thing about both, which is the discard sirens-echo#356 is about.

@@ -38,7 +38,7 @@ reading it.
   a stopped ingress differ.
 
 No automatic memory. Guarded investigations use
-`.agents/skills/ops-social-discord/`. See [the walkthrough](docs/sirens-echo.md).
+`.agents/skills/ops-social-discord/`.
 
 ## coilyco harness
 
@@ -97,22 +97,20 @@ rollback. See [the rollout checks](docs/sirens-echo-deploy.md).
 
 Start here:
 
-- [the walkthrough](docs/sirens-echo.md) - what a turn does, end to end.
 - [AGENTS.md](AGENTS.md) and [docs/FEATURES.md](docs/FEATURES.md) - operating rules, and what ships today.
 
 What bounds it:
 
 - [untrusted input](docs/sirens-echo-untrusted-input.md) - links out, files in, and the values a reply may never echo.
-- [the content gate](docs/sirens-echo-content-gate.md) - the taxonomy that makes a `deny: true` mean something at runtime.
 - [grounding](docs/sirens-echo-grounding.md) - the four rules a filing claim has to clear.
-- [access](docs/sirens-echo-access.md) and [admission](docs/sirens-echo-admission.md) - who may invoke it, and what bounds the spend.
+- [admission](docs/sirens-echo-admission.md) - what bounds the spend.
 
 How it runs:
 
 - [deployment](docs/sirens-echo-deploy.md) and [tuning](docs/sirens-echo-tuning.md) - the rollout checks, and every number a deployment can reach.
 - [HTTP](docs/sirens-echo-http.md) and [observability](docs/sirens-echo-observability.md) - the turn endpoint, and health.
 - [threads](docs/sirens-echo-threads.md) - serving several channels and guilds from one process.
-- [identity](docs/sirens-echo-identity.md) and [compose](docs/sirens-echo-compose.md) - who it says it is, and the role record behind that.
+- [identity](docs/sirens-echo-identity.md) - who it says it is.
 - [justfile](justfile) - dev verbs, and catalog metadata.
 - [the Sirens SEED asset pack](assets/seed/) - logo, banner, Discord set and animation, built from Kai's SEED flag.
 

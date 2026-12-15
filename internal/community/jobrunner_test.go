@@ -353,8 +353,7 @@ func TestJobIDRidesTheContext(t *testing.T) {
 	}
 }
 
-// The runner's own comment claimed Start requeued these, and it never did. See
-// sirens-echo#824 and docs/sirens-echo-jobs.md.
+// The runner's own comment claimed Start requeued these, and it never did.
 func TestARestartDropsWhatWasQueued(t *testing.T) {
 	t.Parallel()
 	store := NewMemoryJobStore(nil)

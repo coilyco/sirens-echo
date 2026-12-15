@@ -256,7 +256,7 @@ func TestAStreamWithoutReasoningLeavesTheFieldUnnamed(t *testing.T) {
 }
 
 // Parallel calls sent whole at one index must stay two calls. Joined, they
-// became "eco-game__get_storeseco-game__find_trade" (sirens-echo#8071).
+// became "eco-game__get_storeseco-game__find_trade".
 func TestWholeCallsSharingAnIndexStaySeparate(t *testing.T) {
 	t.Parallel()
 	cases := map[string][]string{

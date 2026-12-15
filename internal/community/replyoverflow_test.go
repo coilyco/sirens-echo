@@ -12,7 +12,7 @@ import (
 )
 
 // The outbound hop destroyed the remainder while the inbound and tool-result
-// paths saved theirs. See issue 791.
+// paths saved theirs.
 
 // A reply inside the budget must reach the member exactly as it does today,
 // because the overflow path is an addition rather than a rewrite.

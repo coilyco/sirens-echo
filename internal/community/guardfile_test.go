@@ -8,7 +8,7 @@ import (
 )
 
 // A fixture rather than the deployed file, so this stays hermetic on a machine
-// with no deploy checkout. See #122.
+// with no deploy checkout.
 const guardfileFixture = `wrap ward mcp sirens-echo-forgejo {
     base-url "https://forgejo.coilysiren.me/api/v1"
 

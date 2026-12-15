@@ -9,8 +9,7 @@ import (
 
 var (
 	channelPattern = regexp.MustCompile(`#[A-Za-z_][A-Za-z0-9_-]*`)
-	// An adverb between the pronoun and the verb used to defeat this. See
-	// sirens-echo#575.
+	// An adverb between the pronoun and the verb used to defeat this.
 	claimedAction     = regexp.MustCompile(`(?i)\bI (?:have )?(?:already |just |now |since )?(sent|posted|opened|filed|created|escalated|contacted|checked|changed|updated|pinned|deleted|edited|messaged|closed|commented|labeled)\b`)
 	firstPersonVoice  = regexp.MustCompile(`(?i)(?:^|[^A-Za-z0-9_])(?:i|i['’](?:m|ve|d|ll)|me|my|mine|myself|we|we['’](?:re|ve|d|ll)|us|our|ours|ourselves)(?:$|[^A-Za-z0-9_])`)
 	socialOpening     = regexp.MustCompile(`(?i)^\s*(?:hi|hello|hey|greetings|thanks|thank you|sorry|sure|absolutely|of course)\b`)
@@ -18,7 +17,7 @@ var (
 )
 
 // urlSpan matches a bare link. Every check here reads prose, and a link is not
-// prose. See docs/sirens-echo-prompt.md.
+// prose.
 var urlSpan = regexp.MustCompile(`https?://[^\s<>()\[\]]+`)
 
 // maskURLs hides links from a prose check. The replacement is a plain word, so
@@ -35,7 +34,7 @@ const trackerArtifact = `(?:issues?|corrections?|tickets?|bug report|feature req
 // first-person matcher catches. See docs/sirens-echo-grounding.md.
 var passiveActionClaim = regexp.MustCompile(
 	// The adverb slot is bounded rather than \w+: an open gap would carry "not"
-	// past the auxiliary and leave the denial to notAClaim. See sirens-echo#602.
+	// past the auxiliary and leave the denial to notAClaim.
 	`(?i)\b` + trackerArtifact + `\b[^.!?\n]{0,60}?\b` +
 		`(?:(?:has|have)\s+(?:already\s+|just\s+|now\s+|recently\s+|since\s+)?been|was|were)\s+` +
 		`(?:sent|posted|opened|filed|created|escalated|closed|` +
@@ -45,7 +44,7 @@ var passiveActionClaim = regexp.MustCompile(
 // pastReference places an event before this turn. The check asks whether this
 // turn wrote to the tracker, so a dated event is out of scope by construction.
 var pastReference = regexp.MustCompile(
-	// Only words that cannot mean inside this turn. See sirens-echo#575.
+	// Only words that cannot mean inside this turn.
 	`(?i)\b(?:yesterday|previously|originally|formerly|ago|before|prior\s+to|` +
 		`last\s+(?:week|month|year|night|time|season|wipe|patch|cycle)|` +
 		`january|february|march|april|may|june|july|august|september|` +
@@ -58,7 +57,7 @@ var turnReference = regexp.MustCompile(
 	`(?i)\b(?:your\s+message|you\s+asked|this\s+message|this\s+turn|` +
 		`this\s+conversation|just\s+now|` +
 		// An interval shorter than a turn dates an event inside it. Longer
-		// ones stay reportage, so a while ago is untouched. See #601.
+		// ones stay reportage, so a while ago is untouched.
 		`(?:a\s+few\s+|a\s+|several\s+)?(?:moments?|seconds?)\s+ago)\b`,
 )
 
@@ -109,8 +108,7 @@ func claimsCompletedTrackerAction(reply string) bool {
 	return false
 }
 
-// ErrReplySilent reports a model that returned no final text. See
-// docs/sirens-echo-reply-assembly.md.
+// ErrReplySilent reports a model that returned no final text.
 var ErrReplySilent = errors.New("model reply is empty")
 
 // ParseReply bounds the reply and reads empty as silence. Nothing unwraps a
@@ -240,7 +238,7 @@ const selfClaimVerbs = `(?:filed|created|opened|closed|posted|sent|commented on|
 var genericSelfNouns = []string{"the service", "the harness", "the bot", "the agent"}
 
 // selfReferencePattern alternates the identity, its declared aliases, and the
-// generic nouns. A short form is declared, never derived. See #557 and #559.
+// generic nouns. A short form is declared, never derived.
 func selfReferencePattern(identity string, aliases []string) string {
 	references := make([]string, 0, len(genericSelfNouns)+len(aliases)+1)
 	references = append(references, regexp.QuoteMeta(identity))
@@ -267,7 +265,7 @@ func ValidateSelfAttributedClaim(
 		return nil
 	}
 	// The auxiliary is optional, because the simple past is at least as natural
-	// a thing for a model to write as the perfect. See sirens-echo#241.
+	// a thing for a model to write as the perfect.
 	claim := regexp.MustCompile(
 		`(?i)\b(?:` + selfReferencePattern(identity, aliases) + `)` +
 			`\s+(?:(?:has|have)\s+)?` + selfClaimVerbs + `\b`,

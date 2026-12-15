@@ -6,7 +6,7 @@ import (
 )
 
 // URLs and Discord markup are excluded from mention resolution. A backtick span
-// was neither, and the disclosure footer is made of them. See sirens-echo#486.
+// was neither, and the disclosure footer is made of them.
 
 // footerWithToolNames is the reply shape that reaches sendReply on any turn
 // that called a tool, which is where mention resolution runs.
@@ -16,7 +16,7 @@ func footerWithToolNames() string {
 		ExecutedTool{Name: "eco.find_trade", Outcome: ToolOutcomeEmpty})
 }
 
-// Was characterization, now regression. A tool name in the receipt is a tool,
+// A tool name in the receipt is a tool,
 // not a member who happens to share its first label.
 func TestAToolNamedMemberLeavesTheFooterAlone(t *testing.T) {
 	t.Parallel()

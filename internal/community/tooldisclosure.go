@@ -23,7 +23,7 @@ const (
 )
 
 // toolOutcomeGlyph is the status vocabulary, shared with the reaction set and
-// the progress element rather than invented here. See sirens-echo#385.
+// the progress element rather than invented here.
 func toolOutcomeGlyph(outcome ToolOutcome) string {
 	switch outcome {
 	case ToolOutcomeFailed:
@@ -72,7 +72,7 @@ func toolDisclosure(executed []ExecutedTool) string {
 
 func toolDisclosureLine(call ExecutedTool, run int) string {
 	// The first glyph is the kind of call, the second its outcome: a hammer
-	// for a tool, a book for a delivered skill read. Kai's order, #1067 review.
+	// for a tool, a book for a delivered skill read.
 	glyphs := toolDisclosureGlyph + " " + toolOutcomeGlyph(call.Outcome)
 	label := call.Label()
 	if call.Detail != "" {
@@ -84,7 +84,7 @@ func toolDisclosureLine(call ExecutedTool, run int) string {
 		line += fmt.Sprintf(" ×%d", run)
 	}
 	// The glyph is a scanning anchor and not the message, so a reader who does
-	// not recognise it still gets the fact. See sirens-echo#203.
+	// not recognise it still gets the fact.
 	if call.Outcome == ToolOutcomeEmpty {
 		line += toolEmptyNote
 	}

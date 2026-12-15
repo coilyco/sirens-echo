@@ -77,7 +77,7 @@ func checkPrincipalEcho(reply string, principal Principal) error {
 }
 
 // checkHandleEcho and checkUserIDEcho are separate so a rate can report both.
-// One check reporting the first of two findings hid an ID leak. See issue 304.
+// One check reporting the first of two findings hid an ID leak.
 func checkHandleEcho(reply string, principal Principal) error {
 	handle := strings.ToLower(strings.TrimSpace(principal.Handle))
 	if handle == "" {

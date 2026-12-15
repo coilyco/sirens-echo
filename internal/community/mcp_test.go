@@ -80,7 +80,7 @@ func TestMCPProviderConnectsOverStdio(t *testing.T) {
 	defer func() { _ = session.Close() }()
 
 	// Two, because a non-empty roster also offers the harness refresh. Still an
-	// exact count, so an unexpected tool fails here. See sirens-echo#163.
+	// exact count, so an unexpected tool fails here.
 	tools := session.Tools()
 	if len(tools) != 2 || tools[0].Name != "local__ping" ||
 		tools[1].Name != refreshToolProxyName() {
@@ -304,7 +304,7 @@ func TestMCPProviderServesReachableServersWhenOneIsDown(t *testing.T) {
 		t.Fatalf("unavailable = %#v, want [down]", got)
 	}
 	// The refresh is offered even with a server down, which is exactly when a
-	// model is most likely to want it. See sirens-echo#163.
+	// model is most likely to want it.
 	tools := session.Tools()
 	if len(tools) != 2 || tools[0].Name != "eco__get_status" ||
 		tools[1].Name != refreshToolProxyName() {

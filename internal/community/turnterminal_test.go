@@ -15,7 +15,7 @@ import (
 )
 
 // An accepted mention ends in exactly one logged outcome, so a count of accepted
-// turns with no terminal event can be taken and should be zero. See COI-3278.
+// turns with no terminal event can be taken and should be zero.
 
 type syncBuffer struct {
 	mu  sync.Mutex

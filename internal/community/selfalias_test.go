@@ -9,7 +9,7 @@ import (
 )
 
 // A declared short form is the same claim shortened, so it is refused the way
-// the full identity is. See sirens-echo#559.
+// the full identity is.
 func TestADeclaredAliasIsRefusedLikeTheIdentity(t *testing.T) {
 	t.Parallel()
 	for _, reply := range []string{

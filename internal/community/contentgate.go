@@ -10,7 +10,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-// The gate that makes deny mean something. See docs/sirens-echo-content-gate.md.
+// The gate that makes deny mean something.
 
 // contentGateFailure names how the gate broke. It reaches a span name, so it is
 // a closed vocabulary and never carries model output.
@@ -87,7 +87,7 @@ func recordContentVerdict(span trace.Span, verdict contentVerdict) {
 }
 
 // classifyTurn asks the taxonomy about a request. A classifier that fails is
-// not a denial. See docs/sirens-echo-content-gate.md.
+// not a denial.
 func (a *Agent) classifyTurn(
 	ctx context.Context,
 	current TranscriptEntry,

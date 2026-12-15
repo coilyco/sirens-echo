@@ -7,7 +7,7 @@ import (
 )
 
 // A failure notice must not thread. Threading calls the model for a title,
-// inside a 10s budget written for a send. See sirens-echo#619.
+// inside a 10s budget written for a send.
 
 // longRunningProgress is a turn that has posted a progress line and run past
 // the threading window, which is the state a failed turn is usually in.

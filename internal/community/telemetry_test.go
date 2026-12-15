@@ -141,7 +141,7 @@ func collectHistogram(t *testing.T, name string, value float64) metricdata.Histo
 }
 
 // The bug: the SDK defaults top out at 10s, so every turn landed in the
-// overflow bucket and p50 and p99 both reported the 10000 boundary. See #976.
+// overflow bucket and p50 and p99 both reported the 10000 boundary.
 func TestTurnDurationHistogramMeasuresAboveTenSeconds(t *testing.T) {
 	t.Parallel()
 	for _, name := range []string{
@@ -169,7 +169,7 @@ func TestTurnDurationHistogramMeasuresAboveTenSeconds(t *testing.T) {
 }
 
 // A batch is bounded by the wide batch size, so the default first bucket held
-// every batch and 1 read the same as 4. See #976.
+// every batch and 1 read the same as 4.
 func TestBatchSizeHistogramSeparatesSmallBatches(t *testing.T) {
 	t.Parallel()
 	point := collectHistogram(t, "sirens_echo.coalesce.batch.size", 1)

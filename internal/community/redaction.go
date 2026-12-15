@@ -5,15 +5,14 @@ import (
 	"strings"
 )
 
-// Removing the block a check refused, rather than the message around it. See
-// docs/sirens-echo-reply-assembly.md.
+// Removing the block a check refused, rather than the message around it.
 
 // noticeRedacted marks where a block was removed. It renders in the harness
-// notice shape, which model prose cannot forge. See docs/sirens-echo-delivery.md.
+// notice shape, which model prose cannot forge.
 var noticeRedacted = harnessNotice("content removed by a response check")
 
 // redactableRules are the refusals one block can carry by itself. An allowlist
-// rather than a default. See docs/sirens-echo-reply-assembly.md.
+// rather than a default.
 var redactableRules = map[string]struct{}{
 	replyCheckInventedChannel: {},
 	replyCheckInventedVersion: {},

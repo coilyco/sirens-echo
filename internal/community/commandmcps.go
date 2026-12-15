@@ -20,10 +20,10 @@ func ephemeralFlag(ephemeral bool) discordgo.MessageFlags {
 }
 
 // /mcps reports the deployment's own tool surface. Names only: an address is an
-// identifier. See docs/sirens-echo-commands.md.
+// identifier.
 
 // renderMCPRoster groups discovered tools by server, naming every configured
-// one so a silent server is reported. See docs/sirens-echo-commands.md.
+// one so a silent server is reported.
 func renderMCPRoster(configured []MCPServerDefinition, tools []ToolDefinition, unavailable []string) string {
 	if len(configured) == 0 {
 		return "no MCP server is configured for this deployment"
@@ -116,7 +116,7 @@ func (a *Agent) mcpServer(ctx context.Context, name string) string {
 }
 
 // renderMCPServer lists one server's tools with what each one does, which is
-// the half /mcps has no room for. See docs/sirens-echo-commands.md.
+// the half /mcps has no room for.
 func renderMCPServer(name string, tools []ToolDefinition, unavailable []string) string {
 	if slices.Contains(unavailable, name) {
 		return fmt.Sprintf("%s: did not answer this turn", name)

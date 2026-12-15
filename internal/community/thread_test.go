@@ -14,10 +14,10 @@ import (
 )
 
 // A long answer gets somewhere of its own, and a thread that cannot be made
-// must never cost a member their reply. See sirens-echo#239.
+// must never cost a member their reply.
 
 // The name is the harness's, never the member's. Deriving it put somebody
-// else's truncated sentence under "started a thread:". See sirens-echo#1036.
+// else's truncated sentence under "started a thread:".
 func TestAThreadNameNeverCarriesTheMembersWords(t *testing.T) {
 	t.Parallel()
 	message := &discordgo.Message{
@@ -96,8 +96,7 @@ func TestATurnWithNoProgressLineGetsNoThread(t *testing.T) {
 	}
 }
 
-// The window is the wait plus two beats, whatever the wait is set to. See
-// docs/sirens-echo-progress.md and sirens-echo#375.
+// The window is the wait plus two beats, whatever the wait is set to.
 func TestTheThreadWindowIsTheOneThatWasAskedFor(t *testing.T) {
 	t.Parallel()
 	if turnLongReplyAfter != turnProgressAfter+turnProgressEvery*2 {
@@ -109,7 +108,7 @@ func TestTheThreadWindowIsTheOneThatWasAskedFor(t *testing.T) {
 }
 
 // titlingClient answers with a fixed summary, or fails, so the fallback is
-// testable without a model. See sirens-echo#461.
+// testable without a model.
 type titlingClient struct {
 	reply string
 	fail  bool
@@ -146,7 +145,7 @@ func TestAFailedTitleKeepsTheDerivedName(t *testing.T) {
 		t.Errorf("a nil client returned %q", got)
 	}
 	// A failed titler now falls back to the harness's own name rather than to
-	// the member's words. See sirens-echo#1036.
+	// the member's words.
 	if got := threadCreationName("", message); got != threadNameFallback {
 		t.Errorf("a failed title fell back to %q", got)
 	}
@@ -165,10 +164,10 @@ func TestASummaryIsCleanedLikeAName(t *testing.T) {
 	}
 }
 
-// A title that comes back over-length is regenerated, not trimmed. See #753.
+// A title that comes back over-length is regenerated, not trimmed.
 
 // statedTitleLimit comes from the knob, so raising the bound cannot strand a
-// test on a sentence the code stopped writing. See sirens-echo#904.
+// test on a sentence the code stopped writing.
 func statedTitleLimit() string {
 	return fmt.Sprintf("at most %d characters", threadTitleRunes)
 }
@@ -288,7 +287,7 @@ func TestATitleInsideTheBoundIsNotRegenerated(t *testing.T) {
 }
 
 // The reported clip was around 30 characters against a 50-rune bound, because
-// the bound was never what decided length. See sirens-echo#904.
+// the bound was never what decided length.
 func TestTheTitlerIsAskedForTheLengthTheBoundAllows(t *testing.T) {
 	t.Parallel()
 	client := &lengthAwareClient{long: "market price comparison", short: "market price comparison"}

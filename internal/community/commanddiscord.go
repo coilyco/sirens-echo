@@ -9,7 +9,7 @@ import (
 )
 
 // A slash command is a summon path, so it passes the same gates a mention
-// does. See docs/sirens-echo-commands.md.
+// does.
 
 // discordCommands renders the declared set for registration. Registration
 // itself is a write to Discord and is deployment-gated.
@@ -128,7 +128,7 @@ type commandRequest struct {
 	Origin        summonContext
 	InteractionID string
 	// ThreadID is set when the command was run inside a thread, so a job
-	// submitted here binds to it. See docs/sirens-echo-commands.md.
+	// submitted here binds to it.
 	ThreadID string
 }
 
@@ -201,7 +201,7 @@ func (a *Agent) runCommand(ctx context.Context, request commandRequest) commandR
 	})
 	if err != nil {
 		// Retrying a refusal cannot succeed, so it does not get the notice that
-		// invites one. See sirens-echo#825.
+		// invites one.
 		if IsGrantDenial(err) {
 			return commandReply{Notice: harnessNotice("you are not permitted to start this job kind")}
 		}

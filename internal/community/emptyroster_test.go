@@ -6,7 +6,7 @@ import (
 )
 
 // A supplied roster path that resolves to nothing is a mistake, and it used to
-// be indistinguishable from a deliberate no-tool boundary. See #684.
+// be indistinguishable from a deliberate no-tool boundary.
 
 // The shape that motivated this: deploy stores the roster as a ConfigMap, and
 // the inner document is what the pod mounts.

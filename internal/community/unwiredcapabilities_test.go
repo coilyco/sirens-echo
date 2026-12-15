@@ -17,16 +17,15 @@ type unwiredCapability struct {
 }
 
 var unwiredCapabilities = []unwiredCapability{
-	// Groundwork for sirens-echo#127, decided on sirens-echo#823. Reasons in
-	// docs/sirens-echo-commands.md.
+	// Groundwork for sirens-echo#127, decided on sirens-echo#823.
 	{"CommandFromPrompt", "renders an MCP prompt as a Discord command"},
 }
 
 // RecordEffect and EffectApplied left this table when the job content path
-// wired them. See sirens-echo#621 and docs/sirens-echo-jobs.md.
+// wired them.
 
 // IsGrantDenial left it when both submit surfaces started classifying a
-// refusal. See sirens-echo#825 and docs/sirens-echo-access.md.
+// refusal.
 
 // declared reports whether the function still exists. Both have unit tests,
 // so this only fires on a deletion that took those tests with it.

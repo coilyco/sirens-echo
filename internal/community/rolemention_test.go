@@ -7,7 +7,7 @@ import (
 )
 
 // roleSession is a guild where this account holds one role, which is what a
-// member @s when they address the service by role. See sirens-echo#866.
+// member @s when they address the service by role.
 func roleSession(t *testing.T, botID, guildID string, roles []string) *discordgo.Session {
 	t.Helper()
 	state := discordgo.NewState()

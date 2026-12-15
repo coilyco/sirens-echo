@@ -11,7 +11,7 @@ import (
 )
 
 // A command execution and an attachment fetch are effects this service caused,
-// and neither was recorded anywhere. See sirens-echo#890.
+// and neither was recorded anywhere.
 
 // scriptRunner points the runner at a shell rather than ward, so a test can
 // choose the exit status without one installed.
@@ -91,7 +91,7 @@ func TestTheCommandTimeoutStillApplies(t *testing.T) {
 	runner := WardCommandRunner{Binary: "sh", Timeout: 50 * time.Millisecond}
 
 	// A grandchild that inherits the pipe is the case that used to hang: killing
-	// sh does not close the pipe sleep still holds. See sirens-echo#892.
+	// sh does not close the pipe sleep still holds.
 	started := time.Now()
 	if _, err := runner.Run(
 		context.Background(), workspace, "-c", "sleep 30 & wait",

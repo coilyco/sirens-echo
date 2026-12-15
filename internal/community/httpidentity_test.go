@@ -7,7 +7,7 @@ import (
 )
 
 // A trusted caller on the tailnet. Unset trusts nobody, which is what this
-// endpoint did before tokens existed. See sirens-echo#165.
+// endpoint did before tokens existed.
 
 func requestWithAuth(header string) *http.Request {
 	request := httptest.NewRequest(http.MethodPost, "/v1/turn", nil)

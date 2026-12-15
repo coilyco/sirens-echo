@@ -30,8 +30,7 @@ Every block is visible. Silent no-reply was rejected, so a refusal is never mist
 an outage.
 
 A block is one sentence. Every volunteered justification is a handle to pull, and a refusal
-that argues its own case is the longest thing Echo says. See
-docs/sirens-echo-content-gate.md and issue 175.
+that argues its own case is the longest thing Echo says. See issue 175.
 
 The allowed classes come first and exist so the set is closed, not because they need a rule.
 The denied classes follow, each carrying deny: true.
@@ -87,7 +86,6 @@ A direct mention, a mention of a role this account holds, a reply to one of this
 messages, an edit that adds a mention, an unmentioned follow-up inside a thread this service
 is in, a slash command, and a direct message from a listed account. All seven pass the rules
 below. A path that did not would make this file read as authoritative while not being it.
-See docs/sirens-echo-access.md.
 
 The first guild is one the operator moderates, so its channels and members are open. `users:
 all` still has to state rate_limit.per_user, because an open guild has no membership bound
@@ -95,10 +93,8 @@ and the deployment tier it would otherwise inherit is process-wide. A moderated 
 generous one. The second is a guild the operator does not moderate, so it names its channel,
 grants members through a role rather than a list of accounts, and tightens further.
 
-See docs/sirens-echo-access.md.
-
 `agents.allow` names counterpart agents that are answered. Empty answers none, which is the
-shipped posture. See docs/sirens-echo-compose.md.
+shipped posture.
 
 ## `docs/slack-app.reference.yaml`
 

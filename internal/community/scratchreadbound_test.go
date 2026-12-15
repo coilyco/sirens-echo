@@ -36,7 +36,7 @@ func readAt(t *testing.T, session ToolSession, name string, offset int) ToolResu
 }
 
 // A 53KB read against a 16KB consumer had 70% dropped downstream, then cost a
-// further round chasing the spill file. See sirens-echo#940.
+// further round chasing the spill file.
 func TestALongScratchReadComesBackBounded(t *testing.T) {
 	// Not parallel. applyKnobs writes the package defaults every other test
 	// reads, which is why no knob test takes t.Parallel.

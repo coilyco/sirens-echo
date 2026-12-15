@@ -89,22 +89,17 @@ ambient-channel surface**, sends no unsolicited direct message, and owns no web 
 
 ## The pages
 
-Start at [sirens-echo.md](sirens-echo.md). Identity and composition:
-[identity](sirens-echo-identity.md), [compose](sirens-echo-compose.md).
-Ingress: [admission](sirens-echo-admission.md), [access](sirens-echo-access.md), [http](sirens-echo-http.md),
-[mentions](sirens-echo-mentions.md), [threads](sirens-echo-threads.md).
-Tools: [commands](sirens-echo-commands.md), [tools](sirens-echo-tools.md), [mcp](sirens-echo-mcp.md),
-[tool-markup](sirens-echo-tool-markup.md).
-The turn: [turn-stages](sirens-echo-turn-stages.md), [prompt](sirens-echo-prompt.md),
-[model-call](sirens-echo-model-call.md), [chat-backend](sirens-echo-chat-backend.md), [reply-assembly](sirens-echo-reply-assembly.md),
-[progress](sirens-echo-progress.md), [delivery](sirens-echo-delivery.md).
-Safety: [content-gate](sirens-echo-content-gate.md), [phrases](sirens-echo-phrases.md), [untrusted-input](sirens-echo-untrusted-input.md),
+Identity: [identity](sirens-echo-identity.md).
+Ingress: [admission](sirens-echo-admission.md), [http](sirens-echo-http.md), [threads](sirens-echo-threads.md).
+Tools: [tools](sirens-echo-tools.md), [mcp](sirens-echo-mcp.md), [tool-markup](sirens-echo-tool-markup.md).
+The turn: [turn-stages](sirens-echo-turn-stages.md), [model-call](sirens-echo-model-call.md),
+[chat-backend](sirens-echo-chat-backend.md).
+Safety: [phrases](sirens-echo-phrases.md), [untrusted-input](sirens-echo-untrusted-input.md),
 [reasoning](sirens-echo-reasoning.md), [grounding](sirens-echo-grounding.md).
-Work: [jobs](sirens-echo-jobs.md), [execution](sirens-echo-execution.md),
-[scratchpad](sirens-echo-scratchpad.md), [issues](sirens-echo-issues.md),
-[worklog](sirens-echo-worklog.md).
+Work: [execution](sirens-echo-execution.md), [scratchpad](sirens-echo-scratchpad.md),
+[issues](sirens-echo-issues.md), [worklog](sirens-echo-worklog.md).
 Configuration: [config](sirens-echo-config.md), [tuning](sirens-echo-tuning.md).
-Telemetry: [observability](sirens-echo-observability.md), [telemetry](sirens-echo-telemetry.md).
+Telemetry: [observability](sirens-echo-observability.md).
 Testing: [testing](sirens-echo-testing.md).
 Shipping: [deploy](sirens-echo-deploy.md) and the `site/` publish.
 

@@ -3,7 +3,7 @@ package community
 import "testing"
 
 // These are not dials. Each is fixed by a system this service does not own, so
-// a change to one is refused by Discord rather than tuned. See #659 and #660.
+// a change to one is refused by Discord rather than tuned.
 
 // A reply must fit Discord's own ceiling, which is 2000 characters. The
 // harness extends a reply after composing it, so the constant sits under it.

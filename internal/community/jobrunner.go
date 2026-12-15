@@ -9,8 +9,7 @@ import (
 	"time"
 )
 
-// The runner turns a submission into work that outlives its turn. See
-// docs/sirens-echo-jobs.md.
+// The runner turns a submission into work that outlives its turn.
 
 const (
 	// cancelPollInterval is how often a running job learns it was cancelled.
@@ -75,8 +74,7 @@ func (r *JobRunner) timeout() time.Duration {
 	return defaultJobTimeout
 }
 
-// Start brings up the workers on an empty queue, requeuing nothing. See
-// docs/sirens-echo-jobs.md.
+// Start brings up the workers on an empty queue, requeuing nothing.
 func (r *JobRunner) Start(ctx context.Context) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -130,7 +128,7 @@ func (r *JobRunner) Submit(ctx context.Context, submission Submission) (Job, err
 		return Job{}, fmt.Errorf("no executor for job kind %q", prepared.Kind)
 	}
 	// A denial is a recorded outcome with a reason, so a refused request is
-	// attributable rather than invisible. See docs/sirens-echo-access.md.
+	// attributable rather than invisible.
 	if denial := r.permits(prepared); denial != nil {
 		refused, _, storeErr := r.Store.Submit(prepared)
 		if storeErr != nil {

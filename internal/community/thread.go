@@ -128,7 +128,7 @@ func threadNameFrom(raw string) string {
 }
 
 // threadCreationName names a thread from the harness's own words, never the
-// member's. Deriving it read as parroting. See sirens-echo#1036.
+// member's. Deriving it read as parroting.
 func threadCreationName(title string, _ *discordgo.Message) string {
 	return hardTrimRunes(valueOrDefault(title, threadNameFallback), threadTitleRunes)
 }

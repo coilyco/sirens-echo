@@ -9,10 +9,10 @@ import (
 )
 
 // Naming someone should reach them. Only people already in the conversation
-// can be reached. See docs/sirens-echo-mentions.md.
+// can be reached.
 
 // mentionLead is what may precede a name. A person is named in prose, so
-// whitespace or an opening bracket. See docs/sirens-echo-mentions.md.
+// whitespace or an opening bracket.
 var mentionLead = `(?i)(^|[\s(\["'*_~])`
 
 // mentionRoster maps a display name to the account it belongs to, built from
@@ -52,7 +52,7 @@ func (r mentionRoster) names() []string {
 const codeSpanPattern = "```(?s:.*?)```" + "|``[^`]*``" + "|`[^`\n]*`"
 
 // opaqueSpan is a run no name is read inside: a link, a code span, or Discord
-// markup whose inner text is an id or an emoji name. See docs/sirens-echo-mentions.md.
+// markup whose inner text is an id or an emoji name.
 var opaqueSpan = regexp.MustCompile(
 	urlSpan.String() + `|<[@#:][^>]{0,64}>|<a?:[^>]{0,64}>|` + codeSpanPattern,
 )
@@ -65,7 +65,7 @@ type mentionSpan struct {
 }
 
 // mentionSpans splits a reply on the same urlSpan the prose validators mask
-// with, so where a link starts has one definition. See sirens-echo#465.
+// with, so where a link starts has one definition.
 func mentionSpans(reply string) []mentionSpan {
 	spans := make([]mentionSpan, 0, 3)
 	end := 0
@@ -124,7 +124,7 @@ func resolveWithin(spans []mentionSpan, pattern *regexp.Regexp, userID string) b
 		}
 		text := spans[index].text
 		// Every occurrence, not the first. The first can be a hostname label
-		// while a real mention follows it. See sirens-echo#481.
+		// while a real mention follows it.
 		for _, where := range pattern.FindAllStringSubmatchIndex(text, -1) {
 			if inDottedIdentifier(text, where[3], where[1]) {
 				continue
@@ -148,7 +148,7 @@ func inDottedIdentifier(text string, start, end int) bool {
 }
 
 // reachesADottedLabel walks the run following a name and reports whether it
-// arrives at a dot that begins another label. See docs/sirens-echo-mentions.md.
+// arrives at a dot that begins another label.
 func reachesADottedLabel(rest string) bool {
 	for index := 0; index < len(rest); {
 		next, width := utf8.DecodeRuneInString(rest[index:])

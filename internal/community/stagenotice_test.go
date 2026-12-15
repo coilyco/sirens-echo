@@ -6,7 +6,6 @@ import (
 )
 
 // A progress line should say that it is still going, not just what it is.
-// See sirens-echo#370.
 
 func TestTheThinkingLineIsWhatWasAskedFor(t *testing.T) {
 	t.Parallel()
@@ -16,8 +15,7 @@ func TestTheThinkingLineIsWhatWasAskedFor(t *testing.T) {
 	}
 }
 
-// Only thinking and the clock lines are terminated. Kai settled that on
-// sirens-echo#370 after the ellipsis had been applied to all four stages.
+// Only thinking and the clock lines are terminated.
 func TestOnlyThinkingCarriesTheEllipsis(t *testing.T) {
 	t.Parallel()
 	for phrase, want := range map[string]string{

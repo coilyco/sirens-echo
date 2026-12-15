@@ -6,7 +6,7 @@ import (
 )
 
 // A bare host is not a link by urlSpan, so the span fix cannot reach it. The
-// name rule can. See sirens-echo#481.
+// name rule can.
 
 const hostMentionID = "1024000000000000001"
 
@@ -117,7 +117,7 @@ func TestInDottedIdentifierSeparatesDomainsFromPunctuation(t *testing.T) {
 }
 
 // The first label of a schemeless host is where a space precedes the name, so
-// nothing before it says hostname. See sirens-echo#515.
+// nothing before it says hostname.
 func TestTheFirstLabelOfAHostIsNotAPerson(t *testing.T) {
 	t.Parallel()
 	for _, reply := range []string{

@@ -44,7 +44,7 @@ func submitTestJob(t *testing.T, store JobStore) Job {
 }
 
 // The state machine is the record's contract. An invalid move is an error
-// rather than a silent overwrite. See #143.
+// rather than a silent overwrite.
 func TestJobStateMachineEnumeratesItsTransitions(t *testing.T) {
 	t.Parallel()
 	allowed := []struct{ from, to JobState }{
