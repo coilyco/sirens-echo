@@ -203,11 +203,11 @@ The fleet runs one lane, and it authorizes the agent end to end. Pushing straigh
 * **NEVER merge on `pull-request` or `remote-branch-only`.** Those two stop where they stop, and the director merge lane carries a `pull-request` from there.
 <!-- END managed by agentic-os/scripts/apply-git-workflow.py -->
 
-**The `closes #N` convention above is retired.** It assumed a Forgejo issue to
-close, and `has_issues: false` on this repo means there is none - the tracker
-moved to Teable. Reference the motivating record as `teable:<owner>/<repo>#<n>`
-in the pull request body instead; no keyword closes it for you, so close the
-record itself as its own step. See [the merge lane](docs/sirens-echo-testing.md).
+**The `closes #N` convention above is retired.** `has_issues: false` on this
+repo means there is no GitHub issue to close, and the tracker is Linear. The
+pull request body is the `COI-<n>` ref plus one line, the reasoning goes on that
+record, and no keyword closes it, so close the record itself as its own step.
+See [the merge lane](docs/sirens-echo-testing.md).
 
 If a pull request does not fully close the record that motivated it, file the
 slice as its own record and close that one. Do not weaken the reference to
