@@ -121,7 +121,7 @@ food restock, demand, arbitrage, and pricing. This is my reading of what Kai exc
 
 ### Ranked
 
-1. **Law examples.** Today in `#eco-cycle-16`, between 17:29 and 17:57 UTC, members said laws they had posted
+1. **Law examples** (set first by Kai). Today in `#eco-cycle-16`, between 17:29 and 17:57 UTC, members said laws they had posted
    for later cycles were gone and that no laws channel exists. Kai said she can get hundreds of law
    screenshots from the main Eco Discord and asked for a screenshot of any law that survives. Three of the
    pins are law screenshots in `#eco-mayors`. PreventGuard (COI-5150) already reads a repealed law's text.
@@ -166,9 +166,7 @@ last step.
 
 ### Per type
 
-* **Law** - `/law add`. **Title** (short), **Kind** (radio: prevent, allow, pay or tax, other), **Law text**
-  (paragraph, 4000), **Notes** (paragraph, 1000), **Screenshots** (upload). Text or an image is required.
-  Shown by `/law find` as the text in a code fence plus the image. Staff set `survived in play` with a cycle.
+* **Law** - the first type, built end to end. See [the laws widget](#the-laws-widget).
 * **Town info** - `/town add`. **Title**, **Area**, **Kind** (radio: rule, plot or zone, building, sign-up),
   **Details** (paragraph, 4000), **Map or screenshot** (upload). A standing board per area channel replaces
   the manual pin. A sign-up entry lists members, and `/town join` adds the caller without a modal.
@@ -184,6 +182,99 @@ last step.
 * **SEED count** - `/seed count item` with autocomplete, since 97 items overflow a select. **Count**,
   **Buy orders**, **Trade rank**, **Traded units**, **Screenshot** (required). Staff confirm in Discord,
   and Echo writes the Notion row. It stays a Draft until then.
+
+## The laws widget
+
+Laws are type 1 (Kai, 2026-12-15). Players will want their hand held finding a law, so search on plain words
+is the widget, and `/law add` is how the collection grows. Seed data, from the director's brief and not read by
+me: about 100 screenshots from six years of the main Eco Discord's `#law-examples`, a law catalog in
+`#eco-chat`, and a set of tested screenshots with PreventGuard verdicts.
+
+### What a card shows
+
+* **Screenshot**, the **transcribed text** in a code fence, a **plain summary** in player words, and the
+  **PreventGuard verdict**: `kept` (tested, not repealed), `repealed` with the rule it broke, or `untested`.
+* **Credit line** - "Posted by <display name as shown> in #<original channel>, <date>". A member's own
+  submission is credited to them.
+* **Version flag** - "May not match the current version" when the posted date is before a cutoff, or the
+  verdict is `repealed`. A `kept` verdict from the current cycle clears the date flag. The cutoff is a config
+  number. I chose 12 months as a placeholder and Kai can change it, because I did not find a stated rule.
+* **Buttons** - Edit and Delete for the author and staff, **Helped** and **Not it** for everyone. The last two
+  store the query text and the law id and no member id. They become labelled pairs for the recall test below.
+* **Long text** - the first 1,000 characters show, and **Show full text** replies ephemerally with the rest
+  in fences, split on line breaks like the repeal follow-up.
+
+### Finding a law
+
+`/law find describe:<plain words>` takes up to 200 characters and defers, because the search may use more than
+the three seconds Discord gives a first answer. The reply is up to five cards, ephemeral to the caller. A
+player who describes "stop people cutting trees near town" and a player who types "Harvest Prevent" both
+land on the same entries, because the match runs against player words as well as editor words.
+
+* **Chosen approach** - Postgres full-text and trigram search over the law, with a plain-language layer
+  written at ingest, and the query expanded into synonyms at search time. Jev picked it from three options
+  with probability 0.98 and confidence 0.97. The others were embeddings in the Go process (0.00) and a chat
+  model ranking candidates (0.02).
+* **Why** - laws are written in editor terms (event, condition, `Prevent`, `Ignore Auth`, species lists)
+  and players do not use those words, so a keyword index over the law text alone misses. The fix is a second
+  text a model writes once per law at ingest, in player words: a summary of 300 characters and up to ten
+  search phrases, which staff correct. Query-time expansion covers words nobody wrote down.
+* **Why not embeddings yet** - the LiteLLM route list I read has no embedding route and Echo has no embeddings
+  call, so it needs new deploy work. It is the planned upgrade once a route exists, judged by the same
+  recall test.
+* **Why not a model ranking** - it puts a model's ordering in front of the player, unrepeatable and not
+  checkable by a fixed test.
+* **Index** - `tsvector` weights: title and summary A, phrases B, transcribed text C. `pg_trgm` covers typos.
+  Whether this Postgres image allows that extension is unconfirmed, and without it search runs on
+  full-text alone.
+* **Failure** - if the expansion call fails, the raw description searches alone and the card says so.
+* **Check** - a Go test computes recall at five over a fixed set of 30 or more human-written queries paired
+  with the law ids a human picked. It reports the number and grades nothing. A **Helped** tap proposes a pair
+  and staff accept it into the set.
+
+### The law's source of truth
+
+Kai, 2026-12-15: build on EcoCivicsImportExportMod (thomasfn, release 0.10.0, 2026-08-12, MIT `LICENSE` file
+in the tree at that tag, which corrects the brief's "no license"). I read `README.md`, `Exporter.cs`, and
+`CivicsJsonConverter.cs` at that tag. The mod exports one civic as JSON: `version` as `[major, minor]`,
+`type` (the full .NET type name), `name`, `description`, `managers`, `users`, and a nested `properties`
+tree. Echo reads the format and ships none of the mod's code, so the licence does not bind Echo either way.
+
+* **Stored** - the export JSON verbatim, in a `jsonb` column, is the law's source of truth. Staff and
+  players never edit it by hand. Everything else (title, plain summary, phrases, transcribed text, verdict)
+  is derived or annotated beside it.
+* **Rendered** - a pure Go function walks `properties` into readable lines for the card. It is unfinished:
+  I have read the converter's shape and no real law file, so the walker waits for a sample export (Kai is
+  saving them) and falls back to the transcribed text when it meets a node it does not know.
+* **Imported** - an admin step turns a stored law back into the file `/civics import law-<id>.json,<town>`
+  takes. The mod names an operator-only game command, so Echo builds the file and a human admin runs it.
+  Echo never reaches the game server for this.
+* **Screenshot-only laws** have no JSON, so they stay `unverified` rows until someone builds the law in game
+  with the mod's export, which is how a test-server law gets its JSON and its PreventGuard verdict.
+* **Compatibility** - the mod reads `version` and migrates older files, so Echo stores it unchanged and
+  records the Eco version the file came from. The mod targets Eco 14.0 and its latest release was built for
+  a 14.0.2 beta, so a file from an older cycle may import with changes. The card already flags age.
+
+### Getting laws in
+
+* **Catalog seed** - the eco-ops law catalog (COI-5179, schema v2, `docs/law-catalog/`) holds law shapes, not
+  single laws. Each variant has a stable `key`, `title`, `law_text`, a PreventGuard verdict, and a
+  `civics.file` export. The seed verb reads a checkout of it from a folder, because eco-ops is private and
+  Echo fetches nothing from it. `key` becomes the law's external id, so a re-run updates in place. The verdicts
+  map `pass` to "ignored by the guard", `keep` to `kept`, and `repeal` to `repealed`, and `verified: false`
+  shows as "from the guard's source, not yet seen in game". `current_version: false` sets the version flag.
+  Until a variant's `civics.status` leaves `pending-seed`, its `law_text` is the card text and no JSON exists.
+* **Seed import** - an operator verb reads a folder of screenshots with a sidecar file naming the channel,
+  date, and display name of each. The verb never touches a player flow, and each row lands as `unverified`.
+* **Transcription** - a chat model reads each image, and the card shows the result as transcribed, never as
+  the law's own text. The screenshot stays the source and staff correct the text. Whether the available
+  routes accept images is unconfirmed.
+* **Player submission** - `/law add` opens one modal with **Title**, **Kind** (radio), **Law text**,
+  **Notes** (which feed the search phrases), and **Screenshots**. The author's own words become part of the
+  search layer, and a duplicate text hash returns the existing entry.
+  A player who is an admin may attach the mod's export JSON in the same upload, which makes it the source of truth.
+* **Status** - `unverified` on entry. A verdict from the tested set, or a staff tap, moves it to `kept` or
+  `repealed`.
 
 ## Storage owner
 
@@ -230,7 +321,7 @@ are filed under COI-5181 as each is started.
 3. **Edit, delete, find, and mine** - the shared card, its buttons, and paging, written once against the
    store with no type in them.
 4. **Moderation** - staff role check, status, restore, and the audit line.
-5. **Law examples** end to end, as the first type.
+5. **Law examples** end to end, as the first type: store rows, `/law add`, the ingest layer, `/law find`, cards.
 6. Then in parallel: town info, guides, rosters, builds, SEED counts (blocked on question 3), the `/eco`
    query subcommands, and the standing index widgets. The ask block (`bindAsk`) lands with the first query.
 
@@ -243,3 +334,4 @@ Sent as one Treehouse page.
 3. May members submit SEED counts as Drafts, and does the Notion integration get Insert content?
 4. Which roles are staff for editing and deleting entries?
 5. May the submitter's Discord id be stored with each entry, and is deleting it on request the rule?
+6. Where do the roughly 100 screenshots land, and do they carry poster names, dates, and channels? Default: a folder with a JSON sidecar.
