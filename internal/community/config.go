@@ -492,6 +492,11 @@ var (
 	contentDraftTTL time.Duration
 	// contentDeleteRetention is how long a deleted entry stays recoverable.
 	contentDeleteRetention time.Duration
+	// lawStaleAfter is how old a law is before its card says it may not match
+	// the current version. A placeholder until Kai names the rule.
+	lawStaleAfter time.Duration
+	// lawFindResults is how many laws one /law find returns, as embeds in one reply.
+	lawFindResults int
 )
 
 // Sentry crash reporting, traces, and logs (crash.go, sentrytraces.go).
@@ -517,6 +522,8 @@ func knobs() []knob {
 		overridable(&contentOpenDrafts, "SIRENS_ECHO_CONTENT_OPEN_DRAFTS", 3),
 		overridable(&contentDraftTTL, "SIRENS_ECHO_CONTENT_DRAFT_TTL", 24*time.Hour),
 		overridable(&contentDeleteRetention, "SIRENS_ECHO_CONTENT_DELETE_RETENTION", 30*24*time.Hour),
+		overridable(&lawStaleAfter, "SIRENS_ECHO_LAW_STALE_AFTER", 365*24*time.Hour),
+		overridable(&lawFindResults, "SIRENS_ECHO_LAW_FIND_RESULTS", 5),
 		overridable(&maxToolRounds, "SIRENS_ECHO_TOOL_ROUNDS", 6),
 		overridable(&turnModelCalls, "SIRENS_ECHO_TURN_MODEL_CALLS", 24),
 		overridable(&maxResponseRepairs, "SIRENS_ECHO_RESPONSE_REPAIRS", 1),
@@ -1096,6 +1103,9 @@ type Config struct {
 	// DiscordCommandsEnabled registers and serves application commands. Off by
 	// default because registering is a write to Discord's API.
 	DiscordCommandsEnabled bool
+	// ContentWidgets serves the content commands. Off by default until the
+	// Postgres they write to is backed up.
+	ContentWidgets bool
 	// DiscordGateway connects this process's own gateway session. Off, the
 	// session posts over REST and events arrive through the queue.
 	DiscordGateway bool

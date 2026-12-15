@@ -44,6 +44,8 @@ type contentType struct {
 	Statuses []string
 	// Validate refuses a submit before anything is stored.
 	Validate func(values map[string]string) error
+	// Normalize derives stored fields from a submit, such as search phrases.
+	Normalize func(*ContentEntry)
 	// Describe renders the card. Nil uses the plain one.
 	Describe func(ContentEntry) *discordgo.MessageEmbed
 	// Extra lets a type add subcommands and steps, such as a search.
@@ -259,6 +261,7 @@ func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetR
 		}
 		entry := ContentEntry{Type: w.typ.Name, Author: request.Principal, Status: w.typ.InitialStatus}
 		apply(&entry, w.typ, request.Submit)
+		w.normalize(&entry)
 		created, err := w.store.Create(ctx, entry)
 		if err != nil {
 			return ephemeralNotice("that could not be saved")
@@ -271,12 +274,19 @@ func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetR
 	}
 	updated, err := w.store.Update(ctx, existing.ID, request.Principal, func(entry *ContentEntry) error {
 		apply(entry, w.typ, request.Submit)
+		w.normalize(entry)
 		return nil
 	})
 	if err != nil {
 		return ephemeralNotice("that could not be saved")
 	}
 	return w.card(updated, request, "Updated.")
+}
+
+func (w *contentWidget) normalize(entry *ContentEntry) {
+	if w.typ.Normalize != nil {
+		w.typ.Normalize(entry)
+	}
 }
 
 func (w *contentWidget) buttons(entry ContentEntry) []discordgo.MessageComponent {

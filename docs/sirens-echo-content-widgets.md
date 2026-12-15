@@ -293,6 +293,12 @@ Notion because the site builds from it, and Echo holds the pending submission un
 * **Images** - re-encoded bytes go in object storage keyed by content hash, with the key in the row. An S3
   MCP is deployed beside Echo. I did not read it, so whether Echo can write images there is unconfirmed.
 
+### Turning it on
+
+`SIRENS_ECHO_CONTENT_WIDGETS` is off by default, so merging the code publishes nothing. It needs commands on and
+the job store's Postgres. Order: back that database up (question 1), run `just law-seed -write` against it,
+then set the flag. A deployment with no Postgres registers no widget.
+
 ## Moderation and abuse
 
 * **Who submits** - whoever the access policy admits, through the check slash commands already pass. A

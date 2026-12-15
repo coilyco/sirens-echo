@@ -60,6 +60,14 @@ func featureFlags(cfg *Config) []featureFlag {
 			summary:  "Register and serve Discord application commands.",
 		},
 		{
+			env:      "SIRENS_ECHO_CONTENT_WIDGETS",
+			target:   &cfg.ContentWidgets,
+			fallback: false,
+			summary: "Serve the player-authored content commands (/law), which store " +
+				"to the job store's Postgres. Needs commands on, and a backup of that " +
+				"database first because player content cannot be regenerated.",
+		},
+		{
 			env:      "SIRENS_ECHO_SLACK_ENABLED",
 			target:   &cfg.SlackEnabled,
 			fallback: false,
