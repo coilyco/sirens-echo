@@ -301,3 +301,47 @@ func TestThePurgeLoopRemovesWhatRetentionAllows(t *testing.T) {
 		t.Error("the deleted entry survived its retention")
 	}
 }
+
+func press(t *testing.T, agent *Agent, customID string, values ...string) *discordgo.InteractionResponseData {
+	t.Helper()
+	responder := &recordingResponder{}
+	agent.routeWidgetInteraction(context.Background(), responder, dmInteraction("u-1", discordgo.InteractionMessageComponent,
+		discordgo.MessageComponentInteractionData{CustomID: customID, Values: values}), nil)
+	if len(responder.responses) != 1 {
+		t.Fatalf("responses = %d", len(responder.responses))
+	}
+	return responder.responses[0].Data
+}
+
+func TestFeedbackKeepsTheQueryAndTheLawAndNoMember(t *testing.T) {
+	t.Parallel()
+	agent, store := lawHarness(t, nil)
+	data := find(t, agent, "Pay players for BUILDING roads")
+	menu := data.Components[0].(discordgo.ActionsRow).Components[0].(discordgo.SelectMenu)
+	opened := press(t, agent, menu.CustomID, menu.Options[0].Value)
+	var buttons []discordgo.Button
+	for _, row := range opened.Components {
+		for _, component := range row.(discordgo.ActionsRow).Components {
+			if button, ok := component.(discordgo.Button); ok && (button.Label == "Helped" || button.Label == "Not it") {
+				buttons = append(buttons, button)
+			}
+		}
+	}
+	if len(buttons) != 2 {
+		t.Fatalf("feedback buttons = %d", len(buttons))
+	}
+	if reply := press(t, agent, buttons[0].CustomID); !strings.Contains(reply.Content, "oted") {
+		t.Errorf("reply = %q", reply.Content)
+	}
+	press(t, agent, buttons[1].CustomID)
+	rows, _ := store.Feedback(context.Background(), "law", 10)
+	if len(rows) != 2 || rows[0].Helped || !rows[1].Helped {
+		t.Fatalf("rows = %+v", rows)
+	}
+	if rows[1].Query != "pay players for building roads" || rows[1].EntryID != menu.Options[0].Value {
+		t.Errorf("row = %+v", rows[1])
+	}
+	if got := press(t, agent, "w:law:yes:not-an-entry.abc"); !strings.Contains(got.Content, "no longer available") {
+		t.Errorf("a forged ref was accepted: %q", got.Content)
+	}
+}

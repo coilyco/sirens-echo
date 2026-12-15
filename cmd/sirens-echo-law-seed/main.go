@@ -15,6 +15,27 @@ import (
 	"github.com/coilyco/sirens-echo/internal/community"
 )
 
+// printFeedback lists Helped and Not it presses, newest first, for the recall
+// test's human labellers. The rows carry no member id.
+func printFeedback(timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	store, err := community.OpenPostgresContentStore(ctx, strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE_DSN")))
+	if err != nil {
+		return err
+	}
+	defer store.Close()
+	rows, err := store.Feedback(ctx, "law", 1000)
+	for _, row := range rows {
+		verdict := "not-it"
+		if row.Helped {
+			verdict = "helped"
+		}
+		fmt.Printf("%s\t%s\t%s\t%s\n", row.At.UTC().Format(time.RFC3339), verdict, row.EntryID, row.Query)
+	}
+	return err
+}
+
 func run(catalogDir string, write bool, timeout time.Duration) error {
 	raw, err := os.ReadFile(filepath.Join(catalogDir, "variants.yaml"))
 	if err != nil {
@@ -49,7 +70,15 @@ func main() {
 	dir := flag.String("catalog", "", "path to the catalog's docs/law-catalog directory")
 	write := flag.Bool("write", false, "store the rows instead of reporting what would change")
 	timeout := flag.Duration("timeout", 2*time.Minute, "bound on the whole run")
+	feedback := flag.Bool("feedback", false, "print Helped and Not it presses as tab separated rows instead of seeding")
 	flag.Parse()
+	if *feedback {
+		if err := printFeedback(*timeout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *dir == "" {
 		fmt.Fprintln(os.Stderr, "set -catalog to a docs/law-catalog directory")
 		os.Exit(2)

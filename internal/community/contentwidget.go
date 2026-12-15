@@ -49,6 +49,8 @@ type contentType struct {
 	Validate func(values map[string]string) error
 	// Normalize derives stored fields from a submit, such as search phrases.
 	Normalize func(*ContentEntry)
+	// Feedback adds Helped and Not it to a card opened from a search result.
+	Feedback bool
 	// Describe renders the card. Nil uses the plain one.
 	Describe func(ContentEntry) *discordgo.MessageEmbed
 	// Extra lets a type add subcommands and steps, such as a search.
@@ -138,6 +140,8 @@ func (w *contentWidget) Handle(ctx context.Context, request widgetRequest) widge
 			if len(request.Values) == 1 {
 				return w.show(ctx, request, request.Values[0], true)
 			}
+		case "yes", "no":
+			return w.feedback(ctx, request)
 		case "edit":
 			return w.openEdit(ctx, request)
 		case "del":
@@ -371,7 +375,34 @@ func (w *contentWidget) show(ctx context.Context, request widgetRequest, id stri
 	}
 	reply := w.card(ctx, entry, request, "")
 	reply.Update = update
+	if w.typ.Feedback && request.Ref != "" && request.Step == "open" {
+		reply.Components = append(reply.Components, w.feedbackRow(entry.ID, request.Ref))
+	}
 	return reply
+}
+
+// feedbackRow names the entry and the search that found it in each button.
+func (w *contentWidget) feedbackRow(entryID, queryID string) discordgo.MessageComponent {
+	ref := entryID + "." + queryID
+	yes, _ := encodeCustomID(w.typ.Name, "yes", ref)
+	no, _ := encodeCustomID(w.typ.Name, "no", ref)
+	return discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+		discordgo.Button{Label: "Helped", Style: discordgo.SuccessButton, CustomID: yes},
+		discordgo.Button{Label: "Not it", Style: discordgo.SecondaryButton, CustomID: no},
+	}}
+}
+
+// feedback stores the press with the entry and the query, never the member.
+func (w *contentWidget) feedback(ctx context.Context, request widgetRequest) widgetReply {
+	entryID, queryID, found := strings.Cut(request.Ref, ".")
+	if !found || !contentEntryID.MatchString(entryID) {
+		return ephemeralNotice("that control is no longer available")
+	}
+	err := w.store.AddFeedback(ctx, ContentFeedback{Type: w.typ.Name, EntryID: entryID, QueryID: queryID, Helped: request.Step == "yes"})
+	if err != nil {
+		return ephemeralNotice("that could not be noted right now")
+	}
+	return ephemeralNotice("Noted, thank you. It helps staff tune the search.")
 }
 
 // mine pages at one select menu, which holds 25 options.

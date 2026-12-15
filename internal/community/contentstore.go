@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -78,6 +79,23 @@ type ContentHit struct {
 	Score float64
 }
 
+// ContentFeedback is one Helped or Not it press. Query is filled on a read.
+type ContentFeedback struct {
+	Type    string
+	EntryID string
+	QueryID string
+	Query   string
+	Helped  bool
+	At      time.Time
+}
+
+// queryID names a search phrase by its words alone.
+func queryID(typ, text string) (string, string) {
+	normal := strings.Join(strings.Fields(strings.ToLower(text)), " ")
+	sum := sha256.Sum256([]byte(typ + "\n" + normal))
+	return hex.EncodeToString(sum[:])[:12], normal
+}
+
 // ContentBlob is one stored picture. Mime is what the bytes were re-encoded to.
 type ContentBlob struct {
 	Sha256 string
@@ -132,6 +150,13 @@ type ContentStore interface {
 	// the same hash twice is a no-op, so an entry may share a picture.
 	PutBlob(ctx context.Context, blob ContentBlob) error
 	GetBlob(ctx context.Context, sha256 string) (ContentBlob, error)
+	// PutQuery stores a search phrase and returns its short id, the same id for
+	// the same words, so a feedback button can name it inside a custom_id.
+	PutQuery(ctx context.Context, typ, text string) (string, error)
+	// AddFeedback records that a result did or did not help. It carries no member id.
+	AddFeedback(ctx context.Context, feedback ContentFeedback) error
+	// Feedback lists the newest rows first, each with its query text.
+	Feedback(ctx context.Context, typ string, limit int) ([]ContentFeedback, error)
 	// BlobBytes is the total size of every stored picture.
 	BlobBytes(ctx context.Context) (int, error)
 
@@ -176,6 +201,8 @@ type MemoryContentStore struct {
 	audit   map[string][]ContentAudit
 	drafts  map[string]ContentDraft
 	blobs   map[string]ContentBlob
+	queries map[string]string
+	votes   []ContentFeedback
 }
 
 func NewMemoryContentStore(now func() time.Time) *MemoryContentStore {
@@ -188,6 +215,7 @@ func NewMemoryContentStore(now func() time.Time) *MemoryContentStore {
 		audit:   map[string][]ContentAudit{},
 		drafts:  map[string]ContentDraft{},
 		blobs:   map[string]ContentBlob{},
+		queries: map[string]string{},
 	}
 }
 
@@ -449,4 +477,34 @@ func (s *MemoryContentStore) BlobBytes(context.Context) (int, error) {
 		total += len(blob.Bytes)
 	}
 	return total, nil
+}
+
+func (s *MemoryContentStore) PutQuery(_ context.Context, typ, text string) (string, error) {
+	id, normal := queryID(typ, text)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.queries[id] = normal
+	return id, nil
+}
+
+func (s *MemoryContentStore) AddFeedback(_ context.Context, feedback ContentFeedback) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	feedback.At = s.now()
+	s.votes = append(s.votes, feedback)
+	return nil
+}
+
+func (s *MemoryContentStore) Feedback(_ context.Context, typ string, limit int) ([]ContentFeedback, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var rows []ContentFeedback
+	for i := len(s.votes) - 1; i >= 0 && (limit <= 0 || len(rows) < limit); i-- {
+		if s.votes[i].Type == typ {
+			row := s.votes[i]
+			row.Query = s.queries[row.QueryID]
+			rows = append(rows, row)
+		}
+	}
+	return rows, nil
 }

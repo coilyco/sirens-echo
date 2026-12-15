@@ -50,6 +50,19 @@ CREATE TABLE IF NOT EXISTS content_blobs (
     bytes      BYTEA NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS content_queries (
+    id         TEXT PRIMARY KEY,
+    text       TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS content_feedback (
+    id         BIGSERIAL PRIMARY KEY,
+    type       TEXT NOT NULL,
+    entry_id   TEXT NOT NULL,
+    query_id   TEXT NOT NULL,
+    helped     BOOLEAN NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS content_drafts (
     id         TEXT PRIMARY KEY,
     type       TEXT NOT NULL,
@@ -435,4 +448,38 @@ func (s *PostgresContentStore) BlobBytes(ctx context.Context) (int, error) {
 	var total int
 	err := s.pool.QueryRow(ctx, `SELECT COALESCE(SUM(octet_length(bytes)), 0)::int FROM content_blobs`).Scan(&total)
 	return total, redactDSN(err)
+}
+
+func (s *PostgresContentStore) PutQuery(ctx context.Context, typ, text string) (string, error) {
+	id, normal := queryID(typ, text)
+	_, err := s.pool.Exec(ctx, `INSERT INTO content_queries (id, text) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING`, id, normal)
+	return id, redactDSN(err)
+}
+
+func (s *PostgresContentStore) AddFeedback(ctx context.Context, f ContentFeedback) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO content_feedback (type, entry_id, query_id, helped) VALUES ($1, $2, $3, $4)`,
+		f.Type, f.EntryID, f.QueryID, f.Helped)
+	return redactDSN(err)
+}
+
+func (s *PostgresContentStore) Feedback(ctx context.Context, typ string, limit int) ([]ContentFeedback, error) {
+	if limit <= 0 {
+		limit = 1000
+	}
+	rows, err := s.pool.Query(ctx, `SELECT f.type, f.entry_id, f.query_id, COALESCE(q.text, ''), f.helped, f.created_at
+FROM content_feedback f LEFT JOIN content_queries q ON q.id = f.query_id
+WHERE f.type = $1 ORDER BY f.id DESC LIMIT $2`, typ, limit)
+	if err != nil {
+		return nil, redactDSN(err)
+	}
+	defer rows.Close()
+	var out []ContentFeedback
+	for rows.Next() {
+		var f ContentFeedback
+		if err := rows.Scan(&f.Type, &f.EntryID, &f.QueryID, &f.Query, &f.Helped, &f.At); err != nil {
+			return nil, redactDSN(err)
+		}
+		out = append(out, f)
+	}
+	return out, redactDSN(rows.Err())
 }

@@ -384,6 +384,24 @@ func runContentStoreContract(t *testing.T, open func(*testing.T, *testClock) Con
 		}
 	})
 
+	t.Run("feedback keeps the entry and the query, in order", func(t *testing.T) {
+		store, _ := fresh(t)
+		first, err := store.PutQuery(ctx, "law", "Stop  TREE cutting")
+		if err != nil {
+			t.Fatalf("query: %v", err)
+		}
+		if again, _ := store.PutQuery(ctx, "law", "stop tree cutting"); again != first {
+			t.Errorf("the same words got two ids: %s %s", first, again)
+		}
+		_ = store.AddFeedback(ctx, ContentFeedback{Type: "law", EntryID: "e-aaaaaaaaaaaa", QueryID: first, Helped: true})
+		_ = store.AddFeedback(ctx, ContentFeedback{Type: "law", EntryID: "e-bbbbbbbbbbbb", QueryID: first})
+		_ = store.AddFeedback(ctx, ContentFeedback{Type: "guide", EntryID: "e-cccccccccccc", QueryID: first})
+		rows, err := store.Feedback(ctx, "law", 10)
+		if err != nil || len(rows) != 2 || rows[0].EntryID != "e-bbbbbbbbbbbb" || rows[0].Helped || rows[1].Query != "stop tree cutting" {
+			t.Errorf("rows = %+v, %v", rows, err)
+		}
+	})
+
 	t.Run("a blob reads back and a second put changes nothing", func(t *testing.T) {
 		store, _ := fresh(t)
 		blob := ContentBlob{Sha256: "abc123", Mime: "image/png", Bytes: []byte{1, 2, 3}}

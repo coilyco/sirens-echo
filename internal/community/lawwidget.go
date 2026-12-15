@@ -48,6 +48,7 @@ func lawContentType(extension contentExtension) contentType {
 			entry.Fields["phrases"] = strings.TrimSpace(entry.Fields["kind"] + "\n" + entry.Fields["notes"])
 		},
 		Describe: describeLaw,
+		Feedback: true,
 		Extra:    extension,
 	}
 }
@@ -160,7 +161,11 @@ func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply
 		options = append(options, discordgo.SelectMenuOption{
 			Label: truncateRunes(hit.Entry.Title, 100), Value: hit.Entry.ID, Description: truncateRunes(lawVerdict(hit.Entry), 100)})
 	}
-	customID, _ := encodeCustomID(lawType, "open", "")
+	queryRef, err := f.store.PutQuery(ctx, lawType, query)
+	if err != nil {
+		queryRef = ""
+	}
+	customID, _ := encodeCustomID(lawType, "open", queryRef)
 	return widgetReply{
 		Content: fmt.Sprintf("The closest %d. Pick one for its buttons.%s", len(hits), note),
 		Embeds:  embeds,
