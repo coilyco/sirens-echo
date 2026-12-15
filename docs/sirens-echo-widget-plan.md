@@ -13,7 +13,9 @@ three seats at once. Everything else stays planned.** Read at sirens-echo `aa9b9
 * **Standing** - Echo edits one channel message on an interval. This is the existing widget.
 * **On demand** - a member asks for one item, tag, recipe, species, store, day or law and Echo answers
   with a card. Echo has no such mode, and slash commands are a closed compiled set (`JobCommands`).
-  The sibling input-side design owns it. **Design only for now, nothing built.**
+  The sibling input-side design owns it. **Design only for now, nothing built.** Discord caps an app at
+  100 global slash commands, so on-demand widgets share a few grouped commands with a subcommand per
+  content type (`/eco item`, `/eco tag`), never one command each.
 
 ## Pictures and data
 
@@ -52,6 +54,18 @@ Order: seat 1 runs E1, E2, D0. Seat 2 builds **status** now as an image-only ent
 single ConfigMap, which also settles pod reach. When D0 lands, seats take trade, shop check, daily and
 net-negative three at a time. Never more than three seats live.
 
+## Refresh intervals
+
+Echo floors `every` at 5 minutes and edits only when the content changed. Discord also refuses edits to
+a message older than an hour once edited too often (code 30046, count undisclosed), which pauses that
+widget for an hour. So each channel gets a budget, not a default.
+
+* **Rule** - one widget refreshes at most every 10 minutes, and a channel's widgets together stay under
+  12 edits an hour. Never lower an interval to make a number look live.
+* **eco-status** (status, daily) - 15m and 60m. **eco-trades** (trade, shop check) - 15m each. **eco-crafts** (net-negative) - 30m.
+* **Check** - each seat reads `widget.refreshed` and `widget.not_refreshed` for its widget after rollout
+  and reports any 30046.
+
 ## Planned, not started
 
 Every channel exists in the Sirens guild under `eco-discord-linked`, where members cannot send. No new
@@ -88,7 +102,8 @@ loader and the `og/fact.png` convention. Input side owns `command.go`, `commandd
 `commandregister.go`, `discordintake.go`, `discordconsume.go`, and new `widgetask.go` and
 `widgetinput*.go`. Neither edits the other's files.
 
-* A widget carries standing fields (`channel`, `every`) or an `ask:` block (command name, parameters), never both.
+* A widget carries standing fields (`channel`, `every`) or an `ask:` block (command group, subcommand, parameters), never both.
+  The group registers once and each `ask` adds a subcommand, so the app stays far under the 100-command cap.
   `Widget` gains `Ask *WidgetAsk`, and `validate()` stops requiring `channel` and the `every` floor when it is set.
   Whoever builds first adds the field. `WidgetAsk` and its validation live in `widgetask.go`.
 * Ask parameters bind through the existing `CommandParameter` schema, so `BindArguments` stays the one authority boundary.
