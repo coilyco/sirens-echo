@@ -51,9 +51,11 @@ type widgetReply struct {
 	Content    string
 	Embeds     []*discordgo.MessageEmbed
 	Components []discordgo.MessageComponent
-	Modal      *discordgo.InteractionResponseData
-	Choices    []*discordgo.ApplicationCommandOptionChoice
-	Ephemeral  bool
+	// Files are attached to the message, which embeds reference as attachment://name.
+	Files     []*discordgo.File
+	Modal     *discordgo.InteractionResponseData
+	Choices   []*discordgo.ApplicationCommandOptionChoice
+	Ephemeral bool
 	// Update edits the message a button sits on instead of posting a new one.
 	Update bool
 	// Deferred acknowledges at once and fills the reply in afterward, for work
@@ -256,6 +258,7 @@ func (a *Agent) respondWidget(
 		Content:    &content,
 		Embeds:     &late.Embeds,
 		Components: &late.Components,
+		Files:      late.Files,
 	}); err != nil {
 		a.telemetry.Info(ctx, "widget.deferred_edit_failed", slog.String("error", err.Error()))
 		a.telemetry.RecordFailure(ctx, "widget_reply")
@@ -282,6 +285,7 @@ func widgetResponse(kind discordgo.InteractionType, reply widgetReply) *discordg
 		Content:         interactionContent(reply.Content),
 		Embeds:          reply.Embeds,
 		Components:      reply.Components,
+		Files:           reply.Files,
 		AllowedMentions: &discordgo.MessageAllowedMentions{},
 		Flags:           ephemeralFlag(reply.Ephemeral),
 	}

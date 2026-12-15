@@ -44,6 +44,12 @@ CREATE TABLE IF NOT EXISTS content_audit (
     after_hash  TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS content_audit_entry ON content_audit (entry_id, at);
+CREATE TABLE IF NOT EXISTS content_blobs (
+    sha256     TEXT PRIMARY KEY,
+    mime       TEXT NOT NULL,
+    bytes      BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS content_drafts (
     id         TEXT PRIMARY KEY,
     type       TEXT NOT NULL,
@@ -408,4 +414,25 @@ func (s *PostgresContentStore) PurgeExpiredDrafts(ctx context.Context) (int, err
 		return 0, redactDSN(err)
 	}
 	return int(tag.RowsAffected()), nil
+}
+
+func (s *PostgresContentStore) PutBlob(ctx context.Context, blob ContentBlob) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO content_blobs (sha256, mime, bytes) VALUES ($1, $2, $3)
+ON CONFLICT (sha256) DO NOTHING`, blob.Sha256, blob.Mime, blob.Bytes)
+	return redactDSN(err)
+}
+
+func (s *PostgresContentStore) GetBlob(ctx context.Context, sha256 string) (ContentBlob, error) {
+	blob := ContentBlob{Sha256: sha256}
+	err := s.pool.QueryRow(ctx, `SELECT mime, bytes FROM content_blobs WHERE sha256 = $1`, sha256).Scan(&blob.Mime, &blob.Bytes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ContentBlob{}, ErrContentNotFound
+	}
+	return blob, redactDSN(err)
+}
+
+func (s *PostgresContentStore) BlobBytes(ctx context.Context) (int, error) {
+	var total int
+	err := s.pool.QueryRow(ctx, `SELECT COALESCE(SUM(octet_length(bytes)), 0)::int FROM content_blobs`).Scan(&total)
+	return total, redactDSN(err)
 }

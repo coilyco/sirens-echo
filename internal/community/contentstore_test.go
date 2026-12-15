@@ -1,6 +1,7 @@
 package community
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -380,6 +381,27 @@ func runContentStoreContract(t *testing.T, open func(*testing.T, *testClock) Con
 		}
 		if hits, _ := store.Search(ctx, ContentSearch{Type: "law", Terms: []string{"pay roads"}}); len(hits) != 1 || hits[0].Entry.Title != "Road block pay" {
 			t.Errorf("expansion terms OR together: %+v", hits)
+		}
+	})
+
+	t.Run("a blob reads back and a second put changes nothing", func(t *testing.T) {
+		store, _ := fresh(t)
+		blob := ContentBlob{Sha256: "abc123", Mime: "image/png", Bytes: []byte{1, 2, 3}}
+		if err := store.PutBlob(ctx, blob); err != nil {
+			t.Fatalf("put: %v", err)
+		}
+		if err := store.PutBlob(ctx, ContentBlob{Sha256: "abc123", Mime: "image/jpeg", Bytes: []byte{9}}); err != nil {
+			t.Fatalf("second put: %v", err)
+		}
+		got, err := store.GetBlob(ctx, "abc123")
+		if err != nil || got.Mime != "image/png" || !bytes.Equal(got.Bytes, []byte{1, 2, 3}) {
+			t.Errorf("blob = %+v, %v", got, err)
+		}
+		if _, err := store.GetBlob(ctx, "nope"); !errors.Is(err, ErrContentNotFound) {
+			t.Errorf("missing blob: %v", err)
+		}
+		if total, err := store.BlobBytes(ctx); err != nil || total != 3 {
+			t.Errorf("blob total = %d, %v", total, err)
 		}
 	})
 

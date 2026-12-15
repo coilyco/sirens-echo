@@ -41,6 +41,7 @@ func lawContentType(extension contentExtension) contentType {
 			{ID: "title", Label: "What does it do?", Description: "One line, in your words.", MaxLength: 120},
 			{ID: "kind", Label: "Kind", Kind: fieldRadio, Options: lawKinds()},
 			{ID: "body", Label: "Law text", Description: "Paste it as the law editor shows it.", Kind: fieldParagraph, MaxLength: 3000},
+			{ID: "screenshot", Label: "Screenshot of the law", Description: "Optional. Upload it here.", Kind: fieldImages, Optional: true},
 			{ID: "notes", Label: "Anything that helps find it", Description: "Words a player might search for.", Kind: fieldParagraph, Optional: true, MaxLength: 500},
 		},
 		Normalize: func(entry *ContentEntry) {
@@ -150,9 +151,11 @@ func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply
 	if len(hits) == 0 {
 		return ephemeralNotice("no law matched that. Try other words, or add one with /law add." + note), true
 	}
+	entries := make([]ContentEntry, 0, len(hits))
 	embeds := make([]*discordgo.MessageEmbed, 0, len(hits))
 	options := make([]discordgo.SelectMenuOption, 0, len(hits))
 	for _, hit := range hits {
+		entries = append(entries, hit.Entry)
 		embeds = append(embeds, describeLaw(hit.Entry))
 		options = append(options, discordgo.SelectMenuOption{
 			Label: truncateRunes(hit.Entry.Title, 100), Value: hit.Entry.ID, Description: truncateRunes(lawVerdict(hit.Entry), 100)})
@@ -161,6 +164,7 @@ func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply
 	return widgetReply{
 		Content: fmt.Sprintf("The closest %d. Pick one for its buttons.%s", len(hits), note),
 		Embeds:  embeds,
+		Files:   attachPictures(ctx, f.store, entries, embeds),
 		Components: []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
 			discordgo.SelectMenu{CustomID: customID, Placeholder: "Open a law", Options: options},
 		}}},

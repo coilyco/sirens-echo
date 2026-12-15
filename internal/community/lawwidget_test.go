@@ -25,6 +25,11 @@ func (f *fakeExpander) Expand(_ context.Context, query string) ([]string, error)
 
 func lawHarness(t *testing.T, expander lawQueryExpander) (*Agent, *MemoryContentStore) {
 	t.Helper()
+	return lawHarnessFetching(t, expander, nil)
+}
+
+func lawHarnessFetching(t *testing.T, expander lawQueryExpander, fetch imageFetcher) (*Agent, *MemoryContentStore) {
+	t.Helper()
 	store := NewMemoryContentStore(nil)
 	catalog, err := ParseLawCatalog([]byte(lawCatalogFixture))
 	if err != nil {
@@ -37,6 +42,9 @@ func lawHarness(t *testing.T, expander lawQueryExpander) (*Agent, *MemoryContent
 	widget, err := newLawWidget(store, expander, func(r widgetRequest) bool { return r.Principal == "staff-1" })
 	if err != nil {
 		t.Fatalf("widget: %v", err)
+	}
+	if fetch != nil {
+		widget.fetch = fetch
 	}
 	router, _ := newWidgetRouter(widget)
 	agent := &Agent{
@@ -203,5 +211,67 @@ func TestTheLawWidgetFitsDiscordsLimits(t *testing.T) {
 	}
 	if n := len(lawKinds()); n < modalLimits.RadioMin || n > modalLimits.RadioMax {
 		t.Errorf("%d kinds do not fit a radio group", n)
+	}
+}
+
+func TestAScreenshotUploadedWithALawShowsOnItsCard(t *testing.T) {
+	t.Parallel()
+	pic := testPNG(t, 3, 3)
+	fetch := func(context.Context, string) ([]byte, error) { return pic, nil }
+	agent, store := lawHarnessFetching(t, nil, fetch)
+	id, _ := encodeCustomID("law", "save", "new")
+	submit := &modalSubmit{CustomID: id,
+		Fields: map[string][]string{"title": {"Beach law"}, "kind": {"prevent"}, "body": {"On event Place Block then Prevent"}, "notes": {"shore"}},
+		Files:  map[string][]modalFile{"screenshot": {{URL: "https://cdn.discordapp.com/a.png"}}}}
+	responder := &recordingResponder{}
+	agent.routeWidgetInteraction(context.Background(), responder, dmInteraction("u-1", discordgo.InteractionModalSubmit, nil), submit)
+	entries, _ := store.List(context.Background(), ContentFilter{Type: "law", Author: "u-1"})
+	if len(entries) != 1 || len(entries[0].Images) != 1 {
+		t.Fatalf("entries = %+v, reply = %+v", entries, responder.responses)
+	}
+	reply := responder.responses[0].Data
+	if len(reply.Files) != 1 || reply.Embeds[0].Image == nil || reply.Embeds[0].Image.URL != "attachment://"+reply.Files[0].Name {
+		t.Errorf("the saved card carries no picture: %+v", reply)
+	}
+	data := find(t, agent, "shore beach")
+	if len(data.Files) != 1 || data.Embeds[0].Image == nil {
+		t.Errorf("the found card carries no picture: %+v", data.Files)
+	}
+}
+
+func TestARefusedScreenshotSavesNothing(t *testing.T) {
+	t.Parallel()
+	fetch := func(context.Context, string) ([]byte, error) { return []byte("<html>"), nil }
+	agent, store := lawHarnessFetching(t, nil, fetch)
+	id, _ := encodeCustomID("law", "save", "new")
+	submit := &modalSubmit{CustomID: id,
+		Fields: map[string][]string{"title": {"Beach law"}, "kind": {"prevent"}, "body": {"x"}},
+		Files:  map[string][]modalFile{"screenshot": {{URL: "https://cdn.discordapp.com/a.png"}}}}
+	responder := &recordingResponder{}
+	agent.routeWidgetInteraction(context.Background(), responder, dmInteraction("u-1", discordgo.InteractionModalSubmit, nil), submit)
+	entries, _ := store.List(context.Background(), ContentFilter{Type: "law", Author: "u-1"})
+	if len(entries) != 0 || !strings.Contains(responder.responses[0].Data.Content, "nothing was saved") {
+		t.Errorf("entries = %d, reply = %q", len(entries), responder.responses[0].Data.Content)
+	}
+}
+
+func TestTheStoredPictureTotalIsCapped(t *testing.T) {
+	saved := contentBlobTotalBytes
+	defer func() { contentBlobTotalBytes = saved }()
+	store := NewMemoryContentStore(nil)
+	one := testPNG(t, 5, 5)
+	contentBlobTotalBytes = len(one) + 10
+	fetchOne := func(context.Context, string) ([]byte, error) { return one, nil }
+	files := []modalFile{{URL: "https://cdn.discordapp.com/a.png"}}
+	if _, err := ingestImages(context.Background(), store, fetchOne, files); err != nil {
+		t.Fatalf("first: %v", err)
+	}
+	if _, err := ingestImages(context.Background(), store, fetchOne, files); err != nil {
+		t.Errorf("the same picture twice costs nothing: %v", err)
+	}
+	other := testPNG(t, 6, 6)
+	fetchOther := func(context.Context, string) ([]byte, error) { return other, nil }
+	if _, err := ingestImages(context.Background(), store, fetchOther, files); err == nil || !strings.Contains(err.Error(), "full") {
+		t.Errorf("a second picture passed the total cap: %v", err)
 	}
 }

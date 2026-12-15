@@ -492,6 +492,17 @@ var (
 	contentDraftTTL time.Duration
 	// contentDeleteRetention is how long a deleted entry stays recoverable.
 	contentDeleteRetention time.Duration
+	// contentImageBytes caps one uploaded screenshot before it is decoded.
+	contentImageBytes int
+	// contentBlobTotalBytes caps every stored picture together, so the nightly
+	// dump of the job store database stays small.
+	contentBlobTotalBytes int
+	// contentImagePixels caps width times height, which bounds decode memory.
+	contentImagePixels int
+	// contentImagesPerEntry is how many screenshots one entry holds.
+	contentImagesPerEntry int
+	// contentImageFetchTimeout bounds one download from Discord's CDN.
+	contentImageFetchTimeout time.Duration
 	// lawStaleAfter is how old a law is before its card says it may not match
 	// the current version. A placeholder until Kai names the rule.
 	lawStaleAfter time.Duration
@@ -522,6 +533,11 @@ func knobs() []knob {
 		overridable(&contentOpenDrafts, "SIRENS_ECHO_CONTENT_OPEN_DRAFTS", 3),
 		overridable(&contentDraftTTL, "SIRENS_ECHO_CONTENT_DRAFT_TTL", 24*time.Hour),
 		overridable(&contentDeleteRetention, "SIRENS_ECHO_CONTENT_DELETE_RETENTION", 30*24*time.Hour),
+		overridable(&contentImageBytes, "SIRENS_ECHO_CONTENT_IMAGE_BYTES", 2*1024*1024),
+		overridable(&contentBlobTotalBytes, "SIRENS_ECHO_CONTENT_BLOB_TOTAL_BYTES", 100*1024*1024),
+		overridable(&contentImagePixels, "SIRENS_ECHO_CONTENT_IMAGE_PIXELS", 25_000_000),
+		overridable(&contentImagesPerEntry, "SIRENS_ECHO_CONTENT_IMAGES", 3),
+		overridable(&contentImageFetchTimeout, "SIRENS_ECHO_CONTENT_IMAGE_FETCH_TIMEOUT", 15*time.Second),
 		overridable(&lawStaleAfter, "SIRENS_ECHO_LAW_STALE_AFTER", 365*24*time.Hour),
 		overridable(&lawFindResults, "SIRENS_ECHO_LAW_FIND_RESULTS", 5),
 		overridable(&maxToolRounds, "SIRENS_ECHO_TOOL_ROUNDS", 6),
