@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 	"time"
@@ -20,6 +21,8 @@ const (
 	fieldShort contentFieldKind = iota
 	fieldParagraph
 	fieldRadio
+	// fieldImages is the screenshot upload. It fills entry.Images, not Fields.
+	fieldImages
 )
 
 // contentField is one modal component. ID "title", "body", and "area" fill
@@ -65,6 +68,7 @@ type contentWidget struct {
 	// staff is injected, because who counts as staff is a deployment question.
 	staff func(widgetRequest) bool
 	now   func() time.Time
+	fetch imageFetcher
 }
 
 var contentEntryID = regexp.MustCompile(`^e-[0-9a-f]{12}$`)
@@ -79,7 +83,8 @@ func newContentWidget(typ contentType, store ContentStore, staff func(widgetRequ
 	if staff == nil {
 		staff = func(widgetRequest) bool { return false }
 	}
-	widget := &contentWidget{typ: typ, store: store, staff: staff, now: time.Now}
+	widget := &contentWidget{typ: typ, store: store, staff: staff, now: time.Now,
+		fetch: cdnImageFetcher(&http.Client{})}
 	// The modal is built once to prove the declaration fits Discord's limits.
 	if _, err := widget.modal("new", "", nil); err != nil {
 		return nil, err
@@ -162,6 +167,9 @@ func (w *contentWidget) modal(ref, title string, entry *ContentEntry) (*discordg
 		}
 		var input modalInput
 		switch field.Kind {
+		case fieldImages:
+			input = modalFileUpload{CustomID: field.ID, MaxFiles: contentImagesPerEntry, Optional: true,
+				FileTypes: []string{"png", "jpg", "jpeg"}}
 		case fieldRadio:
 			input = modalRadio{CustomID: field.ID, Options: field.Options, Optional: field.Optional}
 		default:
@@ -227,6 +235,9 @@ func apply(entry *ContentEntry, typ contentType, submit *modalSubmit) {
 		entry.Fields = map[string]string{}
 	}
 	for _, field := range typ.Fields {
+		if field.Kind == fieldImages {
+			continue
+		}
 		value := strings.TrimSpace(submit.Value(field.ID))
 		switch field.ID {
 		case "title":
@@ -244,6 +255,9 @@ func apply(entry *ContentEntry, typ contentType, submit *modalSubmit) {
 func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetReply {
 	values := make(map[string]string, len(w.typ.Fields))
 	for _, field := range w.typ.Fields {
+		if field.Kind == fieldImages {
+			continue
+		}
 		values[field.ID] = strings.TrimSpace(request.Submit.Value(field.ID))
 		if values[field.ID] == "" && !field.Optional {
 			return ephemeralNotice(field.Label + " is required, so nothing was saved")
@@ -254,6 +268,10 @@ func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetR
 			return ephemeralNotice(err.Error() + ", so nothing was saved")
 		}
 	}
+	images, refusal := w.images(ctx, request.Submit)
+	if refusal != "" {
+		return ephemeralNotice(refusal + ", so nothing was saved")
+	}
 	if request.Ref == "new" {
 		ok, err := w.withinDailyCap(ctx, request.Principal)
 		if err != nil || !ok {
@@ -261,12 +279,13 @@ func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetR
 		}
 		entry := ContentEntry{Type: w.typ.Name, Author: request.Principal, Status: w.typ.InitialStatus}
 		apply(&entry, w.typ, request.Submit)
+		entry.Images = images
 		w.normalize(&entry)
 		created, err := w.store.Create(ctx, entry)
 		if err != nil {
 			return ephemeralNotice("that could not be saved")
 		}
-		return w.card(created, request, "Saved.")
+		return w.card(ctx, created, request, "Saved.")
 	}
 	existing, err := w.store.Get(ctx, request.Ref)
 	if err != nil || !w.canChange(request, existing) {
@@ -274,13 +293,32 @@ func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetR
 	}
 	updated, err := w.store.Update(ctx, existing.ID, request.Principal, func(entry *ContentEntry) error {
 		apply(entry, w.typ, request.Submit)
+		if images != nil {
+			entry.Images = images
+		}
 		w.normalize(entry)
 		return nil
 	})
 	if err != nil {
 		return ephemeralNotice("that could not be saved")
 	}
-	return w.card(updated, request, "Updated.")
+	return w.card(ctx, updated, request, "Updated.")
+}
+
+// images ingests the upload field, if the type has one. A nil result with no
+// refusal means no files came, so an edit keeps the pictures it had.
+func (w *contentWidget) images(ctx context.Context, submit *modalSubmit) ([]ContentImage, string) {
+	for _, field := range w.typ.Fields {
+		if field.Kind != fieldImages || len(submit.Files[field.ID]) == 0 {
+			continue
+		}
+		images, err := ingestImages(ctx, w.store, w.fetch, submit.Files[field.ID])
+		if err != nil {
+			return nil, err.Error()
+		}
+		return images, ""
+	}
+	return nil, ""
 }
 
 func (w *contentWidget) normalize(entry *ContentEntry) {
@@ -298,9 +336,10 @@ func (w *contentWidget) buttons(entry ContentEntry) []discordgo.MessageComponent
 	}}}
 }
 
-func (w *contentWidget) card(entry ContentEntry, request widgetRequest, note string) widgetReply {
+func (w *contentWidget) card(ctx context.Context, entry ContentEntry, request widgetRequest, note string) widgetReply {
 	embed := w.describe(entry)
 	reply := widgetReply{Content: note, Embeds: []*discordgo.MessageEmbed{embed}, Ephemeral: true}
+	reply.Files = attachPictures(ctx, w.store, []ContentEntry{entry}, reply.Embeds)
 	if w.canChange(request, entry) {
 		reply.Components = w.buttons(entry)
 	}
@@ -330,7 +369,7 @@ func (w *contentWidget) show(ctx context.Context, request widgetRequest, id stri
 	if err != nil {
 		return ephemeralNotice("that entry is gone")
 	}
-	reply := w.card(entry, request, "")
+	reply := w.card(ctx, entry, request, "")
 	reply.Update = update
 	return reply
 }

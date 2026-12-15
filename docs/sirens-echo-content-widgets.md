@@ -288,15 +288,17 @@ Notion because the site builds from it, and Echo holds the pending submission un
 * **Display needs no website** - the readers are Echo widgets and the capture pipeline, which reads the
   tailnet-only private listener. eco-app changes nothing.
 * **No new repository.** The Postgres, its volume, and any secret roll through coilyco/deploy and Flux.
-* **Precondition** - the deploy record for Echo's Postgres says it has no backups and the volume is the only
-  copy. Player content cannot be regenerated, so a backup comes first (open question 1).
-* **Images** - re-encoded bytes go in object storage keyed by content hash, with the key in the row. An S3
-  MCP is deployed beside Echo. I did not read it, so whether Echo can write images there is unconfirmed.
+* **Backup** - the CMS tables live in the `sirens_jobs` database the job store DSN names, which the kserv nightly
+  restic dump to S3 already covers (COI-5200, restore proven). No separate database, so no dump-list change.
+* **Images** - re-encoded PNG and JPEG bytes sit in `content_blobs` keyed by content hash, in the same
+  database, so the nightly dump carries them and no object store is needed. `SIRENS_ECHO_CONTENT_IMAGE_BYTES`
+  (2 MiB) caps one, `SIRENS_ECHO_CONTENT_BLOB_TOTAL_BYTES` (100 MiB) caps all of them, so the dump grows by 100 MiB
+  at most. A full store refuses new pictures with a message. WebP waits on a dependency.
 
 ### Turning it on
 
 `SIRENS_ECHO_CONTENT_WIDGETS` is off by default, so merging the code publishes nothing. It needs commands on and
-the job store's Postgres. Order: back that database up (question 1), run `just law-seed -write` against it,
+the job store's Postgres. Order: run `just law-seed -write` against it,
 then set the flag. A deployment with no Postgres registers no widget.
 
 ## Moderation and abuse
@@ -325,7 +327,6 @@ are filed under COI-5181 as each is started.
 1. **Interaction layer** - intake and consumer pass component, modal-submit, and autocomplete interactions
    through, one-level subcommands, the response builder, and the `custom_id` router.
 2. **Content store** - tables, the draft row, soft delete, audit, rate caps, and the image pipeline.
-   The backup is question 1.
 3. **Edit, delete, find, and mine** - the shared card, its buttons, and paging, written once against the
    store with no type in them.
 4. **Moderation** - staff role check, status, restore, and the audit line.
@@ -337,7 +338,7 @@ are filed under COI-5181 as each is started.
 
 Sent as one Treehouse page.
 
-1. May Echo's Postgres get a backup, and how long is it kept?
+1. Answered by COI-5200: Postgres is backed up nightly. How long it is kept stays with that record.
 2. Is my reading of the excluded guides right: the `/uses` hub, food, demand, arbitrage, and pricing?
 3. May members submit SEED counts as Drafts, and does the Notion integration get Insert content?
 4. Which roles are staff for editing and deleting entries?

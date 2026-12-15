@@ -24,7 +24,7 @@ var (
 	ErrContentExists = errors.New("content entry already exists")
 )
 
-// ContentImage is one stored picture. Bytes live in object storage under Key.
+// ContentImage is one stored picture. Its bytes are the blob under Sha256.
 type ContentImage struct {
 	Key    string `json:"key"`
 	Sha256 string `json:"sha256"`
@@ -78,6 +78,13 @@ type ContentHit struct {
 	Score float64
 }
 
+// ContentBlob is one stored picture. Mime is what the bytes were re-encoded to.
+type ContentBlob struct {
+	Sha256 string
+	Mime   string
+	Bytes  []byte
+}
+
 // ContentDraft is an entry mid-way through a multi-step submit. It expires, so
 // an abandoned modal leaves nothing behind.
 type ContentDraft struct {
@@ -121,6 +128,13 @@ type ContentStore interface {
 	// "phrases" field weigh most, "summary" next, body least.
 	Search(ctx context.Context, query ContentSearch) ([]ContentHit, error)
 
+	// PutBlob stores re-encoded image bytes under their content hash. Putting
+	// the same hash twice is a no-op, so an entry may share a picture.
+	PutBlob(ctx context.Context, blob ContentBlob) error
+	GetBlob(ctx context.Context, sha256 string) (ContentBlob, error)
+	// BlobBytes is the total size of every stored picture.
+	BlobBytes(ctx context.Context) (int, error)
+
 	PutDraft(ctx context.Context, draft ContentDraft) (ContentDraft, error)
 	GetDraft(ctx context.Context, id string) (ContentDraft, error)
 	DeleteDraft(ctx context.Context, id string) error
@@ -161,6 +175,7 @@ type MemoryContentStore struct {
 	entries map[string]ContentEntry
 	audit   map[string][]ContentAudit
 	drafts  map[string]ContentDraft
+	blobs   map[string]ContentBlob
 }
 
 func NewMemoryContentStore(now func() time.Time) *MemoryContentStore {
@@ -172,6 +187,7 @@ func NewMemoryContentStore(now func() time.Time) *MemoryContentStore {
 		entries: map[string]ContentEntry{},
 		audit:   map[string][]ContentAudit{},
 		drafts:  map[string]ContentDraft{},
+		blobs:   map[string]ContentBlob{},
 	}
 }
 
@@ -403,4 +419,34 @@ func (s *MemoryContentStore) PurgeExpiredDrafts(_ context.Context) (int, error) 
 		}
 	}
 	return purged, nil
+}
+
+func (s *MemoryContentStore) PutBlob(_ context.Context, blob ContentBlob) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, have := s.blobs[blob.Sha256]; !have {
+		blob.Bytes = append([]byte(nil), blob.Bytes...)
+		s.blobs[blob.Sha256] = blob
+	}
+	return nil
+}
+
+func (s *MemoryContentStore) GetBlob(_ context.Context, sha256 string) (ContentBlob, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	blob, ok := s.blobs[sha256]
+	if !ok {
+		return ContentBlob{}, ErrContentNotFound
+	}
+	return blob, nil
+}
+
+func (s *MemoryContentStore) BlobBytes(context.Context) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	total := 0
+	for _, blob := range s.blobs {
+		total += len(blob.Bytes)
+	}
+	return total, nil
 }
