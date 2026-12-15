@@ -30,6 +30,7 @@ INVENTED_CHANNEL_RUNES=64                     JEV_SPLIT_AT=60
 JEV_TIMEOUT=10s                               JOB_CONTENT_MESSAGES=10
 JOB_CONTENT_WINDOW=10m0s                      JOB_PROGRESS_EVERY=20s
 JOB_QUEUE_DEPTH=64                            JOB_TIMEOUT=30m0s
+LAW_FIND_RESULTS=5                            LAW_STALE_AFTER=8760h0m0s
 LAW_TEXT_TIMEOUT=8s                           MCPS_REPLY_BUDGET=1800
 MCP_BACKOFF_MAX=2m0s                          MCP_BACKOFF_MIN=5s
 MCP_CONNECT=10s                               MCP_LIST=15s
