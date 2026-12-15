@@ -264,7 +264,7 @@ tree. Echo reads the format and ships none of the mod's code, so the licence doe
   map `pass` to "ignored by the guard", `keep` to `kept`, and `repeal` to `repealed`, and `verified: false`
   shows as "from the guard's source, not yet seen in game". `current_version: false` sets the version flag.
   Until a variant's `civics.status` leaves `pending-seed`, its `law_text` is the card text and no JSON exists.
-  `just law-seed -catalog <checkout>/docs/law-catalog` reports what it would change and `-write` stores it. A
+  The seed also stores a source or system screenshot the catalog names, and lists any it left off. `just law-seed -catalog <checkout>/docs/law-catalog` reports what it would change and `-write` stores it. A
   catalog `systems[]` entry becomes a `law-system` row, and a re-run keeps a status staff set.
 * **Seed import** - an operator verb reads a folder of screenshots with a sidecar file naming the channel,
   date, and display name of each. The verb never touches a player flow, and each row lands as `unverified`.

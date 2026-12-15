@@ -492,6 +492,9 @@ var (
 	contentDraftTTL time.Duration
 	// contentDeleteRetention is how long a deleted entry stays recoverable.
 	contentDeleteRetention time.Duration
+	// contentPurgeInterval is how often deleted entries past retention and
+	// expired drafts are removed for good.
+	contentPurgeInterval time.Duration
 	// contentImageBytes caps one uploaded screenshot before it is decoded.
 	contentImageBytes int
 	// contentBlobTotalBytes caps every stored picture together, so the nightly
@@ -533,6 +536,7 @@ func knobs() []knob {
 		overridable(&contentOpenDrafts, "SIRENS_ECHO_CONTENT_OPEN_DRAFTS", 3),
 		overridable(&contentDraftTTL, "SIRENS_ECHO_CONTENT_DRAFT_TTL", 24*time.Hour),
 		overridable(&contentDeleteRetention, "SIRENS_ECHO_CONTENT_DELETE_RETENTION", 30*24*time.Hour),
+		overridable(&contentPurgeInterval, "SIRENS_ECHO_CONTENT_PURGE_INTERVAL", time.Hour),
 		overridable(&contentImageBytes, "SIRENS_ECHO_CONTENT_IMAGE_BYTES", 2*1024*1024),
 		overridable(&contentBlobTotalBytes, "SIRENS_ECHO_CONTENT_BLOB_TOTAL_BYTES", 100*1024*1024),
 		overridable(&contentImagePixels, "SIRENS_ECHO_CONTENT_IMAGE_PIXELS", 25_000_000),

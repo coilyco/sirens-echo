@@ -242,7 +242,12 @@ func (s catalogSystem) SystemEntry() ContentEntry {
 }
 
 // SeedReport counts what a seed run did.
-type SeedReport struct{ Created, Updated, Unchanged int }
+type SeedReport struct {
+	Created, Updated, Unchanged int
+	// ImageProblems names each catalog screenshot left off, with the reason.
+	// A missing or refused picture never stops the run, unlike a bad civics file.
+	ImageProblems []string
+}
 
 // SeedLawCatalog upserts by key. A re-run changes only what the catalog
 // changed, and keeps staff's status and any field the seed does not produce.
@@ -263,6 +268,9 @@ func SeedLawCatalog(ctx context.Context, store ContentStore, catalog LawCatalog,
 		}
 		next := cloneEntry(existing)
 		next.Title, next.Body, next.Source = entry.Title, entry.Body, entry.Source
+		if len(entry.Images) > 0 {
+			next.Images = entry.Images
+		}
 		for key, value := range entry.Fields {
 			next.Fields[key] = value
 		}
@@ -278,7 +286,7 @@ func SeedLawCatalog(ctx context.Context, store ContentStore, catalog LawCatalog,
 			return nil
 		}
 		_, err = store.Update(ctx, existing.ID, lawCatalogAuthor, func(e *ContentEntry) error {
-			e.Title, e.Body, e.Source, e.Fields, e.Status = next.Title, next.Body, next.Source, next.Fields, next.Status
+			e.Title, e.Body, e.Source, e.Fields, e.Status, e.Images = next.Title, next.Body, next.Source, next.Fields, next.Status, next.Images
 			return nil
 		})
 		return err
@@ -288,12 +296,16 @@ func SeedLawCatalog(ctx context.Context, store ContentStore, catalog LawCatalog,
 		if err != nil {
 			return report, err
 		}
-		if err := upsert(variant.LawEntry(civics)); err != nil {
+		entry := variant.LawEntry(civics)
+		entry.Images = catalogImages(ctx, store, catalogDir, variant.imagePaths(), write, &report)
+		if err := upsert(entry); err != nil {
 			return report, fmt.Errorf("seed %s: %w", variant.Key, err)
 		}
 	}
 	for _, system := range catalog.Systems {
-		if err := upsert(system.SystemEntry()); err != nil {
+		entry := system.SystemEntry()
+		entry.Images = catalogImages(ctx, store, catalogDir, system.Images, write, &report)
+		if err := upsert(entry); err != nil {
 			return report, fmt.Errorf("seed system %s: %w", system.ID, err)
 		}
 	}
@@ -318,4 +330,57 @@ func readCivicsFile(catalogDir string, v catalogVariant) ([]byte, error) {
 		return nil, fmt.Errorf("variant %s: %s is not valid JSON", v.Key, v.Civics.File)
 	}
 	return raw, nil
+}
+
+func (v catalogVariant) imagePaths() []string {
+	var paths []string
+	for _, source := range v.Sources {
+		if source.Image != "" {
+			paths = append(paths, source.Image)
+		}
+	}
+	return paths
+}
+
+// catalogImages stores the screenshots a catalog entry names, up to the
+// per-entry cap. A dry run checks them and stores nothing.
+func catalogImages(ctx context.Context, store ContentStore, catalogDir string, paths []string, write bool, report *SeedReport) []ContentImage {
+	var images []ContentImage
+	for _, repoPath := range paths {
+		if len(images) >= contentImagesPerEntry {
+			report.ImageProblems = append(report.ImageProblems, repoPath+": over the per-entry cap")
+			continue
+		}
+		raw, err := readCatalogFile(catalogDir, repoPath)
+		var done processedImage
+		if err == nil {
+			done, err = processImage(raw)
+		}
+		if err == nil && write {
+			if err = withinBlobBudget(ctx, store, done.Blob); err == nil {
+				err = store.PutBlob(ctx, done.Blob)
+			}
+		}
+		if err != nil {
+			report.ImageProblems = append(report.ImageProblems, repoPath+": "+err.Error())
+			continue
+		}
+		images = append(images, done.Image)
+	}
+	return images
+}
+
+// readCatalogFile reads a catalog-relative file and refuses any path that
+// leaves the catalog directory.
+func readCatalogFile(catalogDir, repoPath string) ([]byte, error) {
+	relative := filepath.FromSlash(strings.TrimPrefix(repoPath, "docs/law-catalog/"))
+	full := filepath.Join(catalogDir, relative)
+	if back, err := filepath.Rel(catalogDir, full); err != nil || back == ".." || strings.HasPrefix(back, ".."+string(filepath.Separator)) {
+		return nil, errors.New("the path leaves the catalog")
+	}
+	raw, err := os.ReadFile(full)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, errors.New("the file is missing")
+	}
+	return raw, err
 }

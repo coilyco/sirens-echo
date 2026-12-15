@@ -39,6 +39,9 @@ func run(catalogDir string, write bool, timeout time.Duration) error {
 	}
 	fmt.Printf("%s: create %d, update %d, unchanged %d (%d variants, %d systems)\n",
 		mode, report.Created, report.Updated, report.Unchanged, len(catalog.Variants), len(catalog.Systems))
+	for _, problem := range report.ImageProblems {
+		fmt.Println("image left off:", problem)
+	}
 	return err
 }
 

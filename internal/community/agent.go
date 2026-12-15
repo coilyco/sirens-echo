@@ -59,6 +59,7 @@ type Agent struct {
 	access  *AccessPolicy
 	// widgets are the input widgets. Empty until one is registered.
 	widgets widgetRouter
+	content ContentStore
 	limiter *rateLimiter
 	// lookups bounds Discord REST calls forced during gate evaluation, so an
 	// unscoped channel cannot make the process call the API per message.
@@ -596,6 +597,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	defer a.sweepSessions(ctx)()
 	defer a.keepSeedBoard(ctx)()
 	defer a.keepWidgets(ctx)()
+	defer a.keepContent(ctx)()
 	httpServer := &http.Server{
 		Addr:              a.cfg.HTTPListenAddr,
 		Handler:           a.HTTPHandler(),
