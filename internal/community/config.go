@@ -215,7 +215,7 @@ var (
 	reactionClearTimeout time.Duration
 )
 
-// Widgets, read only when SIRENS_ECHO_WIDGETS names a file. See
+// Widgets, read only when SIRENS_ECHO_WIDGETS names a file or a directory. See
 // docs/sirens-echo-seed.md.
 var (
 	widgetDefaultEvery, widgetMinEvery time.Duration
