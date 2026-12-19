@@ -1,6 +1,9 @@
 package community
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -301,5 +304,39 @@ func TestTheLANHostListIsReadFromOneString(t *testing.T) {
 	got := fetchHosts(" eco.coilyco.ai , ,accounts.coilyco.ai")
 	if len(got) != 2 || got[0] != "eco.coilyco.ai" || got[1] != "accounts.coilyco.ai" {
 		t.Errorf("fetchHosts read %v", got)
+	}
+}
+
+// Wikimedia refuses Go's default agent, and eco-app gives a request that names
+// itself a bot the long wait for its market facts. See COI-5111 and COI-5346.
+func TestTheConfiguredUserAgentIsSentAndAnEmptyOneIsNot(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, set, want string }{
+		{"configured", "sirens-echo-bot/1.0 (+https://example.test)", "sirens-echo-bot/1.0 (+https://example.test)"},
+		{"unset", "", "Go-http-client/"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			seen := make(chan string, 1)
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				seen <- r.Header.Get("User-Agent")
+				_, _ = w.Write([]byte("ok"))
+			}))
+			t.Cleanup(server.Close)
+			host, _, _ := strings.Cut(strings.TrimPrefix(server.URL, "https://"), ":")
+			session, err := (&FetchProvider{
+				Hosts: []string{host}, UserAgent: tc.set, Client: server.Client(),
+			}).Open(context.Background())
+			if err != nil {
+				t.Fatalf("open: %v", err)
+			}
+			if _, err := session.Call(context.Background(), fetchToolName,
+				map[string]any{"url": server.URL}); err != nil {
+				t.Fatalf("call: %v", err)
+			}
+			if got := <-seen; !strings.HasPrefix(got, tc.want) {
+				t.Errorf("User-Agent = %q, want prefix %q", got, tc.want)
+			}
+		})
 	}
 }

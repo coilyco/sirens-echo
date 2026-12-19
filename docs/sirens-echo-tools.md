@@ -76,6 +76,8 @@ allowlist, and **empty offers no tool at all**: no schema in the prompt, nothing
   (the router has no hairpin NAT), which the check above refuses. `SIRENS_ECHO_FETCH_LAN_HOSTS` lists
   **exact** hosts, never wildcards, that skip it for RFC1918 IPv4 only. Loopback, link-local,
   the tailnet and every IPv6 private address stay refused, and the host must still pass the allowlist.
+* **A User-Agent from `SIRENS_ECHO_FETCH_USER_AGENT`**, unset meaning Go's default. Wikimedia refuses that
+  default, and eco-app waits 8s for a market read only when the agent matches `bot` (COI-5111, COI-5346).
 * **Redirects refused**: a redirect is a destination the allowlist never saw.
 * **A page over the cap is marked, not silently cut.** The read takes one byte past the limit, and an
   oversize body returns what it got plus a truncation line, seam repaired to a rune boundary.
