@@ -99,6 +99,11 @@ server-supplied and can never reach the filesystem as a path**.
 one further call asks for an answer from what was gathered, saying what could not be determined. A model that still asks for a withdrawn tool is asked for the answer again, twice at
 most, before the turn ends with the rounds-spent notice.
 
+**A model repeating one call is stopped early.** A call identical to the one before it is answered
+with a stub and not run. After `SIRENS_ECHO_STUCK_ROUNDS` rounds in a row where no call ran, the
+tools are withdrawn the same way, so a looping model spends two rounds and not the rest of the
+budget (COI-5347, a trace that spent eight).
+
 ## Public repository inventory
 
 `list_public_repos` lists an organization's public repositories with description, URL, language, and

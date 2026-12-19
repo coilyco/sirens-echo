@@ -559,6 +559,9 @@ func (c ProxyClient) Complete(
 	// what the first one saved.
 	spills := 0
 	toolRounds := 0
+	// stuckRounds counts rounds in a row where no call ran, every one being a
+	// repeat or invalid. See maxStuckRounds.
+	stuckRounds := 0
 	repairAttempts := 0
 	budgetRaises := 0
 	// toolsSpent forces one final answer from the results already gathered,
@@ -756,6 +759,7 @@ func (c ProxyClient) Complete(
 			ReasoningContent: message.ReasoningContent,
 			ToolCalls:        message.ToolCalls,
 		})
+		ranCalls := 0
 		for _, call := range message.ToolCalls {
 			// Answered as a failed tool so the model corrects itself, where failing
 			// the turn told members the backend was down.
@@ -809,6 +813,7 @@ func (c ProxyClient) Complete(
 			reportToolStarted(toolCtx, definition.Server, definition.Original)
 			reactFromContext(toolCtx, reactionTool)
 			calledAt := time.Now()
+			ranCalls++
 			result, err := toolSession.Call(toolCtx, call.Function.Name, arguments)
 			elapsed := time.Since(calledAt)
 			if err != nil {
@@ -918,10 +923,21 @@ func (c ProxyClient) Complete(
 		}
 		// The budget is spent and the results are in. Ask for an answer from
 		// them rather than discarding the work. See docs/sirens-echo-tools.md.
+		if ranCalls == 0 {
+			stuckRounds++
+		} else {
+			stuckRounds = 0
+		}
 		if toolRounds == budget.ToolRounds {
 			toolsSpent = true
 			telemetry.Info(ctx, "mcp.tool.rounds.spent", slog.Int("rounds", toolRounds))
 			messages = append(messages, chatMessage{Role: "system", Content: toolBudgetSpentNotice})
+		} else if stuckRounds >= maxStuckRounds {
+			// The stub already told the model to answer or change the call, and
+			// COI-5347 spent eight rounds ignoring it. Withdraw rather than wait.
+			toolsSpent = true
+			telemetry.Info(ctx, "mcp.tool.rounds.stuck", slog.Int("rounds", stuckRounds))
+			messages = append(messages, chatMessage{Role: "system", Content: toolStuckNotice})
 		}
 	}
 	// The outer budget spans tool rounds, repairs, and raises together, so
@@ -1048,6 +1064,12 @@ func guidanceMessage(guidance []ServerGuidance) string {
 const toolBudgetSpentNotice = "The tool budget for this turn is spent. " +
 	"Answer from the tool results already gathered, and say plainly what could " +
 	"not be determined. Do not claim a result no tool returned."
+
+// toolStuckNotice withdraws tools from a model whose calls keep coming back
+// without running. Framed as data, like toolBudgetSpentNotice.
+const toolStuckNotice = "The same tool call keeps being repeated without running, so tools are " +
+	"withdrawn for the rest of this turn. Answer from the tool results already gathered, and " +
+	"say plainly what could not be determined. Do not claim a result no tool returned."
 
 // maxWithdrawnAsks bounds how often a model that still asks for a withdrawn
 // tool is asked for the answer instead. See docs/sirens-echo-tools.md.
