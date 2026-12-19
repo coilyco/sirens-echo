@@ -96,6 +96,13 @@ func featureFlags(cfg *Config) []featureFlag {
 				"when route.jev picks that server and tool at 0.9 or above.",
 		},
 		{
+			env:      "SIRENS_ECHO_PREVENTGUARD_EXEMPTIONS",
+			target:   &cfg.PreventGuardExemptions,
+			fallback: false,
+			summary: "Name PreventGuard's claim and endangered-species exemptions in a " +
+				"repeal follow-up. Turn it on in the restart that loads them in the mod.",
+		},
+		{
 			env:      "SIRENS_ECHO_MCP_REEXPORT",
 			target:   &cfg.MCPReexport,
 			fallback: false,

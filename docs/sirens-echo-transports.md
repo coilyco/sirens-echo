@@ -130,6 +130,11 @@ rule it broke (COI-5150). Any other content still posts verbatim and alone.
   shows, so it flags a section with a Prevent and no `not` condition on ownership. When the text shows none, the
   message says it could not place the section and lists where a Prevent appears. Same-name laws resolve to the
   newest id and say how many shared the name.
+* **The newer exemptions wait on a flag.** `SIRENS_ECHO_PREVENTGUARD_EXEMPTIONS` (default off, COI-5350)
+  adds the claim and endangered-species exemptions to `How to fix` and leaves such sections out of `Rule broken`.
+  Turn it on in the restart that loads them in the mod, because earlier it tells players to write laws that
+  live still repeals. A species section is read from rendered text, so a `Not` or an `Any` set around the
+  population condition is not told apart and leaves that section unnamed rather than misnamed.
 * **A failed read** still posts `Law text unavailable` with the reason, then the rule and the fix, which come
   from the alert's reason string alone.
 
