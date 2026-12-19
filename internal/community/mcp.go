@@ -168,6 +168,8 @@ type mcpToolSession struct {
 	// second call answers from it. See docs/sirens-echo-tools.md.
 	mu     sync.Mutex
 	failed map[string]string
+	// toolFailures counts failed calls per tool, whatever their arguments.
+	toolFailures map[string]int
 }
 
 // Open returns this turn's view over the supervised roster. It connects only
@@ -793,6 +795,9 @@ func (s *mcpToolSession) Call(
 	if recorded, spent := s.alreadyFailed(attempt); spent {
 		return ToolResult{Text: repeatedFailureNotice(recorded), IsError: true}, nil
 	}
+	if count := s.toolFailureCount(name); count >= maxToolFailures {
+		return ToolResult{Text: toolFailureLimitNotice(count), IsError: true}, nil
+	}
 	// Bounded below the turn budget, so a server that never answers fails as a
 	// tool failure with time left to report it. See docs/sirens-echo-tools.md.
 	bound := s.callTimeout
@@ -818,6 +823,7 @@ func (s *mcpToolSession) Call(
 	}
 	if result.IsError {
 		s.recordFailure(attempt, text)
+		s.countToolFailure(name)
 	}
 	return ToolResult{Text: text, IsError: result.IsError, Structured: result.StructuredContent}, nil
 }
@@ -852,6 +858,28 @@ func (s *mcpToolSession) recordFailure(name, text string) {
 	if _, seen := s.failed[name]; !seen {
 		s.failed[name] = text
 	}
+}
+
+func (s *mcpToolSession) toolFailureCount(name string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.toolFailures[name]
+}
+
+func (s *mcpToolSession) countToolFailure(name string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.toolFailures == nil {
+		s.toolFailures = make(map[string]int, 1)
+	}
+	s.toolFailures[name]++
+}
+
+// toolFailureLimitNotice tells the model a tool that kept failing is done for the turn.
+func toolFailureLimitNotice(failures int) string {
+	return fmt.Sprintf(
+		"This tool failed %d times this turn and was not called again. Answer from the "+
+			"results already gathered and say plainly what could not be checked.", failures)
 }
 
 // repeatedFailureNotice hands back the recorded error and says the call was not

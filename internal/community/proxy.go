@@ -1203,6 +1203,7 @@ func (c ProxyClient) completeOnce(
 		slog.Int("request_bytes", len(raw)),
 		slog.Int("message_count", len(payload.Messages)),
 		slog.Int("tool_count", len(payload.Tools)),
+		slog.Int("max_tokens", payload.MaxTokens),
 	)
 	endpoint := strings.TrimRight(c.BaseURL, "/") + "/v1/chat/completions"
 	request, err := http.NewRequestWithContext(modelCtx, http.MethodPost, endpoint, bytes.NewReader(raw))
@@ -1270,6 +1271,7 @@ func (c ProxyClient) completeOnce(
 		slog.Int("heartbeats", beats),
 		slog.String("finish_reason", choice.FinishReason),
 		slog.Int("content_length", len(choice.Message.Content.Text)),
+		slog.Int("reasoning_bytes", len(reasoningText(choice.Message.ReasoningContent))),
 	)
 	if err != nil {
 		telemetry.RecordModelCall(modelCtx, "error")
