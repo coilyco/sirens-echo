@@ -108,6 +108,14 @@ with a stub and not run. After `SIRENS_ECHO_STUCK_ROUNDS` rounds in a row where 
 tools are withdrawn the same way, so a looping model spends two rounds and not the rest of the
 budget (COI-5347, a trace that spent eight).
 
+**A message that is only a one-word store name is that store's shelf.** A server leaves one-word store
+names out of its store vocabulary, since the word would match a store wherever it appears, so a
+follow-up like "What about Ase'eed ?" named no store and reached the model as a question about the
+previous item. The harness reads the one-word tail of each owner form ("coilysiren's Ase'eed"), and
+when the message is only that name after follow-up words and a summoning mention, and no other
+argument's vocabulary holds it, it sets the tool pick to that tool over Jev's answer and fills the
+argument, so the turn answers with no model call (COI-5375). `route.bare_name` logs when it fires.
+
 ## Public repository inventory
 
 `list_public_repos` lists an organization's public repositories with description, URL, language, and
