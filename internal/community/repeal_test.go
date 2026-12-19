@@ -53,7 +53,7 @@ func TestParseRepealAlertReadsTheModsExactLine(t *testing.T) {
 func TestRuleTwoNamesTheSectionAndTheExactConditionToAdd(t *testing.T) {
 	t.Parallel()
 	alert, _ := parseRepealAlert(repealLineRuleTwo)
-	messages := repealDetail(alert, raodTestLaw(), nil, 2000)
+	messages := repealDetail(alert, raodTestLaw(), nil, 2000, false)
 	joined := strings.Join(messages, "\n")
 	for _, want := range []string{
 		"**Full text of Raod Test** (law 1325081 by reihtnog)",
@@ -75,7 +75,7 @@ func TestRuleTwoSkipsSectionsThatPassAndPollutionOnlySections(t *testing.T) {
 		{Title: "Bad", Text: "On event Claim Or Unclaim Property if Claiming Land\n and not Citizen is a leader\n then Prevent (no)"},
 	}
 	alert, _ := parseRepealAlert(repealLineRuleTwo)
-	got := ruleBroken(alert, sections)
+	got := ruleBroken(alert, sections, false)
 	if !strings.Contains(got, `"Bad" has a Prevent`) || strings.Contains(got, "Smog") || strings.Contains(got, "Ok") {
 		t.Errorf("flagged the wrong sections: %s", got)
 	}
@@ -84,8 +84,8 @@ func TestRuleTwoSkipsSectionsThatPassAndPollutionOnlySections(t *testing.T) {
 func TestRuleTwoSaysWhenItCannotPlaceTheSection(t *testing.T) {
 	t.Parallel()
 	alert, _ := parseRepealAlert(repealLineRuleTwo)
-	got := ruleBroken(alert, []lawSection{{Title: "Else", Text: "On event Open Door\n then Prevent."}})
-	if got2 := ruleBroken(alert, nil); !strings.Contains(got2, "could not place") {
+	got := ruleBroken(alert, []lawSection{{Title: "Else", Text: "On event Open Door\n then Prevent."}}, false)
+	if got2 := ruleBroken(alert, nil, false); !strings.Contains(got2, "could not place") {
 		t.Errorf("no sections: %s", got2)
 	}
 	if !strings.Contains(got, `"Else" has a Prevent`) {
@@ -101,7 +101,7 @@ func TestRuleOneNamesTheSectionOnThatTrigger(t *testing.T) {
 			{Title: "Roads", Text: "On event Claim Or Unclaim Property\n then Prevent."},
 			{Title: "Locks", Text: "On event Open Door if Citizen is a visitor\n then Prevent."},
 		}}}}
-	joined := strings.Join(repealDetail(alert, law, nil, 2000), "\n")
+	joined := strings.Join(repealDetail(alert, law, nil, 2000, false), "\n")
 	if !strings.Contains(joined, `"Locks" prevents the OpenDoor action`) || strings.Contains(joined, `"Roads" prevents`) {
 		t.Errorf("rule 1 named the wrong section:\n%s", joined)
 	}
@@ -215,5 +215,92 @@ func TestRepealAlertWithNoLawTextURLPostsTheAlertAlone(t *testing.T) {
 	t.Parallel()
 	if posts := postRepeal(t, ""); len(posts) != 1 || posts[0] != repealLineRuleTwo {
 		t.Fatalf("posts = %q, want the alert alone", posts)
+	}
+}
+
+const (
+	// The Riverton section from COI-5334, as Eco rendered it on 2026-12-17.
+	rivertonSpecies = "On event Harvest Or Hunt if Population of Species is less than or equal to 10\n" +
+		" then Prevent (Endangered Species. Let them birds and bees)"
+	rivertonRoads = "On event Claim Or Unclaim Property if Claiming Land\n and Action Location inside RT Roads v4\n then Prevent"
+)
+
+func TestTheNewExemptionsWaitOnTheFlag(t *testing.T) {
+	t.Parallel()
+	alert, _ := parseRepealAlert(repealLineRuleTwo)
+	sections := []lawSection{
+		{Title: "Protected Species", Text: rivertonSpecies},
+		{Title: "Public Roads", Text: rivertonRoads},
+		{Title: "Bad", Text: "On event Chop Tree\n then Prevent."},
+	}
+	off := ruleBroken(alert, sections, false)
+	for _, want := range []string{"Protected Species", "Public Roads", "Bad"} {
+		if !strings.Contains(off, want) {
+			t.Errorf("flag off must keep naming %s: %s", want, off)
+		}
+	}
+	on := ruleBroken(alert, sections, true)
+	if !strings.Contains(on, `"Bad" has a Prevent`) || strings.Contains(on, "Protected Species") ||
+		strings.Contains(on, "Public Roads") {
+		t.Errorf("flag on must name only Bad: %s", on)
+	}
+	if fix := howToFix(alert, false); strings.Contains(fix, "Claim Or Unclaim") || strings.Contains(fix, "Population") {
+		t.Errorf("flag off must not mention the new exemptions: %s", fix)
+	}
+	fix := howToFix(alert, true)
+	for _, want := range []string{"Claim Or Unclaim Property needs none when its Prevent also requires Claiming Land or On Unowned Land",
+		"Harvest Or Hunt needs none when its Prevent only fires while Population of Species is less than or equal to 50 or fewer",
+		"Pollute Air or Produce Garbage needs none", "Then propose the law again."} {
+		if !strings.Contains(fix, want) {
+			t.Errorf("flag on fix lacks %q: %s", want, fix)
+		}
+	}
+	if utf8.RuneCountInString(fix) > 1500 {
+		t.Errorf("fix is %d runes, over a message's room", utf8.RuneCountInString(fix))
+	}
+}
+
+func TestASpeciesCeilingExemptsOnlyUpToTheModsCap(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name, text string
+		want       bool
+	}{
+		{"at 10", rivertonSpecies, true},
+		{"exactly 50", "On event Harvest Or Hunt if Population of Species is less than 50\n then Prevent", true},
+		{"symbol form", "On event Harvest Or Hunt if Population of Agouti Species <= 50\n then Prevent", true},
+		{"51", "On event Harvest Or Hunt if Population of Species is less than or equal to 51\n then Prevent", false},
+		{"100000", "On event Harvest Or Hunt if Population of Species is less than or equal to 100000\n then Prevent", false},
+		{"a floor, not a ceiling", "On event Harvest Or Hunt if Population of Agouti Species > 10\n then Prevent", false},
+		{"else branch", rivertonSpecies + "\n else Prevent", false},
+		{"beside a claim trigger", "On event Harvest Or Hunt, or Claim Or Unclaim Property if Population of Species <= 10\n then Prevent", false},
+		{"no population condition", "On event Harvest Or Hunt\n then Prevent", false},
+	}
+	for _, tc := range cases {
+		if got := endangeredSpecies(tc.text); got != tc.want {
+			t.Errorf("%s: endangeredSpecies = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestAClaimBesideAnOrdinaryTriggerIsStillNamed(t *testing.T) {
+	t.Parallel()
+	alert, _ := parseRepealAlert(repealLineRuleTwo)
+	got := ruleBroken(alert, []lawSection{{Title: "Mixed", Text: "On event Claim Or Unclaim Property\nOn event Harvest Or Hunt\n then Prevent"}}, true)
+	if !strings.Contains(got, `"Mixed" has a Prevent`) {
+		t.Errorf("a mixed section is not exempt: %s", got)
+	}
+}
+
+func TestTheFlagReachesTheFollowUp(t *testing.T) {
+	t.Parallel()
+	alert, _ := parseRepealAlert(repealLineRuleTwo)
+	law := &lawTextResponse{MatchCount: 1, Matches: []lawMatch{{ID: 9, Name: "Basic Town Laws", Creator: "x", Text: "t",
+		Sections: []lawSection{{Title: "Protected Species", Text: rivertonSpecies}, {Title: "Bad", Text: "On event Chop Tree\n then Prevent."}}}}}
+	for _, on := range []bool{false, true} {
+		joined := strings.Join(repealDetail(alert, law, nil, 2000, on), "\n")
+		if got := strings.Contains(joined, "Population of Species is less than or equal to 50 or fewer"); got != on {
+			t.Errorf("flag %v: follow-up names the species exemption = %v", on, got)
+		}
 	}
 }

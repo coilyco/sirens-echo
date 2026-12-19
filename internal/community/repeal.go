@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/bwmarrin/discordgo"
@@ -27,12 +28,20 @@ var repealLine = regexp.MustCompile(
 // protectedActions is the mod's own list, as the game shows the names.
 const protectedActions = "Open Action, Open Door, Mount Action, Trade Action, Item Crafted Action or Work Order Action"
 
+// speciesCeilingCap is the mod's SpeciesCeilingCap, mirrored behind the flag.
+const speciesCeilingCap = 50
+
 var (
 	preventEffect   = regexp.MustCompile(`(?mi)^\s*(?:then|and|else)?\s*Prevent\b`)
 	negatedOwnerRef = regexp.MustCompile(`(?i)\bnot\b[^\n]*\b(?:owned|owner)\b`)
 	onEventLine     = regexp.MustCompile(`(?m)^On event (.+?)(?:\s+(?:if|where)\b.*)?$`)
 	pollutionEvent  = regexp.MustCompile(`^(?:Pollute Air|Produce Garbage)$`)
-	fenceRun        = regexp.MustCompile("`{3,}")
+	claimEvent      = regexp.MustCompile(`^(?:Pollute Air|Produce Garbage|Claim Or Unclaim Property)$`)
+	harvestEvent    = regexp.MustCompile(`^Harvest Or Hunt$`)
+	elseLine        = regexp.MustCompile(`(?mi)^\s*(?:(?:if|then)\s+)?else\b`)
+	speciesCeiling  = regexp.MustCompile(
+		`(?i)\bpopulation of (?:\S+\s+)*?species\s+(?:is\s+)?(?:<=?|less than(?:\s+or equal to)?)\s+(\d+(?:\.\d+)?)\b`)
+	fenceRun = regexp.MustCompile("`{3,}")
 )
 
 type repealAlert struct {
@@ -107,7 +116,7 @@ func (a *Agent) postRepealDetail(channelID, slug string, alert repealAlert) {
 	if err == nil {
 		law = &read
 	}
-	for _, content := range repealDetail(alert, law, err, discordReplyLimit) {
+	for _, content := range repealDetail(alert, law, err, discordReplyLimit, a.cfg.PreventGuardExemptions) {
 		_, sendErr := a.session.ChannelMessageSendComplex(channelID, &discordgo.MessageSend{
 			Content:         content,
 			AllowedMentions: &discordgo.MessageAllowedMentions{Parse: []discordgo.AllowedMentionType{}},
@@ -122,7 +131,7 @@ func (a *Agent) postRepealDetail(channelID, slug string, alert repealAlert) {
 
 // repealDetail is every follow-up in order. law is nil when unread, and the rule
 // and fix still follow, since they come from the reason alone.
-func repealDetail(alert repealAlert, law *lawTextResponse, readErr error, limit int) []string {
+func repealDetail(alert repealAlert, law *lawTextResponse, readErr error, limit int, exemptions bool) []string {
 	var messages []string
 	var sections []lawSection
 	if law != nil {
@@ -137,7 +146,7 @@ func repealDetail(alert repealAlert, law *lawTextResponse, readErr error, limit 
 	} else {
 		messages = append(messages, "**Law text unavailable.** Echo could not read it back: "+readErr.Error()+".")
 	}
-	return append(messages, ruleBroken(alert, sections), howToFix(alert))
+	return append(messages, ruleBroken(alert, sections, exemptions), howToFix(alert, exemptions))
 }
 
 // fencedChunks wraps text in code fences so tags, links and markdown in a
@@ -194,13 +203,13 @@ func squash(value string) string {
 
 // ruleBroken reads the rendered text where the mod judges the object tree, so a
 // section it cannot place is said so rather than guessed at.
-func ruleBroken(alert repealAlert, sections []lawSection) string {
+func ruleBroken(alert repealAlert, sections []lawSection, exemptions bool) string {
 	if alert.trigger != "" {
 		return ruleOneBroken(alert, sections)
 	}
 	var flagged, anyPrevent []string
 	for index, section := range sections {
-		if !preventEffect.MatchString(section.Text) || onlyPollution(section.Text) {
+		if !preventEffect.MatchString(section.Text) || exemptSection(section.Text, exemptions) {
 			continue
 		}
 		label := sectionLabel(index, section)
@@ -246,23 +255,55 @@ func ruleOneBroken(alert repealAlert, sections []lawSection) string {
 
 // onlyPollution mirrors the mod's exemption: every trigger in the section is
 // air pollution or garbage. A section with no event line is not exempt.
-func onlyPollution(text string) bool {
+func onlyPollution(text string) bool { return onlyEvents(text, pollutionEvent) }
+
+func onlyEvents(text string, allowed *regexp.Regexp) bool {
 	events := onEventLine.FindAllStringSubmatch(text, -1)
 	for _, event := range events {
-		if !pollutionEvent.MatchString(strings.TrimSpace(event[1])) {
+		if !allowed.MatchString(strings.TrimSpace(event[1])) {
 			return false
 		}
 	}
 	return len(events) > 0
 }
 
-func howToFix(alert repealAlert) string {
+// exemptSection leaves a section out of the rule-broken list. The newer exemptions
+// wait on the flag, and a claim section is skipped whatever its condition (COI-5350).
+func exemptSection(text string, exemptions bool) bool {
+	if onlyPollution(text) {
+		return true
+	}
+	return exemptions && (onlyEvents(text, claimEvent) || endangeredSpecies(text))
+}
+
+// endangeredSpecies mirrors the mod's species exemption: Harvest Or Hunt alone, a
+// population ceiling at or under the cap, outside an else branch.
+func endangeredSpecies(text string) bool {
+	if !onlyEvents(text, harvestEvent) || elseLine.MatchString(text) {
+		return false
+	}
+	for _, found := range speciesCeiling.FindAllStringSubmatch(text, -1) {
+		if ceiling, err := strconv.ParseFloat(found[1], 64); err == nil && ceiling <= speciesCeilingCap {
+			return true
+		}
+	}
+	return false
+}
+
+func howToFix(alert repealAlert, exemptions bool) string {
 	if alert.trigger != "" {
 		return "**How to fix:** take the Prevent out of that section, or trigger it on an action outside " +
 			protectedActions + ". Then propose the law again."
 	}
-	return "**How to fix:** wrap each such Prevent in an if-block whose condition is `Not(Is On Owned Deed)`, " +
+	text := "**How to fix:** wrap each such Prevent in an if-block whose condition is `Not(Is On Owned Deed)`, " +
 		"so it never applies on the actor's own property. `Not(Is Owner)` passes too. If the Prevent sits in " +
 		"the else branch, put the ownership check there without the Not instead. A section triggered only by " +
-		"Pollute Air or Produce Garbage needs none. Then propose the law again."
+		"Pollute Air or Produce Garbage needs none."
+	if exemptions {
+		text += " A section triggered only by Claim Or Unclaim Property needs none when its Prevent also " +
+			"requires Claiming Land or On Unowned Land. A section triggered only by Harvest Or Hunt needs none " +
+			fmt.Sprintf("when its Prevent only fires while Population of Species is less than or equal to %d or "+
+				"fewer, alone or in an All set, so protecting the last of a species reaches private land.", speciesCeilingCap)
+	}
+	return text + " Then propose the law again."
 }

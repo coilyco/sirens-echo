@@ -1094,6 +1094,9 @@ type Config struct {
 	// LawTextURL reads a repealed law's text for a PreventGuard alert. Empty
 	// posts the alert alone. See docs/sirens-echo-transports.md.
 	LawTextURL string
+	// PreventGuardExemptions names the mod's claim and endangered-species
+	// exemptions in a repeal alert's follow-up. Off until the mod loads them.
+	PreventGuardExemptions bool
 	// MCPReexport offers the roster's tools over /mcp beside turn. False serves
 	// turn alone, because re-export moves a security boundary. sirens-echo#1025.
 	MCPReexport bool
