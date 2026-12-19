@@ -81,6 +81,9 @@ allowlist, and **empty offers no tool at all**: no schema in the prompt, nothing
 * **Redirects refused**: a redirect is a destination the allowlist never saw.
 * **A page over the cap is marked, not silently cut.** The read takes one byte past the limit, and an
   oversize body returns what it got plus a truncation line, seam repaired to a rune boundary.
+* **An HTML page leads with its preview tags.** `og:title`, `og:description`, `<title>` and the plain
+  description are listed first, then the raw body follows unchanged. A client-rendered page holds its facts only there, and the
+  generic description came first in the markup, so the model quoted it (COI-5380).
 * **A media URL is described, not decoded**: a non-text content type returns its type and length, by shape not by a list (#1029).
 
 **GET only.** A fetched page is untrusted text entering the prompt, and **the allowlist bounds where it

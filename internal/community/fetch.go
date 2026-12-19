@@ -3,10 +3,12 @@ package community
 import (
 	"context"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"syscall"
 )
@@ -111,7 +113,7 @@ func (s *fetchSession) Call(
 	if err != nil {
 		return ToolResult{Text: "that response could not be read", IsError: true}, nil
 	}
-	return ToolResult{Text: fetchText(response.StatusCode, body)}, nil
+	return ToolResult{Text: fetchPageText(response.StatusCode, kind, body)}, nil
 }
 
 // fetchReadable reports whether a content type is text the model can read. An
@@ -152,6 +154,76 @@ func fetchMedia(status int, kind string, length int64) string {
 		"%d\n[this url answers with %s, %d bytes, not a page to read]",
 		status, base, length,
 	)
+}
+
+// fetchPageText is fetchText with the page's own words first. A client-rendered page
+// has an empty body and puts its facts in the head. See docs/sirens-echo-tools.md.
+func fetchPageText(status int, kind string, body []byte) string {
+	text := fetchText(status, body)
+	head := pageHead(kind, body)
+	if head == "" {
+		return text
+	}
+	prefix := fmt.Sprintf("%d\n", status)
+	return prefix + head + strings.TrimPrefix(text, prefix)
+}
+
+var (
+	metaTag  = regexp.MustCompile(`(?is)<meta\b[^>]*>`)
+	metaAttr = regexp.MustCompile(`(?is)([a-z][a-z:_-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')`)
+	titleTag = regexp.MustCompile(`(?is)<title\b[^>]*>(.*?)</title>`)
+)
+
+// pageHead lists the preview tags first, because those are written for one URL and
+// the plain description is often the site's boilerplate. Empty for anything not HTML.
+func pageHead(kind string, body []byte) string {
+	base, _, _ := strings.Cut(kind, ";")
+	if !strings.Contains(strings.ToLower(base), "html") {
+		return ""
+	}
+	text := string(body)
+	if end := strings.Index(strings.ToLower(text), "</head>"); end >= 0 {
+		text = text[:end]
+	}
+	found := map[string]string{}
+	for _, tag := range metaTag.FindAllString(text, -1) {
+		attrs := map[string]string{}
+		for _, match := range metaAttr.FindAllStringSubmatch(tag, -1) {
+			value := match[2]
+			if value == "" {
+				value = match[3]
+			}
+			attrs[strings.ToLower(match[1])] = value
+		}
+		key := strings.ToLower(attrs["property"])
+		if key == "" {
+			key = strings.ToLower(attrs["name"])
+		}
+		content := strings.TrimSpace(html.UnescapeString(attrs["content"]))
+		if _, seen := found[key]; !seen && content != "" {
+			found[key] = content
+		}
+	}
+	if match := titleTag.FindStringSubmatch(text); match != nil {
+		if title := strings.TrimSpace(html.UnescapeString(match[1])); title != "" {
+			found["title"] = title
+		}
+	}
+	var lines []string
+	shown := map[string]bool{}
+	for _, key := range []string{"og:title", "og:description", "title", "description"} {
+		value, ok := found[key]
+		if !ok || shown[value] {
+			continue
+		}
+		shown[value] = true
+		lines = append(lines, key+": "+value)
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return "[page head, the words this page puts in its own tags]\n" +
+		strings.Join(lines, "\n") + "\n[end of page head]\n\n"
 }
 
 // fetchText marks a page that was cut, because a half document the model cannot
