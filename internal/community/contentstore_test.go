@@ -46,12 +46,12 @@ func TestMemoryContentStoreHoldsTheContract(t *testing.T) {
 	})
 }
 
-// TestPostgresContentStoreHoldsTheContract needs a database and says so rather
-// than passing without one. It is on scripts/test-skips.allow for that reason.
-func TestPostgresContentStoreHoldsTheContract(t *testing.T) {
-	dsn := os.Getenv("SIRENS_ECHO_TEST_POSTGRES_DSN")
+// Needs a database and says so rather than passing without one. The `job store SQL`
+// CI step runs it, because that step picks up TestThePostgres*.
+func TestThePostgresContentStoreHoldsTheContract(t *testing.T) {
+	dsn := os.Getenv("SIRENS_ECHO_TEST_JOB_STORE_DSN")
 	if dsn == "" {
-		t.Skip("SIRENS_ECHO_TEST_POSTGRES_DSN is unset, so the Postgres store is unexercised")
+		t.Skip("SIRENS_ECHO_TEST_JOB_STORE_DSN is unset, so the Postgres store is unexercised")
 	}
 	runContentStoreContract(t, func(t *testing.T, clock *testClock) ContentStore {
 		ctx := context.Background()
