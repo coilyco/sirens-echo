@@ -49,6 +49,7 @@ RUN CGO_ENABLED=0 go build -trimpath \
     && CGO_ENABLED=0 go build -trimpath -o /out/sirens-echo-slack-access-check ./cmd/sirens-echo-slack-access-check \
     && CGO_ENABLED=0 go build -trimpath -o /out/sirens-echo-definition-check ./cmd/sirens-echo-definition-check \
     && CGO_ENABLED=0 go build -trimpath -o /out/sirens-echo-intake ./cmd/sirens-echo-intake \
+    && CGO_ENABLED=0 go build -trimpath -o /out/sirens-echo-law-seed ./cmd/sirens-echo-law-seed \
     && /out/sirens-echo-policy-check
 # Makes this stage's image id unique per publish run. See scripts/publish-image.sh.
 ARG SIRENS_ECHO_BUILD_NONCE=
@@ -122,6 +123,8 @@ COPY --from=build --chown=1000:1000 /out/sirens-echo-slack-access-check /usr/loc
 COPY --from=build --chown=1000:1000 /out/sirens-echo-definition-check /usr/local/bin/sirens-echo-definition-check
 # The gateway intake, run as its own Deployment from this image.
 COPY --from=build --chown=1000:1000 /out/sirens-echo-intake /usr/local/bin/sirens-echo-intake
+# A one-off Job runs this next to the database, because the Postgres is ClusterIP only.
+COPY --from=build --chown=1000:1000 /out/sirens-echo-law-seed /usr/local/bin/sirens-echo-law-seed
 COPY --chown=1000:1000 scripts/stage-compose-sources.sh /app/scripts/stage-compose-sources.sh
 COPY --chown=1000:1000 agent /app/agent
 # Definitions only. A wildcard would flatten them onto one path, so each is

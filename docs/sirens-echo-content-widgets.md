@@ -298,8 +298,13 @@ Notion because the site builds from it, and Echo holds the pending submission un
 ### Turning it on
 
 `SIRENS_ECHO_CONTENT_WIDGETS` is off by default, so merging the code publishes nothing. It needs commands on and
-the job store's Postgres. Order: run `just law-seed -write` against it,
-then set the flag. A deployment with no Postgres registers no widget.
+the job store's Postgres. A deployment with no Postgres registers no widget.
+
+The seed is not a prerequisite for `/law add`. It only fills the catalog, so a player's template is stored and
+found without it. The image ships `sirens-echo-law-seed`, because the Postgres is ClusterIP only and the seed has
+to run beside it. A one-off Job mounts the catalog at `/law-catalog` (`variants.yaml` and `civics/*.json`) and
+reads the DSN from the job store Secret. Run it without `-write` first, since a missing civics file stops the run.
+Screenshots are optional, and a file the mount lacks is listed as "image left off" while the rest still seeds.
 
 ## Moderation and abuse
 
