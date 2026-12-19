@@ -22,7 +22,7 @@ TestGraphPatternsNeverReachDeniedSources
 # database. There is no in-process Postgres, so the choice is an env gate or no
 # SQL coverage at all.
 #
-# These nine skip under `just test` and `test-skips` in every environment,
+# These eleven skip under `just test` and `test-skips` in every environment,
 # including CI, because SIRENS_ECHO_TEST_JOB_STORE_DSN is deliberately not set
 # job-wide. They are not unrun: the `job store SQL` CI step runs exactly this
 # set against a service container, scoping the DSN to that one step so the skip
@@ -40,6 +40,8 @@ TestThePostgresTurnLogReportsWhatAnotherRunLeft
 TestThePostgresTurnLogTakesEachRecordOnce
 TestThePostgresTurnLogClearsFinishedAndKeepsLive
 TestThePostgresDiscordQueueClaimsEachEventOnce
+TestThePostgresContentStoreHoldsTheContract
+TestThePostgresLawTemplateSurvivesThePurgesAndARestart
 
 # route.jev's latency and question-count probe (teable:coilyco-gaming/sirens-echo#8050,
 # PR 1). It always measures the built question count against the real content
@@ -52,9 +54,3 @@ TestThePostgresDiscordQueueClaimsEachEventOnce
 # once against a live deployment; this entry stays until that measurement has
 # a permanent home (a nightly job against a real endpoint, most likely).
 TestRouteJevQuestionCountAndLatency
-
-# Needs a Postgres, which CI provides nowhere. It runs the same contract the
-# memory store passes, and was run against Postgres 17 when the store landed
-# (set SIRENS_ECHO_TEST_POSTGRES_DSN). It stays unrun in CI until a service
-# container exists, so a Postgres-only regression is caught by hand until then.
-TestPostgresContentStoreHoldsTheContract
