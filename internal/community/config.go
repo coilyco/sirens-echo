@@ -1110,6 +1110,9 @@ type Config struct {
 	// FetchLANHosts are exact hosts the fetch tool may dial on a private IPv4
 	// address, where the cluster pins a public name to its LAN. No wildcards.
 	FetchLANHosts []string
+	// FetchUserAgent identifies the fetch tool to the sites it reads. Empty
+	// sends Go's default, which Wikimedia refuses (COI-5111).
+	FetchUserAgent string
 	// GameRoles are the games a member's role names are matched against. Empty
 	// reads no roles. See docs/sirens-echo-seed.md.
 	GameRoles []string
@@ -1273,6 +1276,7 @@ func LoadConfig() (Config, error) {
 		LawTextURL:            strings.TrimSpace(os.Getenv("SIRENS_ECHO_LAW_TEXT_URL")),
 		FetchHosts:            fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_HOSTS")),
 		FetchLANHosts:         fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_LAN_HOSTS")),
+		FetchUserAgent:        strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_USER_AGENT")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		TrackerIssuesTable:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_ISSUES_TABLE")),
 		TrackerCommentsTable:  strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_COMMENTS_TABLE")),

@@ -26,7 +26,9 @@ type FetchProvider struct {
 	// LANHosts are exact hosts, a subset of Hosts in practice, that may dial a
 	// private IPv4 address. See docs/sirens-echo-tools.md.
 	LANHosts []string
-	Client   *http.Client
+	// UserAgent is sent on every request. Empty sends Go's default.
+	UserAgent string
+	Client    *http.Client
 }
 
 // Open needs no per-turn state. The bound is the allowlist, not the requester.
@@ -38,12 +40,13 @@ func (p *FetchProvider) Open(context.Context) (ToolSession, error) {
 	if client == nil {
 		client = newFetchClient(p.LANHosts)
 	}
-	return &fetchSession{hosts: p.Hosts, client: client}, nil
+	return &fetchSession{hosts: p.Hosts, client: client, userAgent: p.UserAgent}, nil
 }
 
 type fetchSession struct {
-	hosts  []string
-	client *http.Client
+	hosts     []string
+	client    *http.Client
+	userAgent string
 }
 
 func (s *fetchSession) Close() error { return nil }
@@ -87,6 +90,9 @@ func (s *fetchSession) Call(
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return ToolResult{Text: "that url cannot be requested", IsError: true}, nil
+	}
+	if s.userAgent != "" {
+		request.Header.Set("User-Agent", s.userAgent)
 	}
 	response, err := s.client.Do(request)
 	if err != nil {
