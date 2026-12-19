@@ -27,6 +27,13 @@ the only sound answer to how much time is left.
 Anything durable behind those tools, watchers and stored trade history included,
 belongs to the Eco application rather than to this service.
 
+## A skill's prerequisites
+
+**A skill's prerequisites are its Skill Book recipe, and `get_recipes` has it.** For "what do I
+need for Milling", call `get_recipes` with `product` set to "Milling Skill Book" and read its
+required skill and ingredients. With `skill` set instead, the first line names the skill's
+profession. The tools answer it, so do not search the wiki for it.
+
 ## The references
 
 Read [references/cycles.md](references/cycles.md) for cycles, wipes, patches, and
