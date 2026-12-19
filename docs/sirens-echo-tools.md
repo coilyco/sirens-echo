@@ -121,6 +121,11 @@ when the message is only that name after follow-up words and a summoning mention
 argument's vocabulary holds it, it sets the tool pick to that tool over Jev's answer and fills the
 argument, so the turn answers with no model call (COI-5375). `route.bare_name` logs when it fires.
 
+**A tool that keeps failing stops being called.** A call identical to one that already failed this
+turn is answered from that failure. After `SIRENS_ECHO_TOOL_FAILURES` failed calls to one tool,
+whatever their arguments, the tool answers with a notice and is not run, so a model hunting for a
+page it cannot reach stops after three tries and not twelve rounds (COI-5385). Other tools still run.
+
 ## Public repository inventory
 
 `list_public_repos` lists an organization's public repositories with description, URL, language, and

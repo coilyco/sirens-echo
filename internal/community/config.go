@@ -82,6 +82,9 @@ var (
 	// maxStuckRounds withdraws tools after this many rounds in a row where no
 	// call ran because each was a repeat or invalid.
 	maxStuckRounds int
+	// maxToolFailures is how many calls to one tool may fail in a turn, whatever
+	// their arguments, before that tool answers with a notice and is not run.
+	maxToolFailures int
 	// maxDirectItems caps the items one direct tool reply answers, a call and
 	// a message each. More is declined to the model path.
 	maxDirectItems int
@@ -551,6 +554,7 @@ func knobs() []knob {
 		overridable(&turnModelCalls, "SIRENS_ECHO_TURN_MODEL_CALLS", 24),
 		overridable(&maxResponseRepairs, "SIRENS_ECHO_RESPONSE_REPAIRS", 1),
 		overridable(&maxStuckRounds, "SIRENS_ECHO_STUCK_ROUNDS", 2),
+		overridable(&maxToolFailures, "SIRENS_ECHO_TOOL_FAILURES", 3),
 		overridable(&maxDirectItems, "SIRENS_ECHO_DIRECT_ITEMS", 4),
 		overridable(&maxToolResultBytes, "SIRENS_ECHO_TOOL_RESULT_BYTES", 8*1024),
 		overridable(&maxAgentProxyResponseBytes, "SIRENS_ECHO_PROXY_RESPONSE_BYTES", 2*1024*1024),
