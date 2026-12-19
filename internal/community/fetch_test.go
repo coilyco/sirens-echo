@@ -340,3 +340,61 @@ func TestTheConfiguredUserAgentIsSentAndAnEmptyOneIsNot(t *testing.T) {
 		})
 	}
 }
+
+const clientRenderedShell = `<!doctype html><html><head>
+<title>Item market and recipes | Eco via Sirens</title>
+<meta name="description" content="One item on the Eco via Sirens server: its market." />
+<meta property="og:title" content="Corn: typical past price 0.06 credits per unit // 957 wanted" />
+<meta property="og:description" content="best offer 0.1 from thejaxx, it&#x27;s 589 past sales" />
+<script>var x = "<meta name='description' content='not a tag'>"</script>
+</head><body><div id="root"></div></body></html>`
+
+// A client-rendered page puts its facts in the og tags, and the generic
+// description was what Echo quoted about half the time (COI-5380).
+func TestAHtmlPageLeadsWithItsOwnPreviewTags(t *testing.T) {
+	t.Parallel()
+	got := fetchPageText(200, "text/html; charset=utf-8", []byte(clientRenderedShell))
+	want := []string{"og:title: Corn: typical", "og:description: best offer 0.1 from thejaxx, it's 589"}
+	last := -1
+	for _, line := range want {
+		at := strings.Index(got, line)
+		if at < 0 || at < last {
+			t.Fatalf("%q is missing or out of order in:\n%s", line, got)
+		}
+		last = at
+	}
+	if strings.Index(got, "description: One item") < strings.Index(got, "og:description:") {
+		t.Errorf("the generic description came before the preview tags:\n%s", got)
+	}
+	if !strings.HasPrefix(got, "200\n[page head") || !strings.Contains(got, "<div id=\"root\">") {
+		t.Errorf("the status line must lead and the body must follow unchanged:\n%s", got)
+	}
+}
+
+func TestAPageHeadIsLeftAloneWhenThereIsNothingToLead(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct{ kind, body string }{
+		"json":      {"application/json", `{"og:title": "x"}`},
+		"plain":     {"text/plain", "<meta property=\"og:title\" content=\"x\">"},
+		"no tags":   {"text/html", "<html><body>hello</body></html>"},
+		"no type":   {"", "<meta property=\"og:title\" content=\"x\">"},
+		"empty tag": {"text/html", `<meta property="og:title" content="">`},
+	} {
+		if got := fetchPageText(200, tc.kind, []byte(tc.body)); got != fetchText(200, []byte(tc.body)) {
+			t.Errorf("%s: got %q, want the page unchanged", name, got)
+		}
+	}
+}
+
+func TestAPageHeadShowsASharedTitleOnceAndIgnoresTagsInsideScripts(t *testing.T) {
+	t.Parallel()
+	body := `<head><title>Same</title><meta property="og:title" content="Same"></head>` +
+		`<script>"<meta property='og:description' content='fake'>"</script>`
+	got := fetchPageText(200, "text/html", []byte(body))
+	if strings.Count(got, "Same") != 3 {
+		t.Errorf("a shared value should be listed once beside the raw body: %s", got)
+	}
+	if strings.Contains(got, "og:description:") {
+		t.Errorf("a tag after </head> was read: %s", got)
+	}
+}

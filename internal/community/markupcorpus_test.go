@@ -48,6 +48,9 @@ var cleanReplyShapes = map[string]string{
 		"when searching, and the search box will find it.",
 	"an angle-bracket comparison": "A reply under 200 words is fine; anything " +
 		"over 1800 characters is rejected.",
+	"quotes a page's description tag": "The `<meta name=\"description\">` tag reads: " +
+		"One item on the server.",
+	"quotes a form field":      "The page has <input name=\"q\"> for the search box.",
 	"prose naming a parameter": "The limit parameter caps a listing at 25 entries.",
 }
 

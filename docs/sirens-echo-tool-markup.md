@@ -23,6 +23,9 @@ It runs last in `runScopedChecks`, leaving precedence unchanged. **Every rate ca
 refuses one that does not**: a rate pack gates nothing, and omitting it buys a rate computed over
 replies that were never answers, the case that found this reporting 10 of 10 while nine were markup.
 
+**HTML elements are exempt from the named-tag pattern** (`meta`, `input`, `form` and the other elements that take
+`name=`). A reply quoting a fetched page's `<meta name="description">` was redacted as a tool call (COI-5380).
+
 ## Tool-name markup
 
 `toolNameMarkupFailures` matches the case's `required_tool`, qualified and bare, so `<create_issue>` is a
