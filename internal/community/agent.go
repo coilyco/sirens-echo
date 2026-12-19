@@ -174,7 +174,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		extras = append(extras, &ScratchProvider{Root: cfg.ScratchDir})
 	}
 	if len(cfg.FetchHosts) > 0 {
-		extras = append(extras, &FetchProvider{Hosts: cfg.FetchHosts})
+		extras = append(extras, &FetchProvider{Hosts: cfg.FetchHosts, LANHosts: cfg.FetchLANHosts})
 	}
 	// The references the prompt no longer carries, read when the model decides
 	// one is relevant.

@@ -230,3 +230,76 @@ func TestTheMatchDoesNotDependOnItsCallerForCase(t *testing.T) {
 		}
 	}
 }
+
+// The cluster pins eco.coilyco.ai to kserv's LAN address, so the one host that
+// answers there is the one the private-address guard has to let through.
+func TestAListedLANHostMayDialAPrivateIPv4Address(t *testing.T) {
+	t.Parallel()
+	d := newFetchDialers([]string{"eco.coilyco.ai"})
+	lan := d.pick("eco.coilyco.ai:443")
+	if lan != d.lan {
+		t.Fatal("the listed host did not get the LAN dialer")
+	}
+	for _, address := range []string{"192.168.1.108:443", "10.0.0.5:443", "93.184.216.34:443"} {
+		if err := lan.Control("tcp", address, nil); err != nil {
+			t.Errorf("the LAN dialer refused %s: %v", address, err)
+		}
+	}
+	if err := d.guarded.Control("tcp", "192.168.1.108:443", nil); err == nil {
+		t.Error("the guarded dialer let a private address through")
+	}
+}
+
+// What the exemption must not buy: loopback, cloud metadata, the tailnet in both
+// families, and any IPv6 private address stay refused even for the listed host.
+func TestTheLANDialerStillRefusesEveryOtherInternalRange(t *testing.T) {
+	t.Parallel()
+	d := newFetchDialers([]string{"eco.coilyco.ai"})
+	for _, address := range []string{
+		"127.0.0.1:443",
+		"[::1]:443",
+		"169.254.169.254:80",
+		"[fe80::1]:443",
+		"0.0.0.0:443",
+		"100.100.100.100:443",
+		"[fd7a:115c:a1e0::1]:443",
+		"[fc00::1]:443",
+	} {
+		if err := d.lan.Control("tcp", address, nil); err == nil {
+			t.Errorf("the LAN dialer reached %s", address)
+		}
+	}
+}
+
+// A sibling subdomain, a lookalike, a wildcard entry and a host with no list all
+// keep the guard, so the exemption is one name and never a pattern.
+func TestOnlyAnExactListedHostEarnsTheLANDialer(t *testing.T) {
+	t.Parallel()
+	d := newFetchDialers([]string{"eco.coilyco.ai", "*.coilyco.dev", " "})
+	for _, address := range []string{
+		"accounts.coilyco.ai:443",
+		"coilyco.ai:443",
+		"eco.coilyco.ai.evil.example:443",
+		"noteco.coilyco.ai:443",
+		"app.coilyco.dev:443",
+		"eco.coilyco.ai",
+	} {
+		if d.pick(address) != d.guarded {
+			t.Errorf("%s earned the LAN dialer", address)
+		}
+	}
+	if got := newFetchDialers(nil); got.pick("eco.coilyco.ai:443") != got.guarded {
+		t.Error("an empty list exempted a host")
+	}
+	if d.pick("ECO.Coilyco.AI:443") != d.lan {
+		t.Error("the match depends on the caller's case")
+	}
+}
+
+func TestTheLANHostListIsReadFromOneString(t *testing.T) {
+	t.Parallel()
+	got := fetchHosts(" eco.coilyco.ai , ,accounts.coilyco.ai")
+	if len(got) != 2 || got[0] != "eco.coilyco.ai" || got[1] != "accounts.coilyco.ai" {
+		t.Errorf("fetchHosts read %v", got)
+	}
+}

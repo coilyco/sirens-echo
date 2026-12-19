@@ -72,6 +72,10 @@ allowlist, and **empty offers no tool at all**: no schema in the prompt, nothing
   resolve to an internal address. Loopback, private ranges, link-local, unspecified, and CGNAT all go.
   **CGNAT is named separately because Go's `IsPrivate` is RFC1918 only**, `100.64.0.0/10` being the
   tailnet.
+* **One name may dial a private IPv4 address.** The cluster pins `eco.coilyco.ai` to kserv's LAN address
+  (the router has no hairpin NAT), which the check above refuses. `SIRENS_ECHO_FETCH_LAN_HOSTS` lists
+  **exact** hosts, never wildcards, that skip it for RFC1918 IPv4 only. Loopback, link-local,
+  the tailnet and every IPv6 private address stay refused, and the host must still pass the allowlist.
 * **Redirects refused**: a redirect is a destination the allowlist never saw.
 * **A page over the cap is marked, not silently cut.** The read takes one byte past the limit, and an
   oversize body returns what it got plus a truncation line, seam repaired to a rune boundary.
