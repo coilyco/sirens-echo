@@ -1107,6 +1107,9 @@ type Config struct {
 	// FetchHosts is the allowlist the fetch tool may reach. Empty offers no
 	// tool. See docs/sirens-echo-tools.md.
 	FetchHosts []string
+	// FetchLANHosts are exact hosts the fetch tool may dial on a private IPv4
+	// address, where the cluster pins a public name to its LAN. No wildcards.
+	FetchLANHosts []string
 	// GameRoles are the games a member's role names are matched against. Empty
 	// reads no roles. See docs/sirens-echo-seed.md.
 	GameRoles []string
@@ -1269,6 +1272,7 @@ func LoadConfig() (Config, error) {
 		MessageChannels:       messageChannels,
 		LawTextURL:            strings.TrimSpace(os.Getenv("SIRENS_ECHO_LAW_TEXT_URL")),
 		FetchHosts:            fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_HOSTS")),
+		FetchLANHosts:         fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_LAN_HOSTS")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		TrackerIssuesTable:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_ISSUES_TABLE")),
 		TrackerCommentsTable:  strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_COMMENTS_TABLE")),

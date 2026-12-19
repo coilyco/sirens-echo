@@ -38,7 +38,7 @@ func (p *RepoInventoryProvider) Open(context.Context) (ToolSession, error) {
 	if client == nil {
 		// The fetch client, so an inventory cannot reach a private address
 		// either. It carries no Authorization header and never will.
-		client = newFetchClient()
+		client = newFetchClient(nil)
 	}
 	return &repoInventorySession{
 		baseURL: strings.TrimRight(strings.TrimSpace(p.BaseURL), "/"),

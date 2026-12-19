@@ -22,8 +22,11 @@ const (
 // FetchProvider exposes an HTTPS GET as a tool. An empty Hosts offers no tool
 // at all, rather than a tool that refuses everything.
 type FetchProvider struct {
-	Hosts  []string
-	Client *http.Client
+	Hosts []string
+	// LANHosts are exact hosts, a subset of Hosts in practice, that may dial a
+	// private IPv4 address. See docs/sirens-echo-tools.md.
+	LANHosts []string
+	Client   *http.Client
 }
 
 // Open needs no per-turn state. The bound is the allowlist, not the requester.
@@ -33,7 +36,7 @@ func (p *FetchProvider) Open(context.Context) (ToolSession, error) {
 	}
 	client := p.Client
 	if client == nil {
-		client = newFetchClient()
+		client = newFetchClient(p.LANHosts)
 	}
 	return &fetchSession{hosts: p.Hosts, client: client}, nil
 }
@@ -241,21 +244,63 @@ func validHostLabel(label string) bool {
 
 // newFetchClient refuses a private destination at dial time. Checking the
 // hostname is not enough. See docs/sirens-echo-tools.md.
-func newFetchClient() *http.Client {
-	dialer := &net.Dialer{
-		Timeout: fetchTimeout,
-		Control: func(_, address string, _ syscall.RawConn) error {
-			return refusePrivateAddress(address)
-		},
-	}
+func newFetchClient(lanHosts []string) *http.Client {
+	dialers := newFetchDialers(lanHosts)
 	return &http.Client{
 		Timeout:   fetchTimeout,
-		Transport: &http.Transport{DialContext: dialer.DialContext},
+		Transport: &http.Transport{DialContext: dialers.dial},
 		CheckRedirect: func(request *http.Request, _ []*http.Request) error {
 			// A redirect is a second destination the allowlist never saw.
 			return fmt.Errorf("refusing a redirect to %s", request.URL.Hostname())
 		},
 	}
+}
+
+// fetchDialers holds the two dial guards. Control sees only the resolved IP, so
+// the host that earns the looser one is chosen before the dial.
+type fetchDialers struct {
+	guarded  *net.Dialer
+	lan      *net.Dialer
+	lanHosts []string
+}
+
+func newFetchDialers(lanHosts []string) fetchDialers {
+	return fetchDialers{
+		guarded: &net.Dialer{
+			Timeout: fetchTimeout,
+			Control: func(_, address string, _ syscall.RawConn) error {
+				return refusePrivateAddress(address)
+			},
+		},
+		lan: &net.Dialer{
+			Timeout: fetchTimeout,
+			Control: func(_, address string, _ syscall.RawConn) error {
+				return refuseBeyondLAN(address)
+			},
+		},
+		lanHosts: lanHosts,
+	}
+}
+
+// pick returns the LAN dialer for an exact listed host and the guarded one for
+// everything else, so a sibling subdomain never inherits the exemption.
+func (d fetchDialers) pick(address string) *net.Dialer {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return d.guarded
+	}
+	host = strings.ToLower(strings.TrimSpace(host))
+	for _, listed := range d.lanHosts {
+		listed = strings.ToLower(strings.TrimSpace(listed))
+		if listed != "" && !strings.Contains(listed, "*") && host == listed {
+			return d.lan
+		}
+	}
+	return d.guarded
+}
+
+func (d fetchDialers) dial(ctx context.Context, network, address string) (net.Conn, error) {
+	return d.pick(address).DialContext(ctx, network, address)
 }
 
 // tailnetRange is carrier-grade NAT, which Tailscale assigns from and which
@@ -282,6 +327,23 @@ func refusePrivateAddress(address string) error {
 		return fmt.Errorf("refusing an internal address")
 	}
 	return nil
+}
+
+// refuseBeyondLAN lets a LAN host dial private IPv4 only. IPv6 private stays refused,
+// as the tailnet's range sits inside it.
+func refuseBeyondLAN(address string) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return fmt.Errorf("unreadable address %q", address)
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return fmt.Errorf("unresolved address %q", host)
+	}
+	if v4 := ip.To4(); v4 != nil && v4.IsPrivate() && !tailnetRange.Contains(v4) {
+		return nil
+	}
+	return refusePrivateAddress(address)
 }
 
 // fetchHosts reads the deployment's allowlist. Empty offers no tool.
