@@ -17,6 +17,15 @@ import (
 // item vocabularies, templates ordered store+item, store, item. Calls are recorded.
 func storeLookupServer(t *testing.T, calls *[]map[string]any) *MCPProvider {
 	t.Helper()
+	return storeLookupServerWith(t, calls, []VocabEntry{
+		{ID: "Food Coming Soon", Name: "Food Coming Soon"},
+		{ID: "wrenhollow's Food Coming Soon", Name: "wrenhollow's Food Coming Soon"},
+		{ID: "Recycle Mania", Name: "Recycle Mania"},
+	})
+}
+
+func storeLookupServerWith(t *testing.T, calls *[]map[string]any, stores []VocabEntry) *MCPProvider {
+	t.Helper()
 	var mu sync.Mutex
 	server := mcp.NewServer(&mcp.Implementation{Name: "eco-test", Version: "1"}, nil)
 	vocabulary := func(uri string, entries []VocabEntry) {
@@ -33,11 +42,7 @@ func storeLookupServer(t *testing.T, calls *[]map[string]any) *MCPProvider {
 			},
 		)
 	}
-	vocabulary("eco://vocab/stores", []VocabEntry{
-		{ID: "Food Coming Soon", Name: "Food Coming Soon"},
-		{ID: "wrenhollow's Food Coming Soon", Name: "wrenhollow's Food Coming Soon"},
-		{ID: "Recycle Mania", Name: "Recycle Mania"},
-	})
+	vocabulary("eco://vocab/stores", stores)
 	// No bare "Food": the real item vocabulary names Eco items, and "food" alone is no item.
 	vocabulary("eco://vocab/items", []VocabEntry{
 		{ID: "FoodScrapItem", Name: "Food Scrap"},

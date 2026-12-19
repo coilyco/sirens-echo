@@ -451,6 +451,9 @@ func (a *Agent) routeJev(
 	decision.Ran = true
 	a.applyRouteAnswers(&decision, meta, answers, disabled)
 	decision.ToolEvidence = len(evidence[decision.ToolServer]) > 0
+	if !disabled[RouteFamilyTool] {
+		a.routeBareName(jevCtx, &decision, current.Content)
+	}
 	recordRouteDecision(span, decision)
 	return decision
 }

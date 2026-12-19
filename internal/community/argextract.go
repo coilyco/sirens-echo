@@ -296,6 +296,12 @@ func (a *Agent) resolveToolArgs(
 			}
 			continue
 		}
+		if found == vocabNone && spec.Evidence {
+			if bare, ok := wholeMessageName(words, entries); ok {
+				args[name] = bare
+				continue
+			}
+		}
 		if found != vocabMatched {
 			return nil, false
 		}
