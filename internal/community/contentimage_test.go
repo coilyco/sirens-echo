@@ -58,8 +58,8 @@ func TestImagesThatAreNotScreenshotsAreRefused(t *testing.T) {
 	}
 }
 
+// Not parallel: it rewrites package caps that other image tests read.
 func TestImageSizeAndPixelCapsHold(t *testing.T) {
-	t.Parallel()
 	big := testPNG(t, 8, 8)
 	saveBytes, savePixels := contentImageBytes, contentImagePixels
 	defer func() { contentImageBytes, contentImagePixels = saveBytes, savePixels }()
