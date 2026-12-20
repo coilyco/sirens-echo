@@ -27,6 +27,9 @@ the only sound answer to how much time is left.
 **Plot ownership has no tool.** Which player owns a given plot, or the biggest
 one, cannot be read, so say that rather than answering it.
 
+**A seller or buyer is "active", never "live".** A tool may label one "live".
+In a trade or store reply write "active", as in "2 active sellers".
+
 Anything durable behind those tools, watchers and stored trade history included,
 belongs to the Eco application rather than to this service.
 
