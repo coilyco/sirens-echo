@@ -16,8 +16,9 @@ after in-flight turns have drained. A transport that fails to start stops the on
 session and the turn stay in the Discord files, see [admission](sirens-echo-admission.md).
 
 Per turn, a transport implements `turnIO` and whichever optional capabilities its platform can honour:
-`reactor`, `unreactor`, `typingNotifier`, `replyBudget`, `overflowCarrier`, `attachmentBearer`, `prefillReporter`,
-`spanTagger`, `interruptible` and `progressSinkProvider`. **A capability a platform lacks is left out and never
+`reactor`, `unreactor`, `typingNotifier`, `replyBudget`, `singleReply`, `overflowCarrier`, `attachmentBearer`,
+`prefillReporter`, `spanTagger`, `interruptible` and `progressSinkProvider`. `singleReply` marks a transport whose
+response carries one reply per turn (HTTP and MCP), so a turn with several texts sends them joined. **A capability a platform lacks is left out and never
 stubbed**, because the turn path reads absence as "this transport cannot" and degrades to words. `transport.go`
 holds compile-time assertions for each turn type.
 
