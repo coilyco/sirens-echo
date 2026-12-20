@@ -1419,6 +1419,9 @@ func (a *Agent) runTurn(
 	}
 	turnCtx = WithRequester(turnCtx, turn.Requester())
 	turnCtx = WithSession(turnCtx, sessionOf(turn))
+	if turn.Transport() != transportDiscord {
+		turnCtx = withReadOnlyTools(turnCtx)
+	}
 	// Every ending records itself here and the defer logs the one that stood.
 	// See docs/sirens-echo-worklog.md.
 	turnCtx, ending := withTurnEnding(turnCtx)
