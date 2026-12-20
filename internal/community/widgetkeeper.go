@@ -2,6 +2,7 @@ package community
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -62,6 +63,8 @@ type widgetKeeper struct {
 	// scanned marks the deep search done. stale is what it found beside the held message.
 	scanned bool
 	stale   []*discordgo.Message
+	// scan keeps a first scan's progress, so a timeout resumes the next refresh.
+	scan widgetScan
 	// swept counts messages deleted since runWidget last read it.
 	swept int
 }
@@ -230,6 +233,14 @@ func widgetImageVersion(ctx context.Context, widget Widget, client *http.Client)
 	return hex.EncodeToString(digest.Sum(nil)[:8]), nil
 }
 
+// widgetScan is a first scan paused by a failed or timed-out read.
+type widgetScan struct {
+	held   *discordgo.Message
+	stale  []*discordgo.Message
+	before string
+	pages  int
+}
+
 // resolveChannel leaves channelID empty when a name matches no text channel.
 func (k *widgetKeeper) resolveChannel(ctx context.Context) error {
 	if k.channelID != "" {
@@ -271,6 +282,7 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 		}
 		k.selfID = self.ID
 	}
+	var held *discordgo.Message
 	if k.messageID != "" {
 		message, err := k.discord.ChannelMessage(k.channelID, k.messageID, discordgo.WithContext(ctx))
 		switch {
@@ -278,8 +290,10 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 			k.messageID = ""
 		case err != nil:
 			return nil, fmt.Errorf("read widget message: %w", err)
-		case k.owns(message):
+		case k.owns(message) && k.scanned:
 			return message, nil
+		case k.owns(message):
+			held = message
 		default:
 			k.messageID = ""
 		}
@@ -288,12 +302,20 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 	if !k.scanned {
 		pages = max(pages, widgetFirstScanPages)
 	}
-	var held *discordgo.Message
-	var stale []*discordgo.Message
-	before := ""
-	for range pages {
+	stale, before, read := []*discordgo.Message(nil), "", 0
+	if !k.scanned {
+		held, stale, before, read = cmp.Or(held, k.scan.held), k.scan.stale, k.scan.before, k.scan.pages
+	}
+	for ; read < pages; read++ {
 		page, err := k.discord.ChannelMessages(k.channelID, threadPrefillPage, before, "", "", discordgo.WithContext(ctx))
+		if err != nil && !k.scanned && held != nil {
+			// The widget has its message, so it refreshes now and the cleanup resumes later.
+			k.scan = widgetScan{held: held, stale: stale, before: before, pages: read}
+			k.messageID = held.ID
+			return held, nil
+		}
 		if err != nil {
+			k.scan = widgetScan{held: held, stale: stale, before: before, pages: read}
 			return nil, fmt.Errorf("read channel history: %w", err)
 		}
 		for _, message := range page {
@@ -314,7 +336,7 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 		}
 		before = page[len(page)-1].ID
 	}
-	k.scanned = true
+	k.scanned, k.scan = true, widgetScan{}
 	k.stale = stale
 	if held != nil {
 		k.messageID = held.ID

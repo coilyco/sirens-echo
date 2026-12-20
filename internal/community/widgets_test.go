@@ -23,6 +23,8 @@ type fakeWidgetDiscord struct {
 	sends      int
 	edits      int
 	deleted    []string
+	// failAfter fails every history read past that many served pages, 0 never.
+	failAfter, pagesServed int
 }
 
 func unknown(code int) error {
@@ -54,6 +56,10 @@ func (f *fakeWidgetDiscord) ChannelMessages(_ string, limit int, before, _, _ st
 	if f.historyErr != nil {
 		return nil, f.historyErr
 	}
+	if f.failAfter > 0 && f.pagesServed >= f.failAfter {
+		return nil, context.DeadlineExceeded
+	}
+	f.pagesServed++
 	start := 0
 	for index, message := range f.messages {
 		if message.ID == before {
@@ -582,5 +588,55 @@ func TestLoadWidgetsDirectoryNamesTheFileThatFailed(t *testing.T) {
 	writeWidgetFile(t, filepath.Join(dir, "b.yaml"), "widgets: [unclosed")
 	if _, err := LoadWidgets(dir); err == nil || !strings.Contains(err.Error(), "b.yaml") {
 		t.Fatalf("parse error does not name its file: %v", err)
+	}
+}
+
+func deepChannel(pages int) *fakeWidgetDiscord {
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "eco-map")}}
+	discord.messages = append(discord.messages, widgetMessage("mine", "eco-map"))
+	for i := range threadPrefillPage * pages {
+		discord.messages = append(discord.messages, &discordgo.Message{ID: "chat-" + strconv.Itoa(i)})
+	}
+	discord.messages = append(discord.messages, widgetMessage("old", "eco-map"))
+	return discord
+}
+
+func TestWidgetWithItsMessageRefreshesWhileATimedOutFirstScanResumes(t *testing.T) {
+	discord := deepChannel(3)
+	discord.failAfter = 2
+	picture := "same"
+	keeper := mapKeeper(t, discord, &picture)
+	if _, err := keeper.refresh(context.Background()); err != nil {
+		t.Fatalf("a widget that found its message stalled on the cleanup scan: %v", err)
+	}
+	if discord.sends != 0 || len(discord.deleted) != 0 || keeper.scanned {
+		t.Fatalf("sends %d, deleted %v, scanned %v", discord.sends, discord.deleted, keeper.scanned)
+	}
+	discord.failAfter = 0
+	if _, err := keeper.refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !keeper.scanned || len(discord.deleted) != 1 || discord.deleted[0] != "old" || discord.sends != 0 {
+		t.Fatalf("scanned %v, deleted %v, sends %d", keeper.scanned, discord.deleted, discord.sends)
+	}
+}
+
+func TestFirstScanThatTimesOutBeforeFindingItsMessageNeitherPostsNorRestarts(t *testing.T) {
+	discord := deepChannel(3)
+	// Mine goes last, past the pages the first attempt gets to read.
+	discord.messages = append(discord.messages[1:len(discord.messages)-1], discord.messages[0])
+	discord.failAfter = 2
+	picture := "same"
+	keeper := mapKeeper(t, discord, &picture)
+	if _, err := keeper.refresh(context.Background()); err == nil || discord.sends != 0 {
+		t.Fatalf("err %v, sends %d", err, discord.sends)
+	}
+	served := discord.pagesServed
+	discord.failAfter = served + 2
+	if _, err := keeper.refresh(context.Background()); err != nil {
+		t.Fatalf("the retry did not resume: %v", err)
+	}
+	if discord.pagesServed-served > 2 || discord.sends != 0 {
+		t.Fatalf("retry read %d pages, sends %d", discord.pagesServed-served, discord.sends)
 	}
 }
