@@ -13,8 +13,6 @@ import (
 // unloadedByDesign are roots no definition here names, each with its reason. A
 // root reached only from deploy's definition counts, being invisible to this.
 var unloadedByDesign = map[string]string{
-	"coilyco-general": "the domain-neutral HTTP policy root, loaded by no shipped definition since Sirens Deep " +
-		"retired, and kept as the root the policy and bundle tests exercise",
 	"ops-social-discord": "guidance for guarded read-only investigations, deliberately not a runtime skill root. " +
 		"See AGENTS.md",
 	"repo-sirens-echo": "the generated repository-pointer skill, which is discovery for an agent reading the " +

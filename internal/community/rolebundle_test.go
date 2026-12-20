@@ -39,7 +39,7 @@ func composedFixtureDefinition() Definition {
 		ResponseStyle:      ResponseStyleSocial,
 		Composed:           true,
 		MaxContextMessages: 12,
-		LocalSkillRoots:    []string{".agents/skills/coilyco-general"},
+		LocalSkillRoots:    []string{".agents/skills/coilyco-org"},
 	}
 }
 

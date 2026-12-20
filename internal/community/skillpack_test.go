@@ -33,29 +33,6 @@ func TestLoadSkillpackLoadsSkillAndReferences(t *testing.T) {
 	}
 }
 
-func TestLoadSkillpackLoadscoilycoPolicySeparately(t *testing.T) {
-	t.Parallel()
-	generalRoot := filepath.Join("..", "..", ".agents", "skills", "coilyco-general")
-	pack, err := LoadSkillpack([]string{generalRoot})
-	if err != nil {
-		t.Fatalf("LoadSkillpack: %v", err)
-	}
-	for _, expected := range []string{
-		"coilyco general-purpose response rules",
-		"Start from the request",
-		"General-purpose means topic-neutral and extensible",
-	} {
-		if !strings.Contains(pack, expected) {
-			t.Fatalf("general skillpack missing %q", expected)
-		}
-	}
-	for _, forbidden := range []string{"Sirens community knowledge", "current Eco"} {
-		if strings.Contains(pack, forbidden) {
-			t.Fatalf("general skillpack retained %q", forbidden)
-		}
-	}
-}
-
 // A composed agent-compose source ships COMPOSED.md rather than SKILL.md, and
 // a role bundle is unreadable without it.
 func TestLoadSkillpackReadsComposedSources(t *testing.T) {

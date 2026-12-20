@@ -183,7 +183,7 @@ func TestDockerignoreMatchingCoversTheFaultsThatShipped(t *testing.T) {
 		{
 			"an unrelated exclusion leaves the path alone",
 			[]dockerignoreRule{{pattern: "assets"}},
-			".agents/skills/coilyco-general",
+			".agents/skills/sirens-echo-community",
 			false,
 		},
 	}

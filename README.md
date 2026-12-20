@@ -48,10 +48,6 @@ on 2026-10-25 (COI-2920) and no definition ships for it.
 - One process serves several channels across several guilds, plus opt-in direct
   messages. See [multiple Discord contexts](docs/sirens-echo-threads.md).
 
-General-purpose means topic-neutral and extensible, not universally authorized.
-Future tools or knowledge must be added explicitly to the tracked definition
-with their own permission boundary.
-
 ## Configuration
 
 Every number has one home, `internal/community/config.go`, and every one of

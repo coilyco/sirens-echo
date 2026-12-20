@@ -137,7 +137,7 @@ func TestTheAgentServesTheBundleReferencesItsPromptAdvertises(t *testing.T) {
 			ResponseStyle: ResponseStyleSocial,
 			Composed:      true,
 			LocalSkillRoots: []string{
-				filepath.Join("..", "..", ".agents", "skills", "coilyco-general"),
+				filepath.Join("..", "..", ".agents", "skills", "coilyco-org"),
 			},
 		},
 		BundlePath:      writeBundleWithReference(t),
