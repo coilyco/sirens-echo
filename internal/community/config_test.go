@@ -178,6 +178,7 @@ func TestLoadConfigAcceptsANonLoopbackListener(t *testing.T) {
 func TestLoadRateLimitPolicyOverridesAndDisables(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_RATE_USER", "7/45s")
 	t.Setenv("SIRENS_ECHO_RATE_CONTEXT", "off")
+	t.Setenv("SIRENS_ECHO_RATE_MESSAGE", "4/2s")
 	t.Setenv("SIRENS_ECHO_MAX_PENDING", "3")
 
 	policy, err := loadRateLimitPolicy()
@@ -189,6 +190,9 @@ func TestLoadRateLimitPolicyOverridesAndDisables(t *testing.T) {
 	}
 	if policy.PerContext.enabled() {
 		t.Fatalf("PerContext = %#v, want disabled", policy.PerContext)
+	}
+	if policy.Message != (RateLimit{Burst: 4, Every: 2 * time.Second}) {
+		t.Fatalf("Message = %#v", policy.Message)
 	}
 	if !policy.Global.enabled() {
 		t.Fatal("an unset tier must keep its packaged default")

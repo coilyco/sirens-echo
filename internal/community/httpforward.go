@@ -61,6 +61,10 @@ func (a *Agent) handleHTTPForward(writer http.ResponseWriter, request *http.Requ
 			exceptionDiscordReplyFailed, "discord is not enabled")
 		return
 	}
+	// Ahead of the thread read, so a loop cannot spend REST calls either.
+	if !a.admitPost(writer, request, toID) {
+		return
+	}
 	target := toID
 	if threadID != "" {
 		// A thread id is not durable config, so it is admitted only as a child

@@ -811,6 +811,7 @@ var defaultRateLimitPolicy = RateLimitPolicy{
 	PerUser:    RateLimit{Burst: 3, Every: 30 * time.Second},
 	PerContext: RateLimit{Burst: 10, Every: 10 * time.Second},
 	Global:     RateLimit{Burst: 20, Every: 5 * time.Second},
+	Message:    RateLimit{Burst: 10, Every: 10 * time.Second},
 	// Derived from executionSlots in deriveKnobs, never set here.
 	NotifyEvery: 5 * time.Minute,
 }
@@ -1558,6 +1559,7 @@ func loadRateLimitPolicy() (RateLimitPolicy, error) {
 		{"SIRENS_ECHO_RATE_USER", &policy.PerUser},
 		{"SIRENS_ECHO_RATE_CONTEXT", &policy.PerContext},
 		{"SIRENS_ECHO_RATE_GLOBAL", &policy.Global},
+		{"SIRENS_ECHO_RATE_MESSAGE", &policy.Message},
 	}
 	for _, tier := range tiers {
 		limit, ok, err := parseRateLimit(os.Getenv(tier.name))

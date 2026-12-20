@@ -18,7 +18,9 @@ allowlist and the mention policy are the whole boundary.** The model cannot call
   Discord does not expand `:x:` in bot content. Content over `SIRENS_ECHO_REPLY_LIMIT` is `400`.
 * **Refusals.** `405`, `400` for a bad or blank body or a non-id, `502` for a Discord failure (status and
   code logged, no body), `503` with Discord off. `httpmessage_test.go` and `httpforward_test.go` assert each.
-* **Not here.** Admission control, so only Discord's rate limit bounds a looping caller.
+* **Rate.** Posts and forwards into one channel share a bucket, `SIRENS_ECHO_RATE_MESSAGE` (`10/10s`, or
+  `off`), apart from the turn limits in [admission](sirens-echo-admission.md). Past it the call is `429` with
+  `Retry-After` and nothing is sent. The caller must retry, because the message is not held.
 
 ## PreventGuard repeal alerts
 

@@ -228,12 +228,7 @@ func (a *Agent) handleHTTPTurn(writer http.ResponseWriter, request *http.Request
 	})
 	if decision.Outcome.denied() {
 		a.telemetry.RecordAdmission(request.Context(), string(decision.Outcome), transportHTTP)
-		if decision.RetryAfter > 0 {
-			writer.Header().Set(
-				"Retry-After",
-				strconv.Itoa(int(math.Ceil(decision.RetryAfter.Seconds()))),
-			)
-		}
+		setRetryAfter(writer, decision)
 		a.writeHTTPError(
 			writer,
 			request,
@@ -365,6 +360,13 @@ func (a *Agent) refuseHTTP(
 		slog.String("fault", spec.fault),
 	)
 	http.Error(writer, message, status)
+}
+
+// setRetryAfter rounds up, so a caller that waits it out is admitted.
+func setRetryAfter(writer http.ResponseWriter, decision admissionDecision) {
+	if decision.RetryAfter > 0 {
+		writer.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(decision.RetryAfter.Seconds()))))
+	}
 }
 
 func writeJSON(writer http.ResponseWriter, status int, value any) {
