@@ -201,9 +201,8 @@ func TestTopicLineLeansWithoutLimiting(t *testing.T) {
 	}
 }
 
-// The probe the record's done-condition names: a turn in an eco room and one in
-// a seed room each show their game on the route.jev span, and the questions
-// Jev is asked are the same set either way, so the hint cannot gate a tool.
+// The done-condition's probe: an eco room and a seed room each show their game
+// on the route.jev span, and Jev is asked the same questions either way.
 func TestRouteJevShowsTheTopicHintOnItsSpanAndNeverRemovesAQuestion(t *testing.T) {
 	var (
 		mu      sync.Mutex

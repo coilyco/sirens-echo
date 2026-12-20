@@ -12,11 +12,8 @@ import (
 	"github.com/coilyco/sirens-echo/internal/community/systemone"
 )
 
-// Which game a Discord channel, or the category it sits in, leans toward
-// (COI-5400). A hint to routing and to the turn context, never a gate: a turn
-// in an eco channel that asks about another game still reaches that game's
-// tools. The mapping is deploy config, so no channel id or game name is a
-// literal here. See docs/sirens-echo-tools.md.
+// Which game a channel, or its category, leans toward (COI-5400): a hint, never
+// a gate. The mapping is deploy config. See docs/sirens-echo-tools.md.
 
 // topicKind says whether a mapped id was the channel the member wrote in (a
 // thread counts as its parent channel) or the category above it.
@@ -46,10 +43,8 @@ type TopicHint struct {
 	Source topicKind
 }
 
-// parseTopicHints reads SIRENS_ECHO_TOPIC_HINTS, a comma list of
-// `<channel or category id>=<game name>`. A malformed entry is an error rather
-// than a skipped one, because a hint dropped silently reads as Echo ignoring
-// the channel.
+// parseTopicHints reads `<id>=<game>` entries. A malformed one is an error, not
+// a skip, because a hint dropped silently reads as Echo ignoring the channel.
 func parseTopicHints(items []string) (map[string]string, error) {
 	hints := make(map[string]string, len(items))
 	for _, item := range items {
@@ -90,10 +85,8 @@ func (a *Agent) topicHintFor(turn turnIO) TopicHint {
 	return resolveTopicHint(a.cfg.TopicHints, placed.TopicPlaces())
 }
 
-// TopicPlaces walks the message's channel up through its parents, so a thread
-// reports its text channel and then the category. The message's own channel is
-// always first, even when the cache has not seen it, so a mapping on that
-// channel alone still resolves.
+// TopicPlaces walks a thread up to its channel and category. The message's own
+// channel is first even when uncached, so a mapping on it alone still resolves.
 func (t *discordMessageTurn) TopicPlaces() []topicPlace {
 	if t.message == nil || t.message.GuildID == "" || t.message.ChannelID == "" {
 		return nil
@@ -153,9 +146,8 @@ func topicClause(hint TopicHint) string {
 		", which is a hint and never a rule: the message decides."
 }
 
-// applyTopicHint adds the hint to the questions where a game decides the
-// answer, which are the focus and the per-server ones. Every other family reads
-// the message alone.
+// applyTopicHint adds the hint to the focus and per-server questions, the ones
+// a game decides. Every other family reads the message alone.
 func applyTopicHint(hint TopicHint, questions []systemone.Question) {
 	if hint.Game == "" {
 		return

@@ -1120,9 +1120,8 @@ type Config struct {
 	// GameRoles are the games a member's role names are matched against. Empty
 	// reads no roles. See docs/sirens-echo-seed.md.
 	GameRoles []string
-	// TopicHints maps a Discord channel or category id to the game that room
-	// leans toward. Parsed from SIRENS_ECHO_TOPIC_HINTS, empty adds no hint.
-	// See docs/sirens-echo-tools.md.
+	// TopicHints maps a channel or category id to the game that room leans
+	// toward, from SIRENS_ECHO_TOPIC_HINTS. See docs/sirens-echo-tools.md.
 	TopicHints map[string]string
 	// TrackerIssuesTable and TrackerCommentsTable are both written by a
 	// filing: an issue is a header plus a comment thread.
