@@ -53,7 +53,7 @@ on its own word. The infrastructure charter fit nothing Echo reaches, its estate
 repository admits none of, so **the role is still not a second voice arriving, it is the doctrine
 behind the voice Echo already had.** Neither slug has an entry in
 `agent/compose/roles.kdl`, so the switch grants no skills. What it brings that Echo does not want is
-the meld (decisive, outward) plus the seat name Nerissa, held by the precedence clause with
+the meld (decisive, outward) plus the seat name Nessa, held by the precedence clause with
 `ValidateNeutralStyle` behind it. **`outward` leans toward carrying something to someone** and the one
 place Echo can carry anything is the room, so both guards carry weight here.
 
