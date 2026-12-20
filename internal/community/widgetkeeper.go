@@ -39,7 +39,9 @@ const (
 	widgetEdited    widgetOutcome = "edited"
 	widgetUnmoved   widgetOutcome = "unchanged"
 	widgetNoChannel widgetOutcome = "no_channel"
-	widgetFailed    widgetOutcome = "failed"
+	// widgetFeedBlocked is a widget aimed at a feed channel, which gets no write.
+	widgetFeedBlocked widgetOutcome = "feed_blocked"
+	widgetFailed      widgetOutcome = "failed"
 )
 
 // widgetKeeper owns one widget's message. It is used by one goroutine.
@@ -49,6 +51,8 @@ type widgetKeeper struct {
 	tools   ToolProvider
 	http    *http.Client
 	guilds  []string
+	// feed says a channel is write-blocked. Nil blocks nothing.
+	feed func(channelID string) bool
 
 	selfID, channelID, messageID string
 
@@ -78,6 +82,9 @@ func (k *widgetKeeper) refresh(ctx context.Context) (widgetOutcome, error) {
 	}
 	if k.channelID == "" {
 		return widgetNoChannel, nil
+	}
+	if k.feed != nil && k.feed(k.channelID) {
+		return widgetFeedBlocked, nil
 	}
 	held, err := k.locate(ctx)
 	if err != nil {
@@ -374,7 +381,7 @@ func discordCode(err error) int {
 
 // keepWidgets refreshes every configured widget and returns a stop.
 func (a *Agent) keepWidgets(ctx context.Context) func() {
-	if len(a.cfg.Widgets) == 0 || a.session == nil {
+	if (len(a.cfg.Widgets) == 0 && len(a.cfg.RetireMessages) == 0) || a.session == nil {
 		return func() {}
 	}
 	var guilds []string
@@ -391,9 +398,18 @@ func (a *Agent) keepWidgets(ctx context.Context) func() {
 	}
 	running, cancel := context.WithCancel(ctx)
 	var group sync.WaitGroup
+	for _, retired := range a.cfg.RetireMessages {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			defer RecoverCrash()
+			a.retireMessage(running, a.session, retired)
+		}()
+	}
 	for _, widget := range a.cfg.Widgets {
 		keeper := &widgetKeeper{
 			widget: widget, discord: a.session, guilds: guilds, known: known,
+			feed: a.access.WriteBlocked,
 			http: &http.Client{Timeout: widgetTimeout},
 		}
 		if a.tools != nil {
@@ -410,6 +426,43 @@ func (a *Agent) keepWidgets(ctx context.Context) func() {
 		cancel()
 		group.Wait()
 	}
+}
+
+// retiredDiscord is the session half a one-time removal needs.
+type retiredDiscord interface {
+	User(userID string, options ...discordgo.RequestOption) (*discordgo.User, error)
+	ChannelMessage(channelID, messageID string, options ...discordgo.RequestOption) (*discordgo.Message, error)
+	ChannelMessageDelete(channelID, messageID string, options ...discordgo.RequestOption) error
+}
+
+// retireMessage deletes one of this bot's own past messages, once per process
+// start. A message already gone, or by another author, is left and logged.
+func (a *Agent) retireMessage(ctx context.Context, discord retiredDiscord, retired RetiredMessage) {
+	timeout, cancel := context.WithTimeout(ctx, widgetTimeout)
+	defer cancel()
+	outcome := "deleted"
+	self, err := discord.User("@me", discordgo.WithContext(timeout))
+	var message *discordgo.Message
+	if err == nil {
+		message, err = discord.ChannelMessage(retired.Channel, retired.Message, discordgo.WithContext(timeout))
+	}
+	switch {
+	case err != nil && discordCode(err) == discordgo.ErrCodeUnknownMessage:
+		outcome, err = "already_gone", nil
+	case err != nil:
+		outcome = "failed"
+	case message.Author == nil || message.Author.ID != self.ID:
+		outcome = "not_mine"
+	default:
+		if err = discord.ChannelMessageDelete(retired.Channel, retired.Message, discordgo.WithContext(timeout)); err != nil {
+			outcome = "failed"
+		}
+	}
+	attrs := []slog.Attr{slog.String("outcome", outcome), slog.String("message", retired.Message)}
+	if err != nil {
+		attrs = append(attrs, slog.String("error", err.Error()))
+	}
+	a.telemetry.Info(ctx, "widget.retired", attrs...)
 }
 
 // runWidget logs every write, and any other outcome only when it changes.

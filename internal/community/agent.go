@@ -516,10 +516,20 @@ func (a *Agent) reportInterruptedTurns(ctx context.Context) {
 	a.telemetry.Info(ctx, "turn.sweep.reported", slog.Int("turns", len(swept)))
 }
 
+// writeBlocked is the one answer to "may Echo write here". The surface names
+// the caller, so a block is countable per write path.
+func (a *Agent) writeBlocked(ctx context.Context, channelID, surface string) bool {
+	if !a.access.WriteBlocked(channelID) {
+		return false
+	}
+	a.telemetry.Info(ctx, "discord.feed_blocked", slog.String("surface", surface))
+	return true
+}
+
 // tellChannelItWasInterrupted stops the room waiting on a reply that is never
 // coming. It never re-answers, which would risk the double answer.
 func (a *Agent) tellChannelItWasInterrupted(ctx context.Context, record TurnRecord) {
-	if a.session == nil || record.ChannelID == "" {
+	if a.session == nil || record.ChannelID == "" || a.writeBlocked(ctx, record.ChannelID, "interrupted") {
 		return
 	}
 	_, err := a.session.ChannelMessageSendComplex(record.ChannelID, &discordgo.MessageSend{

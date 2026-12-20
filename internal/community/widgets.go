@@ -116,36 +116,85 @@ func widgetFileNames(dir string) ([]string, error) {
 	return names, nil
 }
 
-// loadWidgetsFile reads and validates one widgets file.
-func loadWidgetsFile(path string) ([]Widget, error) {
-	raw, err := os.ReadFile(path)
+// RetiredMessage is one past message of this bot, named by channel and message
+// id, that is deleted once at each start until the entry is removed from config.
+type RetiredMessage struct {
+	Channel string `yaml:"channel"`
+	Message string `yaml:"message"`
+}
+
+type widgetsFile struct {
+	Schema         string           `yaml:"schema"`
+	Widgets        []Widget         `yaml:"widgets"`
+	RetireMessages []RetiredMessage `yaml:"retire_messages"`
+}
+
+// LoadRetiredMessages returns every retire_messages entry from the widgets
+// file or directory, in file-name order.
+func LoadRetiredMessages(path string) ([]RetiredMessage, error) {
+	info, err := os.Stat(path)
 	if err != nil {
 		return nil, fmt.Errorf("read widgets file: %w", err)
 	}
-	var file struct {
-		Schema  string   `yaml:"schema"`
-		Widgets []Widget `yaml:"widgets"`
+	paths := []string{path}
+	if info.IsDir() {
+		names, err := widgetFileNames(path)
+		if err != nil {
+			return nil, err
+		}
+		paths = paths[:0]
+		for _, name := range names {
+			paths = append(paths, filepath.Join(path, name))
+		}
 	}
+	var retired []RetiredMessage
+	for _, file := range paths {
+		parsed, err := readWidgetsFile(file)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", filepath.Base(file), err)
+		}
+		retired = append(retired, parsed.RetireMessages...)
+	}
+	return retired, nil
+}
+
+// loadWidgetsFile reads and validates one widgets file.
+func loadWidgetsFile(path string) ([]Widget, error) {
+	file, err := readWidgetsFile(path)
+	return file.Widgets, err
+}
+
+func readWidgetsFile(path string) (widgetsFile, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return widgetsFile{}, fmt.Errorf("read widgets file: %w", err)
+	}
+	var file widgetsFile
 	decoder := yaml.NewDecoder(bytes.NewReader(raw))
 	decoder.KnownFields(true)
 	if err := decoder.Decode(&file); err != nil {
-		return nil, fmt.Errorf("parse widgets file: %w", err)
+		return widgetsFile{}, fmt.Errorf("parse widgets file: %w", err)
 	}
 	if file.Schema != widgetsSchema {
-		return nil, fmt.Errorf("widgets file schema is %q, want %q", file.Schema, widgetsSchema)
+		return widgetsFile{}, fmt.Errorf("widgets file schema is %q, want %q", file.Schema, widgetsSchema)
+	}
+	for index, retired := range file.RetireMessages {
+		if !discordSnowflake.MatchString(retired.Channel) || !discordSnowflake.MatchString(retired.Message) {
+			return widgetsFile{}, fmt.Errorf("retire_messages entry %d needs numeric channel and message ids", index)
+		}
 	}
 	seen := make(map[string]bool, len(file.Widgets))
 	for index := range file.Widgets {
 		widget := &file.Widgets[index]
 		if err := widget.validate(); err != nil {
-			return nil, fmt.Errorf("widget %d (%q): %w", index, widget.Name, err)
+			return widgetsFile{}, fmt.Errorf("widget %d (%q): %w", index, widget.Name, err)
 		}
 		if seen[widget.Name] {
-			return nil, fmt.Errorf("widget name %q is used twice", widget.Name)
+			return widgetsFile{}, fmt.Errorf("widget name %q is used twice", widget.Name)
 		}
 		seen[widget.Name] = true
 	}
-	return file.Widgets, nil
+	return file, nil
 }
 
 func (w *Widget) validate() error {

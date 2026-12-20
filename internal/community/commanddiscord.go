@@ -244,6 +244,9 @@ func (a *Agent) respondToCommand(
 	if session == nil {
 		return
 	}
+	// Discord needs an answer to a slash command, so a feed channel gets one
+	// only the invoker sees.
+	ephemeral = ephemeral || a.access.WriteBlocked(event.ChannelID)
 	err := session.InteractionRespond(event.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseChannelMessageWithSource,
 		Data: &discordgo.InteractionResponseData{

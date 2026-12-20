@@ -19,6 +19,8 @@ guilds:
     note: "Sirens - operator's own guild"
     channels: all
     users: all
+    feed_channels:
+      - "4096000000000000099"
     rate_limit:
       per_user: "30/60s"
 

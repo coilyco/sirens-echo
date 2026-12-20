@@ -115,6 +115,11 @@ func (a *Agent) handleHTTPMessage(writer http.ResponseWriter, request *http.Requ
 			exceptionJobNotPermitted, message)
 		return
 	}
+	if a.writeBlocked(request.Context(), channelID, "http.message") {
+		a.writeMessageHTTPError(writer, request, http.StatusForbidden,
+			exceptionJobNotPermitted, "channel is a feed and is never written to")
+		return
+	}
 	if a.session == nil {
 		a.writeMessageHTTPError(writer, request, http.StatusServiceUnavailable,
 			exceptionDiscordReplyFailed, "discord is not enabled")
