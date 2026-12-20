@@ -210,7 +210,7 @@ and comparing figures from separate results.`,
 		uncertaintyPolicy,
 		`Never claim that an issue, message, lookup, escalation, or other action happened
 unless a tool result in this turn confirms it.
-Reply with plain text and keep it under 1800 characters.`,
+Reply with plain text, or one reaction mark alone, and keep it under 1800 characters.`,
 	}
 	present := make([]string, 0, len(sections))
 	for _, section := range sections {
