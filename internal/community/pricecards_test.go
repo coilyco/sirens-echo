@@ -2,11 +2,14 @@ package community
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/bwmarrin/discordgo"
 )
 
 // cardsTurn stands in for a Discord message turn: it records the text and the
@@ -136,5 +139,34 @@ func TestCardItemAndURLCarryOnlyTheItemWords(t *testing.T) {
 	}
 	if got := factCardURL("https://cards.example/", "Iron & Gold"); got != "https://cards.example/og/fact.png?page=%2Ffind&q=Iron+%26+Gold" {
 		t.Fatalf("url %q", got)
+	}
+}
+
+// The Discord turn is the real one, so this reads what the REST client puts on
+// the wire: one multipart post carrying the text and the picture.
+func TestADiscordTurnPostsItsCardAsAnAttachmentBesideTheText(t *testing.T) {
+	session, err := discordgo.New("Bot test-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kind, body, path string
+	session.Client = &http.Client{Transport: roundTripFunc(func(request *http.Request) (*http.Response, error) {
+		raw, _ := io.ReadAll(request.Body)
+		kind, body, path = request.Header.Get("Content-Type"), string(raw), request.URL.Path
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"id":"900000000000000001"}`)),
+			Header: http.Header{"Content-Type": {"application/json"}}, Request: request}, nil
+	})}
+	turn := &discordMessageTurn{session: session, message: &discordgo.Message{ID: "1", ChannelID: "4000000000000000001", Author: &discordgo.User{ID: "2"}}}
+	card := replyCard{Name: "price-iron-bar.png", Data: []byte("\x89PNG card")}
+	if err := turn.ReplyWithCards(context.Background(), "Iron Bar is 0.57.", []replyCard{card}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(kind, "multipart/form-data") || !strings.HasSuffix(path, "/channels/4000000000000000001/messages") {
+		t.Fatalf("post to %s as %q", path, kind)
+	}
+	for _, want := range []string{"Iron Bar is 0.57.", `filename="price-iron-bar.png"`, "image/png", "\x89PNG card"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the post body lacks %q", want)
+		}
 	}
 }
