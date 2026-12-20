@@ -19,7 +19,7 @@ type httpForwardRequest struct {
 }
 
 // handleHTTPForward re-posts an existing message as a Discord forward. Both ends
-// come from the /v1/message allowlist. See docs/sirens-echo-transports.md.
+// come from the /v1/message allowlist. See docs/sirens-echo-message-post.md.
 func (a *Agent) handleHTTPForward(writer http.ResponseWriter, request *http.Request) {
 	if request.Method != http.MethodPost {
 		writer.Header().Set("Allow", http.MethodPost)

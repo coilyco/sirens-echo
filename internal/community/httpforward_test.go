@@ -12,7 +12,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-// Caller-visible guarantees of the forward surface. See docs/sirens-echo-transports.md.
+// Caller-visible guarantees of the forward surface. See docs/sirens-echo-message-post.md.
 
 const (
 	testForwardSourceID = "223456789012345678"

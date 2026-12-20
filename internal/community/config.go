@@ -1097,10 +1097,10 @@ type Config struct {
 	// nobody. See docs/sirens-echo-http.md.
 	HTTPTrustToken string
 	// MessageChannels maps a normalized channel slug to the Discord channel id
-	// POST /v1/message may post to. See docs/sirens-echo-transports.md.
+	// POST /v1/message may post to. See docs/sirens-echo-message-post.md.
 	MessageChannels map[string]string
 	// LawTextURL reads a repealed law's text for a PreventGuard alert. Empty
-	// posts the alert alone. See docs/sirens-echo-transports.md.
+	// posts the alert alone. See docs/sirens-echo-message-post.md.
 	LawTextURL string
 	// PreventGuardExemptions names the mod's claim and endangered-species
 	// exemptions in a repeal alert's follow-up. Off until the mod loads them.
