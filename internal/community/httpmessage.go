@@ -125,17 +125,17 @@ func (a *Agent) handleHTTPMessage(writer http.ResponseWriter, request *http.Requ
 			message = fmt.Sprintf("channel %q is not allowed", slug)
 		}
 		a.writeMessageHTTPError(writer, request, http.StatusForbidden,
-			exceptionJobNotPermitted, message)
+			exceptionMessageChannelNotAllowed, message)
 		return
 	}
 	if a.writeBlocked(request.Context(), channelID, "http.message") {
 		a.writeMessageHTTPError(writer, request, http.StatusForbidden,
-			exceptionJobNotPermitted, "channel is a feed and is never written to")
+			exceptionMessageChannelNotAllowed, "channel is a feed and is never written to")
 		return
 	}
 	if a.session == nil {
 		a.writeMessageHTTPError(writer, request, http.StatusServiceUnavailable,
-			exceptionDiscordReplyFailed, "discord is not enabled")
+			exceptionMessageSendFailed, "discord is not enabled")
 		return
 	}
 	if !a.admitPost(writer, request, channelID) {
@@ -151,7 +151,7 @@ func (a *Agent) handleHTTPMessage(writer http.ResponseWriter, request *http.Requ
 	if err != nil {
 		a.logMessageSendFailure(request, slug, err)
 		a.writeMessageHTTPError(writer, request, http.StatusBadGateway,
-			exceptionDiscordReplyFailed, "message could not be sent")
+			exceptionMessageSendFailed, "message could not be sent")
 		return
 	}
 	span := trace.SpanFromContext(request.Context())
