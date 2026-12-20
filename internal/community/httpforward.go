@@ -53,12 +53,12 @@ func (a *Agent) handleHTTPForward(writer http.ResponseWriter, request *http.Requ
 	}
 	if a.writeBlocked(request.Context(), toID, "http.forward") {
 		a.writeMessageHTTPError(writer, request, http.StatusForbidden,
-			exceptionJobNotPermitted, "channel is a feed and is never written to")
+			exceptionMessageChannelNotAllowed, "channel is a feed and is never written to")
 		return
 	}
 	if a.session == nil {
 		a.writeMessageHTTPError(writer, request, http.StatusServiceUnavailable,
-			exceptionDiscordReplyFailed, "discord is not enabled")
+			exceptionMessageSendFailed, "discord is not enabled")
 		return
 	}
 	// Ahead of the thread read, so a loop cannot spend REST calls either.
@@ -73,12 +73,12 @@ func (a *Agent) handleHTTPForward(writer http.ResponseWriter, request *http.Requ
 		if err != nil {
 			a.logMessageSendFailure(request, toSlug, err)
 			a.writeMessageHTTPError(writer, request, http.StatusBadGateway,
-				exceptionDiscordReplyFailed, "thread could not be read")
+				exceptionMessageSendFailed, "thread could not be read")
 			return
 		}
 		if !thread.IsThread() || thread.ParentID != toID {
 			a.writeMessageHTTPError(writer, request, http.StatusForbidden,
-				exceptionJobNotPermitted, "thread is not under channel \""+toSlug+"\"")
+				exceptionMessageChannelNotAllowed, "thread is not under channel \""+toSlug+"\"")
 			return
 		}
 		target = threadID
@@ -94,7 +94,7 @@ func (a *Agent) handleHTTPForward(writer http.ResponseWriter, request *http.Requ
 	if err != nil {
 		a.logMessageSendFailure(request, toSlug, err)
 		a.writeMessageHTTPError(writer, request, http.StatusBadGateway,
-			exceptionDiscordReplyFailed, "message could not be forwarded")
+			exceptionMessageSendFailed, "message could not be forwarded")
 		return
 	}
 	span := trace.SpanFromContext(request.Context())
@@ -125,6 +125,6 @@ func (a *Agent) allowedMessageChannel(
 	if shaped {
 		message = "channel \"" + slug + "\" is not allowed"
 	}
-	a.writeMessageHTTPError(writer, request, http.StatusForbidden, exceptionJobNotPermitted, message)
+	a.writeMessageHTTPError(writer, request, http.StatusForbidden, exceptionMessageChannelNotAllowed, message)
 	return "", "", false
 }

@@ -1,8 +1,10 @@
 package community
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +13,8 @@ import (
 	"time"
 
 	"github.com/bwmarrin/discordgo"
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
+	tracenoop "go.opentelemetry.io/otel/trace/noop"
 )
 
 // Caller-visible guarantees of the message surface. See docs/sirens-echo-http.md.
@@ -237,6 +241,39 @@ func TestMessageWithNoAllowlistReachesNothing(t *testing.T) {
 	recorder := postMessage(agent, `{"channel":"gaming-arpgs","content":"hi"}`)
 	if recorder.Code != http.StatusForbidden || seen.count() != 0 {
 		t.Errorf("status = %d, posts = %d, want 403 and none", recorder.Code, seen.count())
+	}
+}
+
+// A refused or lost post has its own code, so an alert on job refusals or
+// failed replies never counts one.
+func TestAPostRefusalLogsItsOwnCode(t *testing.T) {
+	t.Parallel()
+	for name, want := range map[string]struct {
+		channel  string
+		upstream int
+		code     string
+		fault    string
+	}{
+		"not allowlisted": {"secret-room", http.StatusOK, "sirens_echo.message.channel_not_allowed", faultCaller},
+		"discord refused": {"gaming-arpgs", http.StatusForbidden, "sirens_echo.message.send_failed", faultService},
+	} {
+		var captured bytes.Buffer
+		telemetry, err := newTelemetry(
+			slog.New(slog.NewJSONHandler(&captured, nil)),
+			tracenoop.NewTracerProvider(),
+			metricnoop.NewMeterProvider(),
+		)
+		if err != nil {
+			t.Fatalf("newTelemetry: %v", err)
+		}
+		agent, _ := messageAgent(t, want.upstream, `{"message":"Missing Access","code":50001}`)
+		agent.telemetry = telemetry
+		postMessage(agent, `{"channel":"`+want.channel+`","content":"hi"}`)
+		for _, field := range []string{`"error_type":"` + want.code + `"`, `"fault":"` + want.fault + `"`} {
+			if !strings.Contains(captured.String(), field) {
+				t.Errorf("%s: log missing %s in %s", name, field, captured.String())
+			}
+		}
 	}
 }
 

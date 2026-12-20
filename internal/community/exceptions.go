@@ -16,7 +16,6 @@ const (
 	exceptionDiscordReplyFailed
 	exceptionReplyFailed
 	exceptionMCPToolsListFailed
-	exceptionMCPServerUnavailable
 	exceptionMCPSessionCloseFailed
 	exceptionMCPToolCallFailed
 	exceptionMCPToolCallTimedOut
@@ -45,7 +44,8 @@ const (
 	exceptionJobNotPermitted
 	exceptionJobNotFound
 	exceptionJobQueueFull
-	exceptionCommandFailed
+	exceptionMessageChannelNotAllowed
+	exceptionMessageSendFailed
 	exceptionAttachmentFetchFailed
 	exceptionContentGateModelFailed
 	exceptionContentGateUnknownClass
@@ -117,13 +117,6 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		message:  "MCP tool discovery failed.",
 		stage:    "mcp",
 		outcome:  "tools_list_failed",
-		fault:    faultService,
-	},
-	exceptionMCPServerUnavailable: {
-		typeName: "sirens_echo.mcp.server_unavailable",
-		message:  "An MCP server did not answer and contributed no tools.",
-		stage:    "mcp",
-		outcome:  "server_unavailable",
 		fault:    faultService,
 	},
 	exceptionMCPSessionCloseFailed: {
@@ -335,13 +328,20 @@ var exceptionCatalog = [exceptionCodeCount]exceptionSpec{
 		outcome:  "queue_full",
 		fault:    faultService,
 	},
-	// A declared verb exiting non-zero is this deployment's job failing, not a
-	// member asking for something wrong.
-	exceptionCommandFailed: {
-		typeName: "sirens_echo.command.failed",
-		message:  "A workspace command exited non-zero or did not run.",
-		stage:    "command",
-		outcome:  "failed",
+	// The posting routes. Their own stage, so a refused or lost post never
+	// reads as a job refusal or a failed reply.
+	exceptionMessageChannelNotAllowed: {
+		typeName: "sirens_echo.message.channel_not_allowed",
+		message:  "The destination is not a channel this caller may post to.",
+		stage:    "message",
+		outcome:  "not_permitted",
+		fault:    faultCaller,
+	},
+	exceptionMessageSendFailed: {
+		typeName: "sirens_echo.message.send_failed",
+		message:  "Discord could not be reached to carry out a post.",
+		stage:    "message",
+		outcome:  "discord_failed",
 		fault:    faultService,
 	},
 	// The member uploaded a file and this service could not fetch it, which is
