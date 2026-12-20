@@ -339,16 +339,17 @@ func TestLoadWidgets(t *testing.T) {
 	}
 	header := "schema: " + widgetsSchema + "\nwidgets:\n  - {name: a, channel: c, title: t, "
 	for name, fragment := range map[string]string{
-		"too often":            "image: 'http://h/i', every: 1s",
-		"nothing to show":      "every: 1h",
-		"rows without source":  "rows: {path: p, line: l}",
-		"source without shape": "image: 'http://h/i', source: {server: s, tool: t}",
-		"file URL":             "image: 'file:///etc/passwd'",
-		"unknown field":        "image: 'http://h/i', colour: red",
-		"url and a tool":       "body: b, source: {url: 'http://h/s', server: s, tool: t}",
-		"url with arguments":   "body: b, source: {url: 'http://h/s', arguments: {a: 1}}",
-		"url not http":         "body: b, source: {url: 'file:///etc/passwd'}",
-		"source names nothing": "body: b, source: {}",
+		"too often":             "image: 'http://h/i', every: 1s",
+		"nothing to show":       "every: 1h",
+		"rows without source":   "rows: {path: p, line: l}",
+		"placeholder no source": "body: '{{a}}'",
+		"source without shape":  "image: 'http://h/i', source: {server: s, tool: t}",
+		"file URL":              "image: 'file:///etc/passwd'",
+		"unknown field":         "image: 'http://h/i', colour: red",
+		"url and a tool":        "body: b, source: {url: 'http://h/s', server: s, tool: t}",
+		"url with arguments":    "body: b, source: {url: 'http://h/s', arguments: {a: 1}}",
+		"url not http":          "body: b, source: {url: 'file:///etc/passwd'}",
+		"source names nothing":  "body: b, source: {}",
 	} {
 		path := filepath.Join(t.TempDir(), "widgets.yaml")
 		if err := os.WriteFile(path, []byte(header+fragment+"}\n"), 0o600); err != nil {
@@ -400,6 +401,25 @@ func TestWidgetURLSourceFillsRowsAndKeepsTheLastMessageOnAFailure(t *testing.T) 
 	if discord.sends != 1 || discord.edits != 1 {
 		t.Fatalf("sends %d edits %d", discord.sends, discord.edits)
 	}
+}
+
+func TestAFixedBodyWithNoSourceRendersAsWritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "widgets.yaml")
+	text := "schema: " + widgetsSchema + "\nwidgets:\n  - {name: join, channel: c, title: Join, body: 'Server: `EcoSirens`'}\n"
+	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	widgets, err := LoadWidgets(path)
+	if err != nil || len(widgets) != 1 {
+		t.Fatalf("%d widgets, %v", len(widgets), err)
+	}
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "c")}}
+	keeper := &widgetKeeper{widget: widgets[0], discord: discord, http: http.DefaultClient, guilds: []string{"guild"}}
+	refreshed(t, keeper, widgetPosted)
+	if got := discord.messages[0].Embeds[0].Description; got != "Server: `EcoSirens`" {
+		t.Fatalf("description %q", got)
+	}
+	refreshed(t, keeper, widgetUnmoved)
 }
 
 func TestWidgetURLSourceRejectsWhatItCannotRead(t *testing.T) {
