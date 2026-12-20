@@ -104,8 +104,8 @@ func (r *recordingCompletions) Complete(
 	return CompletionResult{}, errors.New("stop here")
 }
 
-// Every ingress that is not a Discord message is read-only, so a new transport
-// is safe until someone decides otherwise.
+// Slack is a member ingress and keeps its tools. The HTTP and MCP ingress have
+// no member behind them.
 func TestOnlyADiscordTurnReachesTheModelWithWriteToolsAllowed(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -115,7 +115,7 @@ func TestOnlyADiscordTurnReachesTheModelWithWriteToolsAllowed(t *testing.T) {
 		{transportDiscord, false},
 		{transportHTTP, true},
 		{transportMCP, true},
-		{transportSlack, true},
+		{transportSlack, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.transport, func(t *testing.T) {

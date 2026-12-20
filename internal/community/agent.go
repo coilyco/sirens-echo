@@ -1419,7 +1419,7 @@ func (a *Agent) runTurn(
 	}
 	turnCtx = WithRequester(turnCtx, turn.Requester())
 	turnCtx = WithSession(turnCtx, sessionOf(turn))
-	if turn.Transport() != transportDiscord {
+	if probeTransport(turn.Transport()) {
 		turnCtx = withReadOnlyTools(turnCtx)
 	}
 	// Every ending records itself here and the defer logs the one that stood.
