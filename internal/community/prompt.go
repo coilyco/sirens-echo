@@ -503,8 +503,8 @@ func buildTurnContext(history []TranscriptEntry, current TranscriptEntry) string
 			return ""
 		}
 		return strings.TrimLeft(current.replyLine(speaker), "\n") +
-			fmt.Sprintf("The request that follows is from %s%s.%s%s",
-				speaker, current.agentSuffix(), current.attachmentSuffix(),
+			fmt.Sprintf("The request that follows is from %s%s%s.%s%s",
+				speaker, current.agentSuffix(), current.assertedSuffix(), current.attachmentSuffix(),
 				current.foldedSuffix())
 	}
 	var output strings.Builder
@@ -522,8 +522,8 @@ func buildTurnContext(history []TranscriptEntry, current TranscriptEntry) string
 	}
 	if speaker != "" {
 		output.WriteString(current.replyLine(speaker))
-		fmt.Fprintf(&output, "\nThe request that follows is from %s%s.%s%s",
-			speaker, current.agentSuffix(), current.attachmentSuffix(),
+		fmt.Fprintf(&output, "\nThe request that follows is from %s%s%s.%s%s",
+			speaker, current.agentSuffix(), current.assertedSuffix(), current.attachmentSuffix(),
 			current.foldedSuffix())
 	}
 	return strings.TrimRight(output.String(), "\n")

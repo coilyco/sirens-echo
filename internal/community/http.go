@@ -183,7 +183,7 @@ func (a *Agent) handleHTTPTurn(writer http.ResponseWriter, request *http.Request
 	}
 
 	history := assertedHistory(payload.History)
-	current := TranscriptEntry{Author: payload.Author, Content: payload.Content}
+	current := TranscriptEntry{Author: payload.Author, Content: payload.Content, Asserted: true}
 	if payload.Prompt != nil {
 		resolved, err := a.resolvePrompt(request.Context(), payload.Prompt)
 		if err != nil {

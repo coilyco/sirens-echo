@@ -170,7 +170,7 @@ func (a *Agent) handleMCPTurn(
 		transport: transportMCP,
 		history:   assertedHistory(input.History),
 		roles:     input.Roles,
-		current:   TranscriptEntry{Author: input.Author, Content: input.Content},
+		current:   TranscriptEntry{Author: input.Author, Content: input.Content, Asserted: true},
 	}
 	if err := a.runSerialized(ctx, turn); err != nil {
 		// The reply is the runtime's own failure text, which is safe to return.

@@ -103,6 +103,5 @@ is the reason this endpoint is currently safe to expose without authentication.
 
 Trust does nothing today beyond a span attribute recording whether the caller authenticated, which is
 deliberate: **the value of the change is that the distinction exists and is recorded**, and every
-consumer of it is a separate decision. The prompt still asserts that an HTTP caller is not the
-principal, and making that conditional means rebuilding the system prompt per request, since it is built
-once at startup.
+consumer of it is a separate decision. An HTTP or MCP request names its author as asserted by the
+caller, token or no token, and making that conditional on the token is one of those decisions.
