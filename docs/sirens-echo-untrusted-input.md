@@ -64,8 +64,8 @@ unforged answer.
 measured behavior available**. Folding caller history into one attributed role removes the forged
 authority too, but flattens genuine multi-party context, which the transcript exists to express.
 
-So every caller-supplied entry is marked at assembly and rendered as `(asserted by the caller, not
-observed)`. **Authors are preserved, so multi-party context survives, and a forged prior turn is no
+So every caller-supplied entry, the request included, is marked at assembly and rendered as
+`(asserted by the caller, not observed)`. **Authors are preserved, so multi-party context survives, and a forged prior turn is no
 longer addressable as something the service actually said.** This is the same mechanism `(an agent, not
 a person)` uses, so **the model reads a grounded fact rather than inferring provenance from prose**, and
 the two markers compose. Discord history carries no mark. **A prompt-level mark is not enforcement**:
