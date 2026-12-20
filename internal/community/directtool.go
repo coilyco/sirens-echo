@@ -297,9 +297,8 @@ func cachedTool(listings []CachedServerTools, server, toolName string) *mcp.Tool
 	return nil
 }
 
-// finishWithDirect delivers template replies, one message each. A thread's
-// living answer is overwritten by each send, and an HTTP or MCP turn refuses a
-// second one, so both take them joined.
+// finishWithDirect delivers template replies, one message each. A thread and an
+// HTTP or MCP turn take one reply, so they get the texts joined.
 func (a *Agent) finishWithDirect(ctx context.Context, turn turnIO, texts []string) error {
 	if single, ok := turn.(singleReply); (ok && single.SingleReply()) || a.summaryTarget(turn) != "" {
 		texts = []string{strings.Join(texts, "\n")}
