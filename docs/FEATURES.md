@@ -21,7 +21,8 @@ What ships today, and where each capability is documented.
 - Definition-selected history budget, skill roots, and MCP roster, the roots carrying
   **one swappable `sirens-game-*` focus, so a swap is one line**. Serialized turns
   bounded Discord-history continuity, and whole-thread prefill inside a thread **dropping oldest first
-  with the loss stated in the reply**.
+  with the loss stated in the reply**. A reply that ran an eco lookup ends with that
+  page's [link](sirens-echo-tool-markup.md#page-links), off until `SIRENS_ECHO_ECO_APP_BASE` is set.
 - Agent Proxy loop for MCP schemas, tool calls, results, and continuation over a deploy-owned roster
   **this repository names no server in**. **No tracker token in the Echo pod.** A harness adapter offers
   issue verbs over the tracker's record verbs and **reads every write back**. Arithmetic in process.

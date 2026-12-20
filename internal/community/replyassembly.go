@@ -10,6 +10,8 @@ import "strings"
 type serviceFacts struct {
 	executed []ExecutedTool
 	prefill  prefillNote
+	// links are the pages the turn's lookups point at, already built.
+	links []string
 }
 
 // serviceSuffix appends one piece of service-authored text. An appender renders
@@ -59,7 +61,20 @@ func AssembleReply(answer string, limit int, executed ...ExecutedTool) string {
 // assembleReplyFacts is the same step with every service fact, not only the
 // tools.
 func assembleReplyFacts(answer string, limit int, facts serviceFacts) string {
-	return assembleReplyWithin(answer, limit, maxAssemblyPasses, facts)
+	reply := assembleReplyWithin(answer, limit, maxAssemblyPasses, facts)
+	return appendPageLinks(reply, limit, facts.links)
+}
+
+// appendPageLinks adds the links last and only if they fit, dropping from the
+// end. Outside the suffix order, which would cut the answer to make room.
+func appendPageLinks(reply string, limit int, links []string) string {
+	for count := len(links); count > 0; count-- {
+		candidate := appendServiceLine(reply, unboundedReply, strings.Join(links[:count], "\n"))
+		if limit <= 0 || runeLen(candidate) <= limit {
+			return candidate
+		}
+	}
+	return reply
 }
 
 // assembleReplyWithin converges rather than reserving once, because suffix

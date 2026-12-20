@@ -85,6 +85,20 @@ change breaks it too, because a failure is never counted inside a run of success
 recoverable from the result text afterwards and a failure is not. A transport failure never reaches the
 footer, because it ends the turn instead of returning a result.
 
+## Page links
+
+A reply that ran an eco lookup ends with the eco-app page for it, so Discord unfurls its preview card
+and an HTTP or MCP turn still carries the address as text. **The link is a receipt for a call, not a
+recollection**: `pagelinks.go` maps the turn's successful eco tools to a page (an item, tag or recipe
+by name through `/find?q=`, `/trade`, `/recipes`, `/crafting`, `/civics`, `/species`, `/mods`, `/`),
+once each, `SIRENS_ECHO_PAGE_LINK_LIMIT` at most (3), in call order. A failed or empty call earns none.
+
+**The base is `SIRENS_ECHO_ECO_APP_BASE` and nothing is linked while it is unset.** A value that is not
+an http or https address stops boot. **Links sit outside the suffix order on purpose**: that order
+shortens the answer to make room, and a link is appended only if it fits, dropping from the last. A
+reply that is only a reaction mark stays a mark. A feed channel never reaches this, because a summon
+there is denied before a turn runs.
+
 ## No trajectory leaves this process
 
 Deep used to emit a metadata-only tool-call record into Temporal Cloud. It is gone, with the lane it was

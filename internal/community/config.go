@@ -236,7 +236,9 @@ var (
 	widgetHistoryPages int
 	// widgetFirstScanPages is the deeper search a keeper runs once after a start.
 	widgetFirstScanPages int
-	widgetRowLimit       int
+	// pageLinkLimit is the most eco-app page links one reply carries.
+	pageLinkLimit  int
+	widgetRowLimit int
 	// widgetDescriptionRunes is Discord's own cap on an embed description.
 	widgetDescriptionRunes int
 )
@@ -610,6 +612,7 @@ func knobs() []knob {
 		overridable(&widgetHistoryPages, "SIRENS_ECHO_WIDGET_HISTORY_PAGES", 3),
 		overridable(&widgetFirstScanPages, "SIRENS_ECHO_WIDGET_FIRST_SCAN_PAGES", 30),
 		overridable(&widgetRowLimit, "SIRENS_ECHO_WIDGET_ROWS", 10),
+		overridable(&pageLinkLimit, "SIRENS_ECHO_PAGE_LINK_LIMIT", 3),
 		overridable(&widgetDescriptionRunes, "SIRENS_ECHO_WIDGET_DESCRIPTION_RUNES", 4096),
 		overridable(&shutdownNoticeGrace, "SIRENS_ECHO_SHUTDOWN_NOTICE_GRACE", 3*time.Second),
 		overridable(&failureNoticeTimeout, "SIRENS_ECHO_FAILURE_NOTICE_TIMEOUT", 10*time.Second),
@@ -1129,6 +1132,9 @@ type Config struct {
 	// DiscordCommandsEnabled registers and serves application commands. Off by
 	// default because registering is a write to Discord's API.
 	DiscordCommandsEnabled bool
+	// EcoAppBase is the eco-app origin a reply's page links are built from.
+	// Empty sends no links.
+	EcoAppBase string
 	// ContentWidgets serves the content commands. Off by default until the
 	// Postgres they write to is backed up.
 	ContentWidgets bool
@@ -1238,7 +1244,12 @@ func LoadConfig() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	ecoAppBase := strings.TrimSpace(os.Getenv("SIRENS_ECHO_ECO_APP_BASE"))
+	if err := validatePageBase(ecoAppBase); err != nil {
+		return Config{}, err
+	}
 	cfg := Config{
+		EcoAppBase:     ecoAppBase,
 		Seed:           seed,
 		Widgets:        widgets,
 		RetireMessages: retired,

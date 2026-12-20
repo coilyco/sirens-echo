@@ -1703,6 +1703,7 @@ func (a *Agent) runTurn(
 	reply, whole := fitWithOverflow(reply, replyLimitOf(turn), serviceFacts{
 		executed: result.ToolCalls,
 		prefill:  prefillNoteOf(turn),
+		links:    pageLinks(a.cfg.EcoAppBase, result.ToolCalls),
 	})
 
 	// A line that just went up should be readable before the reply replaces it.
