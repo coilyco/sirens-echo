@@ -1909,6 +1909,7 @@ func (a *Agent) sendReply(ctx context.Context, turn turnIO, content, whole strin
 	var err error
 	if turn.Transport() == transportDiscord {
 		discordCtx, discordSpan := a.telemetry.StartSpan(replyCtx, "discord.reply")
+		content = bareTimestamps(content)
 		// A thread carrying a living answer revises it rather than adding to a
 		// run of replies. See docs/sirens-echo-threads.md.
 		if target := a.summaryTarget(turn); target != "" {
