@@ -6,25 +6,20 @@
 # skill points at ~/projects/coilyco-gaming/. Needs agentic-os >= v0.18.0.
 org = "coilyco"
 
-# agent/bundles/ is `just compose-bundles` output. It is gitignored, but
-# these two hooks walk the filesystem rather than git's file list, so they read
-# a bake of upstream agent-compose skills as this repository's own content: 75
-# layout violations and 8 dead links on a clean main. Neither is fixable here.
-# The real fix landed upstream (agentic-os#1062 tracks the rest), and these two
-# entries carry the repo until the pinned aos-precommit rev moves past it.
-# Drop both then. See sirens-echo#800.
 [tool.agentic-os.documentation-layout]
 band = "large"
 excludes = [
-    "agent/bundles/**",
     # agent-compose person-package entities, not this repository's docs. See
     # agent/compose/person/README.md.
     "agent/compose/person/**",
 ]
 
-[tool.agentic-os.dead-cross-links]
+[tool.agentic-os.leak-guard]
+# composepolicy.go holds the deny list of definitions the community lane
+# refuses to compose. One entry names an employer-scoped skill, which is the
+# data being denied, not a leak.
 excludes = [
-    "agent/bundles/**",
+    "internal/community/composepolicy.go",
 ]
 
 [tool.agentic-os.code-comments]

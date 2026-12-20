@@ -14,7 +14,7 @@ import (
 )
 
 // A read-only fetch, bounded by an allowlist the deployment supplies. See
-// docs/sirens-echo-tools.md.
+// docs/sirens-echo-fetch-tool.md.
 
 const (
 	fetchToolServer = "fetch"
@@ -26,7 +26,7 @@ const (
 type FetchProvider struct {
 	Hosts []string
 	// LANHosts are exact hosts, a subset of Hosts in practice, that may dial a
-	// private IPv4 address. See docs/sirens-echo-tools.md.
+	// private IPv4 address. See docs/sirens-echo-fetch-tool.md.
 	LANHosts []string
 	// UserAgent is sent on every request. Empty sends Go's default.
 	UserAgent string
@@ -102,13 +102,13 @@ func (s *fetchSession) Call(
 	}
 	defer func() { _ = response.Body.Close() }()
 	// A media URL answers with the thing itself rather than a document, so it
-	// is described instead of decoded. See docs/sirens-echo-tools.md.
+	// is described instead of decoded. See docs/sirens-echo-fetch-tool.md.
 	kind := response.Header.Get("Content-Type")
 	if !fetchReadable(kind) {
 		return ToolResult{Text: fetchMedia(response.StatusCode, kind, response.ContentLength)}, nil
 	}
 	// One byte past the cap, so a page that fits is distinguishable from one
-	// that does not. See docs/sirens-echo-tools.md.
+	// that does not. See docs/sirens-echo-fetch-tool.md.
 	body, err := io.ReadAll(io.LimitReader(response.Body, int64(maxFetchBytes)+1))
 	if err != nil {
 		return ToolResult{Text: "that response could not be read", IsError: true}, nil
@@ -157,7 +157,7 @@ func fetchMedia(status int, kind string, length int64) string {
 }
 
 // fetchPageText is fetchText with the page's own words first. A client-rendered page
-// has an empty body and puts its facts in the head. See docs/sirens-echo-tools.md.
+// has an empty body and puts its facts in the head. See docs/sirens-echo-fetch-tool.md.
 func fetchPageText(status int, kind string, body []byte) string {
 	text := fetchText(status, body)
 	head := pageHead(kind, body)
@@ -261,7 +261,7 @@ func (s *fetchSession) allowedURL(raw string) (string, error) {
 }
 
 // hostAllowed matches an entry against a hostname. A leading *. covers
-// subdomains and nothing else. See docs/sirens-echo-tools.md.
+// subdomains and nothing else. See docs/sirens-echo-fetch-tool.md.
 func hostAllowed(host, allowed string) bool {
 	// Both ends, rather than trusting the caller. This decides whether a request
 	// leaves the process, so it must not depend on where it is called from.
@@ -321,7 +321,7 @@ func validHostLabel(label string) bool {
 }
 
 // newFetchClient refuses a private destination at dial time. Checking the
-// hostname is not enough. See docs/sirens-echo-tools.md.
+// hostname is not enough. See docs/sirens-echo-fetch-tool.md.
 func newFetchClient(lanHosts []string) *http.Client {
 	dialers := newFetchDialers(lanHosts)
 	return &http.Client{
@@ -382,7 +382,7 @@ func (d fetchDialers) dial(ctx context.Context, network, address string) (net.Co
 }
 
 // tailnetRange is carrier-grade NAT, which Tailscale assigns from and which
-// IsPrivate does not cover. See docs/sirens-echo-tools.md.
+// IsPrivate does not cover. See docs/sirens-echo-fetch-tool.md.
 var tailnetRange = func() *net.IPNet {
 	_, network, _ := net.ParseCIDR("100.64.0.0/10")
 	return network

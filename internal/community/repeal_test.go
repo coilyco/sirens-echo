@@ -11,7 +11,7 @@ import (
 )
 
 // Caller-visible guarantees of the PreventGuard repeal follow-up. See
-// docs/sirens-echo-transports.md#preventguard-repeal-alerts.
+// docs/sirens-echo-message-post.md#preventguard-repeal-alerts.
 
 const (
 	repealLineRuleTwo = "PreventGuard repealed law **Raod Test** in Underground Utopia: " +

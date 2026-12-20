@@ -13,7 +13,7 @@ import (
 )
 
 // An inventory of the org's public repositories, read without a credential. See
-// docs/sirens-echo-tools.md.
+// docs/sirens-echo-fetch-tool.md.
 
 const (
 	repoInventoryServer   = "repos"

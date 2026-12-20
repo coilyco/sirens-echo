@@ -13,9 +13,8 @@ import (
 	"github.com/coilyco/sirens-echo/internal/community/systemone"
 )
 
-// COI-2112: the direct path makes one reply per item, and the MCP turn tool
-// carries one reply per turn. A two-item price check failed on the second item
-// and came back as an error holding only the first block.
+// COI-2112: the MCP turn tool carries one reply per turn, so a two-item price
+// check failed on the second item and returned an error with only the first.
 func TestMCPTurnAnswersATwoItemPriceCheckInOneNonErrorReply(t *testing.T) {
 	var got []map[string]any
 	model := &noModelCompletions{}

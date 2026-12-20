@@ -16,7 +16,7 @@ import (
 const (
 	httpMessagePath = "/v1/message"
 	// One variable per reachable channel, its value the channel id. See
-	// docs/sirens-echo-transports.md.
+	// docs/sirens-echo-message-post.md.
 	messageChannelEnvPrefix = "SIRENS_ECHO_MESSAGE_CHANNEL_"
 )
 
@@ -75,7 +75,7 @@ func (a *Agent) writeMessageHTTPError(
 }
 
 // handleHTTPMessage posts the content verbatim, so the allowlist and the mention
-// policy are the whole boundary. See docs/sirens-echo-transports.md.
+// policy are the whole boundary. See docs/sirens-echo-message-post.md.
 func (a *Agent) handleHTTPMessage(writer http.ResponseWriter, request *http.Request) {
 	if request.Method != http.MethodPost {
 		writer.Header().Set("Allow", http.MethodPost)

@@ -9,7 +9,7 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-// The laws type: docs/sirens-echo-content-widgets.md, "The laws widget".
+// The laws type: docs/sirens-echo-law-widget.md.
 
 // lawKinds is the radio on the add form. Discord allows ten, so the catalog's
 // thirteen kinds fold into eight.

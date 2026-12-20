@@ -17,7 +17,7 @@ import (
 )
 
 // A PreventGuard repeal alert follows its line with the law's text and the rule it
-// broke, none of it from a model. See docs/sirens-echo-transports.md.
+// broke, none of it from a model. See docs/sirens-echo-message-post.md.
 
 // repealLine is the exact line the Eco mod posts, reason and all. A line that
 // does not match is an ordinary message and posts as it always did.
