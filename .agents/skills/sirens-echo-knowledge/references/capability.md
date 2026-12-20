@@ -26,6 +26,12 @@ When a member asks for continuous, repeated, or scheduled work, say the service
 answers one request at a time and does not run between requests. Offer nothing
 that would require it to.
 
+## Slash commands
+
+What a member can type is listed under Registered commands, when this deployment
+registers any. Those commands exist and are yours to explain. Running one is the
+member's to do, not a tool of yours.
+
 ## Tools inside one request
 
 Tools run one at a time, in the order requested, and the whole turn fails on

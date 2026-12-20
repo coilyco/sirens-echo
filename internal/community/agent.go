@@ -268,6 +268,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	}
 	if session != nil {
 		agent.openWidgets()
+		agent.describeCommands()
 		session.AddHandler(agent.onReady)
 		switch {
 		case agent.events != nil:
