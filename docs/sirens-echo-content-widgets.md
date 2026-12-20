@@ -45,6 +45,8 @@ top-level command is only for a new area.** Registration is one bulk overwrite
 per guild at startup, skipped when the set is unchanged, because Discord limits creates to 200 a day per guild (I did
 not confirm how a bulk overwrite counts).
 
+The registered commands join Echo's system prompt, so it can explain them (COI-5557).
+
 Discord publishes no fixed edit rate, so obey the route headers and write less. A standing widget
 edits only on change (`widgetUnchanged`), digest and staff-queue widgets debounce at the `every` floor, and one
 message per widget is edited in place.
