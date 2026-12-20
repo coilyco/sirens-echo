@@ -228,8 +228,10 @@ var (
 	// widgetEditCooldown waits out Discord's cap on editing an old message.
 	widgetEditCooldown time.Duration
 	// widgetTimeout bounds one refresh: the tool call, the image, and the write.
-	widgetTimeout    time.Duration
-	widgetImageBytes int
+	widgetTimeout time.Duration
+	// widgetWriteReserve is the part of widgetTimeout a first scan leaves for the write.
+	widgetWriteReserve time.Duration
+	widgetImageBytes   int
 	// widgetSourceBytes caps one source.url document, read whole before it is parsed.
 	widgetSourceBytes int
 	// widgetHistoryPages bounds the search for a widget's own message.
@@ -608,6 +610,7 @@ func knobs() []knob {
 		overridable(&widgetMinEvery, "SIRENS_ECHO_WIDGET_MIN_EVERY", 5*time.Minute),
 		overridable(&widgetEditCooldown, "SIRENS_ECHO_WIDGET_EDIT_COOLDOWN", time.Hour),
 		overridable(&widgetTimeout, "SIRENS_ECHO_WIDGET_TIMEOUT", 30*time.Second),
+		overridable(&widgetWriteReserve, "SIRENS_ECHO_WIDGET_WRITE_RESERVE", 10*time.Second),
 		overridable(&widgetImageBytes, "SIRENS_ECHO_WIDGET_IMAGE_BYTES", 4*1024*1024),
 		overridable(&widgetSourceBytes, "SIRENS_ECHO_WIDGET_SOURCE_BYTES", 4*1024*1024),
 		overridable(&widgetHistoryPages, "SIRENS_ECHO_WIDGET_HISTORY_PAGES", 3),

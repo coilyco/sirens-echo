@@ -291,7 +291,9 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 		held, stale, before, read = cmp.Or(held, k.scan.held), k.scan.stale, k.scan.before, k.scan.pages
 	}
 	for ; read < pages; read++ {
-		page, err := k.discord.ChannelMessages(k.channelID, threadPrefillPage, before, "", "", discordgo.WithContext(ctx))
+		readCtx, release := scanBudget(ctx, held != nil && !k.scanned)
+		page, err := k.discord.ChannelMessages(k.channelID, threadPrefillPage, before, "", "", discordgo.WithContext(readCtx))
+		release()
 		if err != nil && !k.scanned && held != nil {
 			// The widget has its message, so it refreshes now and the cleanup resumes later.
 			k.scan = widgetScan{held: held, stale: stale, before: before, pages: read}
@@ -326,6 +328,16 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 		k.messageID = held.ID
 	}
 	return held, nil
+}
+
+// scanBudget stops a cleanup read widgetWriteReserve short of the deadline, so
+// the write that follows it still has time. A scan with no message held keeps it all.
+func scanBudget(ctx context.Context, holding bool) (context.Context, context.CancelFunc) {
+	deadline, ok := ctx.Deadline()
+	if !holding || !ok {
+		return ctx, func() {}
+	}
+	return context.WithDeadline(ctx, deadline.Add(-widgetWriteReserve))
 }
 
 // sweep deletes older copies and retired widgets' messages the first scan found.
