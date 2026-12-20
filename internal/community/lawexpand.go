@@ -50,7 +50,6 @@ func newProxyLawChat(cfg Config, httpClient *http.Client, telemetry *Telemetry) 
 		Model:       cfg.AgentProxyModel,
 		AuditRole:   cfg.Definition.AuditRole,
 		Attribution: cfg.Definition.Identity,
-		Harness:     deploymentHarness(cfg),
 		Origin:      cfg.AgentOrigin,
 		HTTPClient:  httpClient,
 		Telemetry:   telemetry,

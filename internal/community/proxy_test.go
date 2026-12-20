@@ -23,12 +23,6 @@ func TestProxyClientSendsBoundedCommunityRequest(t *testing.T) {
 		if request.URL.Path != "/v1/chat/completions" {
 			t.Errorf("path = %s", request.URL.Path)
 		}
-		if request.Header.Get("X-Ward-Role") != "community" {
-			t.Errorf("role header = %q", request.Header.Get("X-Ward-Role"))
-		}
-		if request.Header.Get("X-Ward-Harness") != "discord" {
-			t.Errorf("harness header = %q", request.Header.Get("X-Ward-Harness"))
-		}
 		raw, err := io.ReadAll(request.Body)
 		if err != nil {
 			t.Errorf("read body: %v", err)
@@ -77,7 +71,6 @@ func TestProxyClientSendsBoundedCommunityRequest(t *testing.T) {
 		Model:       "selected-model",
 		AuditRole:   "community",
 		Attribution: "Sirens Echo",
-		Harness:     transportDiscord,
 		HTTPClient:  &http.Client{Timeout: time.Second},
 	}
 	got, err := client.Complete(context.Background(), TurnPrompt{System: "system", Message: "user"}, "request")

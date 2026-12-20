@@ -207,7 +207,6 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		AuditRole:     cfg.Definition.AuditRole,
 		Attribution:   cfg.Definition.Identity,
 		ResponseStyle: cfg.Definition.ResponseStyle,
-		Harness:       deploymentHarness(cfg),
 		Origin:        cfg.AgentOrigin,
 		HTTPClient:    httpClient,
 		Tools:         modelTools,
@@ -382,18 +381,6 @@ func resolveAccessPolicy(cfg Config) (*AccessPolicy, error) {
 		return synthesizeAccessPolicy(cfg), nil
 	}
 	return LoadAccessPolicy(cfg.AccessPolicyPath)
-}
-
-// deploymentHarness attributes model calls to the ingress this deployment
-// actually has, rather than asserting Discord for every profile.
-func deploymentHarness(cfg Config) string {
-	switch {
-	case cfg.DiscordEnabled:
-		return transportDiscord
-	case cfg.SlackEnabled:
-		return transportSlack
-	}
-	return transportHTTP
 }
 
 // loadRoster reads the deployment-owned roster.

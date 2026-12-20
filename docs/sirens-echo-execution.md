@@ -1,6 +1,6 @@
 # Turns past the reply
 
-What a turn promises, what it must not claim, and what a restart does to it. The job runner runs the `echo` kind only: the repository-checkout kind and its `ward` runner were removed (COI-5490).
+What a turn promises, what it must not claim, and what a restart does to it. The job runner runs the `echo` kind only.
 
 ## Work continuing past the turn
 
