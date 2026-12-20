@@ -35,6 +35,14 @@ skipped stage, fallback, or missing answer keeps all. `SIRENS_ECHO_JEV_DISABLE=s
 the tool's `_meta` template and vocabulary. `SIRENS_ECHO_JEV_DISABLE=tool` disables it. An argument
 marked `"evidence": true` adds the vocabulary names found in the message to the pick (COI-3279).
 
+**The room is a topic hint** (COI-5400): `SIRENS_ECHO_TOPIC_HINTS` is a comma list of
+`<channel or category id>=<game name>`, so a message in an eco channel leans Eco and one under a seed
+category leans SEED. The most specific mapped place wins, a thread reads as its parent channel, and a
+bad entry fails startup. The hint reaches the turn context and the `focus` and `server:` questions
+of route.jev, and the span carries `jev.topic.game` and `jev.topic.source` (`channel` or `category`).
+**It gates nothing**: no question is dropped and no tool pruned, so a SEED question in an eco channel
+still reaches SEED tools. Unset adds no hint, and an HTTP turn has no room.
+
 ## Harness tools
 
 Almost every tool Echo offers comes from a rostered MCP server. **A harness tool is the exception: the

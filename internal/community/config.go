@@ -1120,6 +1120,10 @@ type Config struct {
 	// GameRoles are the games a member's role names are matched against. Empty
 	// reads no roles. See docs/sirens-echo-seed.md.
 	GameRoles []string
+	// TopicHints maps a Discord channel or category id to the game that room
+	// leans toward. Parsed from SIRENS_ECHO_TOPIC_HINTS, empty adds no hint.
+	// See docs/sirens-echo-tools.md.
+	TopicHints map[string]string
 	// TrackerIssuesTable and TrackerCommentsTable are both written by a
 	// filing: an issue is a header plus a comment thread.
 	TrackerIssuesTable   string
@@ -1326,6 +1330,11 @@ func LoadConfig() (Config, error) {
 		}
 		cfg.BundlePath = path
 	}
+	hints, err := parseTopicHints(splitList(os.Getenv("SIRENS_ECHO_TOPIC_HINTS")))
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.TopicHints = hints
 	snowflakes := append([]string{}, cfg.DiscordChannelIDs...)
 	snowflakes = append(snowflakes, cfg.DiscordGuildIDs...)
 	for _, id := range snowflakes {
