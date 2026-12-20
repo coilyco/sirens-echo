@@ -247,10 +247,13 @@ func TestTheNewExemptionsWaitOnTheFlag(t *testing.T) {
 	if fix := howToFix(alert, false); strings.Contains(fix, "Claim Or Unclaim") || strings.Contains(fix, "Population") {
 		t.Errorf("flag off must not mention the new exemptions: %s", fix)
 	}
+	if fix := howToFix(repealAlert{trigger: "OpenDoor"}, false); !strings.HasSuffix(fix, proposeAgain) {
+		t.Errorf("trigger fix must tell the player to rename: %s", fix)
+	}
 	fix := howToFix(alert, true)
 	for _, want := range []string{"Claim Or Unclaim Property needs none when its Prevent also requires Claiming Land or On Unowned Land",
 		"Harvest Or Hunt needs none when its Prevent only fires while Population of Species is less than or equal to 50 or fewer",
-		"Pollute Air or Produce Garbage needs none", "Then propose the law again."} {
+		"Pollute Air or Produce Garbage needs none", "Then propose the law again under a new name, because a repealed law keeps its old one."} {
 		if !strings.Contains(fix, want) {
 			t.Errorf("flag on fix lacks %q: %s", want, fix)
 		}
