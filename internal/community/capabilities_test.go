@@ -71,7 +71,6 @@ func TestTheCapabilityLineCarriesNoValues(t *testing.T) {
 	agent := &Agent{telemetry: telemetryOrNoop(nil)}
 	agent.cfg.ScratchDir = "/var/lib/sirens-echo/scratch"
 	agent.cfg.FetchHosts = []string{"wiki.example"}
-	agent.cfg.Definition.IssueTracker = "sirens-echo-forgejo"
 
 	line := capabilityLine(t, agent)
 	for _, secret := range []string{

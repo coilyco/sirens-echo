@@ -56,9 +56,6 @@ Deepseek is fast and cheap and Echo's ornith route is neither, so the two profil
 share a model-call ceiling. Echo names no model_budget and keeps the packaged defaults. See
 docs/sirens-echo-tuning.md, sirens-echo#467.
 
-issue_tracker names the roster server a turn may end by writing to. Deep's roster lists
-teable, and config rejects a name the roster does not carry.
-
 ## `agents/echo/definition.yaml`
 
 Echo composes the ops role and stays neutral, which are separate axes. role-ops is the

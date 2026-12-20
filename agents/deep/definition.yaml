@@ -5,7 +5,6 @@ identity: Sirens Deep of coilyco
 audit_role: general
 response_style: social
 composed: true
-issue_tracker: teable
 channel: ""
 max_context_messages: 12
 local_skill_roots:

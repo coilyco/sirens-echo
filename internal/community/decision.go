@@ -368,9 +368,16 @@ func ValidateResponseStyle(style string, reply string) error {
 	return fmt.Errorf("unsupported response style %q", style)
 }
 
+// The verb names a tracker tool carries. A claim of one is grounded only by a
+// tool a deployment mounted under the same suffix.
+const (
+	trackerSearchTool  = "search_issues"
+	trackerFileTool    = "create_issue"
+	trackerCommentTool = "comment_issue"
+	trackerCloseTool   = "close_issue"
+)
+
 func actionClaimSupported(verb string, executed []ExecutedTool) bool {
-	// The verbs the adapter mints, those being what the model can call. See
-	// docs/sirens-echo-issues.md.
 	allowedSuffixes := map[string][]string{
 		"checked":   {"__" + trackerSearchTool, "__get_server_status"},
 		"searched":  {"__" + trackerSearchTool},
