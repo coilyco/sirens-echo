@@ -31,9 +31,8 @@ That is a decision rather than a refactor, and it does not belong in a commit de
 
 ## A number a definition may override
 
-Most of these are one value for the process. **The model-call ceilings are not, because the two profiles
-do not share a substrate**: Echo's route resolves to a 35B model on the daily driver and Deep's resolves
-upstream, **so one ceiling that is cheap on Deep is minutes of tower time on Echo**. A definition may
+Most of these are one value for the process. **The model-call ceilings are not, because profiles need not
+share a substrate**: Echo's route resolves to a 35B model on the daily driver, **so a ceiling that is cheap upstream is minutes of tower time on Echo**. A definition may
 name a `model_budget`, and each field it leaves out takes the value in `config.go`, so **a definition
 names only what it changes and one naming none behaves exactly as the defaults did**. Echo names none
 (#467). **The declared values stay the defaults rather than becoming dead**, which keeps `config.go` the

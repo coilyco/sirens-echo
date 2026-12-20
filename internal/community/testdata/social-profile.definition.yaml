@@ -1,5 +1,5 @@
-# Deep and Echo do not share a model-call ceiling. See docs/sirens-echo-tuning.md and
-# docs/sirens-echo-config-notes.md
+# A frozen copy of the retired Sirens Deep profile, kept as a channel-neutral, social,
+# composed sample for the tests that need one. Nothing ships it.
 schema: coilyco-harness.agent.v1
 identity: Sirens Deep of coilyco
 audit_role: general
@@ -10,7 +10,6 @@ max_context_messages: 12
 local_skill_roots:
   - .agents/skills/coilyco-general
   - .agents/skills/coilyco-org
-  - .agents/skills/sirens-deep-web-culture
 model_budget:
   tool_rounds: 12
   base_completion_tokens: 3600

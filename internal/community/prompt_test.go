@@ -338,7 +338,6 @@ var promptBudgets = map[string]int{
 	// +1 sysadmin -> admin-assist in the composed pack the community skill
 	// names, because the Core Roster split the old slug (deploy#7993).
 	"agents/echo/rendered/prompt.txt": 37271,
-	"agents/deep/rendered/prompt.txt": 21110,
 }
 
 // shippedProfiles lists the in-image agent profiles from disk, so a new one is

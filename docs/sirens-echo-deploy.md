@@ -55,12 +55,9 @@ before restoring one replica**.
 
 ## The coilyco gate
 
-The Sirens Deep workload selects the hosted DeepSeek route and loads the coilyco definition, receiving
-its own instance, namespace, tailnet hostname, and non-reusable Tailscale key. Its Discord ingress
-refuses every guild, channel, and account its access policy does not name, and **it holds no tracker
-secret, because that credential lives only in the MCP pod**. **Separate instance and separate namespace
-is the point rather than an implementation detail**: the two profiles differ in what they will talk
-about, **and a shared workload would make that difference a configuration value instead of a boundary**.
+Each workload gets its own instance, namespace, tailnet hostname, and non-reusable Tailscale key.
+Its Discord ingress refuses every guild, channel, and account its access policy does not name.
+Sirens Deep was the second workload and retired on 2026-10-25 (COI-2920).
 
 Before live rollout an operator verifies the immutable image and route registries, applies the
 Terraform-managed Tailscale service entry and namespace RBAC, then deploys the reviewed values. **Tailnet

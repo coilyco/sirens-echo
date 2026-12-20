@@ -64,35 +64,6 @@ func TestTheOrgFactsReachBothPrompts(t *testing.T) {
 	}
 }
 
-// One statement, not two that happen to agree today. The two profiles share no
-// other local root, so a copy edit to one would otherwise silently split them.
-func TestBothProfilesReadTheSameOrgText(t *testing.T) {
-	t.Parallel()
-	rendered := map[string]string{}
-	for name, path := range profileDefinitions(t) {
-		definition, err := LoadDefinition(path)
-		if err != nil {
-			t.Fatalf("load %s: %v", name, err)
-		}
-		for _, root := range definition.LocalSkillRoots {
-			if !strings.Contains(root, orgSkillRoot) {
-				continue
-			}
-			pack, err := LoadSkillpack([]string{filepath.Join("..", "..", root)})
-			if err != nil {
-				t.Fatalf("load %s org source: %v", name, err)
-			}
-			rendered[name] = pack
-		}
-	}
-	if len(rendered) != 2 {
-		t.Fatalf("resolved %d org sources, want one per profile", len(rendered))
-	}
-	if rendered["echo"] != rendered["deep"] {
-		t.Error("the profiles read different org text, so they can drift apart")
-	}
-}
-
 // The constraint is public-safe copy, and a bounded reference is the whole
 // point. A statement that hedges is one an agent will improvise around.
 func TestTheOrgSourceKeepsTheOrganizationsApart(t *testing.T) {

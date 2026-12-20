@@ -24,7 +24,7 @@ already holds and fails on the queue timeout rather than recursing.
 `0.0.0.0:8080` and publishes no Ingress, certificate, DNS record, or public resource. **Two paths reach
 it, and a lane has one or both.** Where a lane runs Echo's Tailscale sidecar, callers arrive on its
 MagicDNS name. Where the deployment binds a NodePort on kserv they arrive there: `sirens-echo`
-30120 and `sirens-deep` 30121, **one port per lane covering both surfaces**,
+30120, **one port per lane covering both surfaces**,
 because `HTTPHandler` hangs `/mcp` and the `/v1` paths off one mux on one listener. The ClusterIP is
 retained either way, so the in-namespace path is unchanged.
 

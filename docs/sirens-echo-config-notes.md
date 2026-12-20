@@ -50,12 +50,6 @@ A phrase takes the notice alphabet, so it is lowercase and carries no punctuatio
 Adding one is a pull request. Changing one changes what members read, so the key stays and
 the text moves under it.
 
-## `agents/deep/definition.yaml`
-
-Deepseek is fast and cheap and Echo's ornith route is neither, so the two profiles do not
-share a model-call ceiling. Echo names no model_budget and keeps the packaged defaults. See
-docs/sirens-echo-tuning.md, sirens-echo#467.
-
 ## `agents/echo/definition.yaml`
 
 Echo composes the ops role and stays neutral, which are separate axes. role-ops is the

@@ -2,6 +2,7 @@ package community
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -231,7 +232,7 @@ func (failingReader) ChannelMessages(
 // prefill test states only what it is about.
 func discordEnv(t *testing.T, channels string) {
 	t.Helper()
-	t.Setenv("SIRENS_ECHO_DEFINITION", definitionOf(t, "deep"))
+	t.Setenv("SIRENS_ECHO_DEFINITION", filepath.Join("testdata", "social-profile.definition.yaml"))
 	useFixtureBundles(t, "creator")
 	t.Setenv("SIRENS_ECHO_STEAM_MCP_URL", "http://sirens-deep-steam-mcp:9112/mcp")
 	t.Setenv("SIRENS_ECHO_FORGEJO_MCP_URL", "http://sirens-deep-forgejo-mcp:8080/mcp")

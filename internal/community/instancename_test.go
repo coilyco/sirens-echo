@@ -113,7 +113,7 @@ func TestAConfiguredNameIsTrimmed(t *testing.T) {
 // A filename is not an identity: Deep's content in a file called
 // sirens-echo.yaml used to take Echo's service name.
 func TestAForeignDefinitionInAnEchoNamedFileIsRefused(t *testing.T) {
-	deep, err := os.ReadFile(filepath.Join("..", "..", "agents", "deep", "definition.yaml"))
+	deep, err := os.ReadFile(filepath.Join("testdata", "social-profile.definition.yaml"))
 	if err != nil {
 		t.Fatalf("read Deep's definition: %v", err)
 	}

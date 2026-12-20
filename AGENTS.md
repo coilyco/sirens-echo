@@ -135,9 +135,7 @@ regeneration, and image verbs name their tool directly and install nothing.
 The split is load on `kai-tower-3026`, not confidence. Echo's route
 `sirens-echo/default` resolves to `ornith:35b` on ollama and the AOSH router
 puts `default_server` on that tower, so every Echo case pins a 35B model on the
-daily driver and a run takes minutes. Deep's route `sirens-echo/deepseek`
-carries `direct: null` and resolves upstream to `deepseek-v4-flash`, so it never
-touches the tower and repeats are cheap.
+daily driver and a run takes minutes.
 
 Both need `AGENT_PROXY_URL`, `AGENT_PROXY_MODEL` naming the profile's route, and
 `OTEL_EXPORTER_OTLP_ENDPOINT` pointed at the deployment's receiver. Supply

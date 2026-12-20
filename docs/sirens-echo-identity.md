@@ -57,9 +57,8 @@ the meld (decisive, outward) plus the seat name Nerissa, held by the precedence 
 `ValidateNeutralStyle` behind it. **`outward` leans toward carrying something to someone** and the one
 place Echo can carry anything is the room, so both guards carry weight here.
 
-**The deployed pairings** are Echo `manager` with `neutral` and Deep `advocate` with `social`: the role
-carries doctrine, the response style carries voice, and the two vary independently. A retired third lane
-paired `platform` with `social` to show that. **Neither axis is the tool surface**, which is deployment-owned, so
+**The deployed pairing** is Echo `manager` with `neutral`: the role
+carries doctrine, the response style carries voice, and the two vary independently. **Neither axis is the tool surface**, which is deployment-owned, so
 Echo's mostly-catalogue reach is recorded nowhere here and reading `manager` to predict what Echo can
 reach gets the wrong answer.
 
