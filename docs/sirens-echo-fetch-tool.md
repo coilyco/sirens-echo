@@ -1,7 +1,7 @@
-# Fetch and public repository tools
+# Fetch tool
 
-The two harness tools that reach outside the cluster, split from [runtime MCP tools](sirens-echo-tools.md). Both are
-off unless their allowlist or URL is set.
+The harness tool that reaches outside the cluster, split from [runtime MCP tools](sirens-echo-tools.md). It is
+off unless its allowlist is set.
 
 ## The fetch tool
 
@@ -35,21 +35,3 @@ allowlist, and **empty offers no tool at all**: no schema in the prompt, nothing
 
 **GET only.** A fetched page is untrusted text entering the prompt, and **the allowlist bounds where it
 comes from, saying nothing about what it says**.
-
-## Public repository inventory
-
-`list_public_repos` lists an organization's public repositories with description, URL, language, and
-last update. `SIRENS_ECHO_REPO_INVENTORY_URL` and `..._ORG` switch it on, **either empty offering no
-tool at all**.
-
-**The read is unauthenticated**, with no `Authorization` header anywhere in `repoinventory.go` and a
-test asserting none is sent. **That is the guarantee rather than a visibility filter**: an
-unauthenticated request cannot see a private repository at all, and one arriving anyway is dropped.
-
-The inventory comes from the forge API, not a mounted tree. The listing is capped, entries sort by
-name, and the dialer is the fetch tool's.
-
-`read_public_file` takes owner, repo, path, and an optional ref, with the same absence of a credential.
-**A path climbing out of the repository is refused before any request is made, and each segment is
-escaped separately so one carrying a slash cannot forge one.** Output is capped and says so when it
-cuts. **Neither tool writes.**
