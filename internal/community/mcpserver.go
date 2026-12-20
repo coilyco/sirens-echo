@@ -46,7 +46,8 @@ func (a *Agent) serverInstructions() string {
 			"community's voice, or to see what it would say. It is an agent "+
 			"rather than a data source, so it answers in prose rather than "+
 			"records, it may decline, and it is not a passthrough to the "+
-			"underlying model.",
+			"underlying model. It runs with read-only tools, so a turn here never "+
+			"posts to Discord or places a reaction.",
 		identity,
 	)
 }

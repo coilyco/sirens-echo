@@ -193,7 +193,10 @@ func pricedServer(t *testing.T, calls *atomic.Int32, miss map[string]any) *MCPPr
 			}, nil
 		},
 	)
-	tool := &mcp.Tool{Name: "price_by_stage", Description: "price", InputSchema: map[string]any{"type": "object"}}
+	tool := &mcp.Tool{
+		Name: "price_by_stage", Description: "price", InputSchema: map[string]any{"type": "object"},
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}
 	tool.Meta = mcp.Meta{
 		replyTemplatesMetaKey: []any{
 			map[string]any{"when_args": []any{"item"}, "text": "{{reply}}"},
@@ -303,7 +306,10 @@ func stagedServer(t *testing.T, got *[]map[string]any) *MCPProvider {
 			},
 		)
 	}
-	tool := &mcp.Tool{Name: "price_by_stage", Description: "price", InputSchema: map[string]any{"type": "object"}}
+	tool := &mcp.Tool{
+		Name: "price_by_stage", Description: "price", InputSchema: map[string]any{"type": "object"},
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}
 	tool.Meta = mcp.Meta{
 		replyTemplatesMetaKey: []any{
 			map[string]any{"when_args": []any{"stage", "item"}, "text": "{{args.item}} at {{args.stage}}."},

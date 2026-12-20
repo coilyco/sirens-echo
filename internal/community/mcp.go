@@ -183,7 +183,7 @@ func (p *MCPProvider) Open(ctx context.Context) (ToolSession, error) {
 		callTimeout: p.callTimeout(),
 	}
 	now := time.Now()
-	reached, listed := 0, 0
+	reached, listed, withheld := 0, 0, 0
 	for _, entry := range p.entries {
 		// A server that cannot answer contributes no tools and the turn goes on
 		// with the rest. One transient outage must not cost every turn.
@@ -200,7 +200,13 @@ func (p *MCPProvider) Open(ctx context.Context) (ToolSession, error) {
 		}
 		// A collision stays fatal. That is a roster mistake, and degrading past
 		// it would silently drop whichever tool lost the race.
-		if err := opened.register(entry.definition.Name, entry.session, entry.tools); err != nil {
+		offered := entry.tools
+		if readOnlyToolsOnly(ctx) {
+			var held int
+			offered, held = readOnlyRoster(offered)
+			withheld += held
+		}
+		if err := opened.register(entry.definition.Name, entry.session, offered); err != nil {
 			return nil, err
 		}
 		opened.grounding = append(opened.grounding, p.readGrounding(p.turnTraced(ctx), entry)...)
@@ -216,6 +222,7 @@ func (p *MCPProvider) Open(ctx context.Context) (ToolSession, error) {
 		attribute.Int("mcp.tools.listed", listed),
 		attribute.Int("mcp.tools.unavailable", len(opened.unavailable)),
 		attribute.Int("mcp.tools.registered", len(opened.registered)),
+		attribute.Int("mcp.tools.withheld_non_read_only", withheld),
 		attribute.Bool("mcp.tools.cached", len(p.entries) > 0 && reached == 0),
 	)
 	if len(p.entries) > 0 && len(opened.unavailable) == len(p.entries) {
