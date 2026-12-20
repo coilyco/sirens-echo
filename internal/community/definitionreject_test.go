@@ -20,7 +20,6 @@ channel: "#bots"
 max_context_messages: 12
 local_skill_roots:
   - .agents/skills/sirens-echo-community
-issue_tracker: forgejo
 `
 
 // writeDefinition puts a definition on disk and returns its path.
@@ -63,8 +62,6 @@ func TestLoadDefinitionRefusesEachMalformedField(t *testing.T) {
 		{"context window past the ceiling", "max_context_messages: 12", "max_context_messages: 51", "max_context_messages"},
 		{"negative context window", "max_context_messages: 12", "max_context_messages: -1", "max_context_messages"},
 		{"no skill roots", "local_skill_roots:\n  - .agents/skills/sirens-echo-community\n", "", "skill root"},
-		{"issue tracker with a capital", "issue_tracker: forgejo", "issue_tracker: Forgejo", "issue_tracker"},
-		{"issue tracker with a slash", "issue_tracker: forgejo", "issue_tracker: forge/jo", "issue_tracker"},
 	} {
 		t.Run(row.name, func(t *testing.T) {
 			t.Parallel()
@@ -112,11 +109,6 @@ func TestLoadDefinitionAcceptsAnAbsentChannelLabel(t *testing.T) {
 	body := strings.Replace(validDefinition, "channel: \"#bots\"\n", "", 1)
 	if _, err := LoadDefinition(writeDefinition(t, body)); err != nil {
 		t.Fatalf("a definition with no channel label was rejected: %v", err)
-	}
-	// Same for the tracker, which deployment may leave unset.
-	body = strings.Replace(validDefinition, "issue_tracker: forgejo\n", "", 1)
-	if _, err := LoadDefinition(writeDefinition(t, body)); err != nil {
-		t.Fatalf("a definition with no issue tracker was rejected: %v", err)
 	}
 }
 

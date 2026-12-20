@@ -25,12 +25,6 @@ type serviceSuffix struct {
 func serviceSuffixOrder() []serviceSuffix {
 	return []serviceSuffix{
 		{
-			name: "issue references",
-			append: func(reply string, limit int, facts serviceFacts) string {
-				return appendIssueReferencesWithin(reply, limit, facts.executed)
-			},
-		},
-		{
 			// Ahead of the receipt, so a note about missing context is the last
 			// thing cut rather than the first.
 			name: "prefill truncation",

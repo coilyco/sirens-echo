@@ -54,10 +54,9 @@ deployment-owned Agent Proxy alias selects inference tuning only and does not
 add model instructions. Agent Proxy owns inference transport. MCP servers own
 their tool behavior.
 
-Each definition explicitly selects its channel, game focus, MCP roster, and
-optional issue tracker. Sirens Echo may call the servers its roster mounts and
-reply in `#bots`. The coilyco profile names no channel. Both lanes name the
-tracker, mounting one MCP between them. **Do not state what the roster
+Each definition explicitly selects its channel, game focus, and MCP roster.
+Sirens Echo may call the servers its roster mounts and reply in `#bots`. The
+coilyco profile names no channel. **Do not state what the roster
 contains**: it is deploy-owned and unreadable from here, and prose here has been
 wrong about both its contents and its size. Its size is observable at runtime in
 the startup `capabilities` line, so read that rather than any page here.
@@ -161,10 +160,8 @@ the guild, channel, thread, and message ids, so a trace id a member was handed
 can be placed. Nothing member-visible goes with them, and no direct message
 contributes any of it. See [turn
 identifiers](docs/sirens-echo-turn-stages.md). Rejected events and DMs
-never enter the turn logger. Filed issues contain sanitized summaries and carry
-the `⚠️ SANDBOX ⚠️` marker on the write itself, so a member-influenced filing is
-never unmarked. See [knowledge gaps and
-corrections](docs/sirens-echo-issues.md).
+never enter the turn logger. No lane files issues: the Teable reporter was
+removed with Teable (COI-4997).
 
 For live diagnosis, an authorized ops or director session can correlate
 bounded history from the deploy-owned read-only Discord MCP with Echo's

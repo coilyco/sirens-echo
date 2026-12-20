@@ -6,6 +6,16 @@ import (
 	"testing"
 )
 
+// createIssueCall is a tracker write the runtime performed, for the claims a
+// reply may make about it.
+func createIssueCall() ExecutedTool {
+	return ExecutedTool{
+		Name:      "tracker__create_issue",
+		Arguments: `{"title":"correction"}`,
+		Result:    "filed coilyco-gaming/sirens-echo#233",
+	}
+}
+
 func TestParseReplyAcceptsPlainProse(t *testing.T) {
 	t.Parallel()
 	reply, err := ParseReply("  Welcome to the community.  ")

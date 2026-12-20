@@ -184,8 +184,10 @@ func reactionPolicy() string {
 Invoke one by writing {{react:key}} and nothing else, because an invocation is
 the whole reply and a reaction beside other text is refused. Prefer one whenever
 a single key carries the entire answer: a greeting, thanks, a joke, news, or a
-yes or no question once any tool has settled it. Answer in words when the
-member needs an explanation, a list, steps, or a number. Available keys: %s.`,
+yes or no question. A yes or no question gets agree or disagree and nothing
+after it, even when you could explain why. Call a tool first only when the
+answer needs one. Answer in words when the member needs an explanation, a list,
+steps, or a number. Available keys: %s.`,
 		strings.Join(keys, "; "),
 	)
 }

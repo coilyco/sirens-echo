@@ -163,13 +163,10 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		HTTPClient: sessionHTTPClient(telemetry),
 		Telemetry:  telemetry,
 	}
-	// Issue verbs rather than the record verbs its MCP publishes, and an
-	// inactive policy wraps nothing. See docs/sirens-echo-issues.md.
-	tracker := &TrackerProvider{Inner: tools, Policy: trackerPolicyFor(cfg)}
 	// The roster handle stays concrete because the agent closes it and serves
 	// prompts through it. Only what the model sees is composed.
-	var modelTools ToolProvider = tracker
-	extras := []ToolProvider{tracker}
+	var modelTools ToolProvider = tools
+	var extras []ToolProvider
 	if cfg.ScratchDir != "" {
 		extras = append(extras, &ScratchProvider{Root: cfg.ScratchDir})
 	}
@@ -203,8 +200,8 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 			Org:     cfg.RepoInventoryOrg,
 		})
 	}
-	if len(extras) > 1 {
-		modelTools = &CompositeProvider{Providers: extras}
+	if len(extras) > 0 {
+		modelTools = &CompositeProvider{Providers: append([]ToolProvider{tools}, extras...)}
 	}
 	proxy := ProxyClient{
 		BaseURL:       cfg.AgentProxyURL,
@@ -251,9 +248,6 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	// read it.
 	proxy.ValidateReply = agent.repairableReplyChecks
 	agent.completions = proxy
-	// Attached after the agent exists, because the checks are model calls it
-	// makes. See docs/sirens-echo-issues.md.
-	tracker.FilingCheck = agent.checkMemberFiling
 	agent.ensureRuntimeDefaults()
 	if err := agent.buildJobRunner(); err != nil {
 		return nil, err
@@ -400,23 +394,7 @@ func deploymentHarness(cfg Config) string {
 	return transportHTTP
 }
 
-// trackerPolicyFor assembles what the harness writes on a filed issue, none
-// of which is a model decision. See docs/sirens-echo-issues.md.
-func trackerPolicyFor(cfg Config) trackerPolicy {
-	return trackerPolicy{
-		Tracker:        cfg.Definition.IssueTracker,
-		IssuesTable:    cfg.TrackerIssuesTable,
-		CommentsTable:  cfg.TrackerCommentsTable,
-		OpenIssuesView: cfg.TrackerOpenIssuesView,
-		Org:            cfg.TrackerOrg,
-		Repo:           cfg.TrackerRepo,
-		Priority:       cfg.TrackerPriority,
-		Roles:          cfg.TrackerRoles,
-	}
-}
-
-// loadRoster reads the deployment-owned roster and checks the definition's
-// issue tracker against it, the one place both are known.
+// loadRoster reads the deployment-owned roster.
 func loadRoster(cfg Config) ([]MCPServerDefinition, error) {
 	var roster []MCPServerDefinition
 	if cfg.MCPRosterPath != "" {
@@ -426,16 +404,7 @@ func loadRoster(cfg Config) ([]MCPServerDefinition, error) {
 		}
 		roster = loaded
 	}
-	tracker := cfg.Definition.IssueTracker
-	if tracker == "" {
-		return roster, nil
-	}
-	for _, server := range roster {
-		if server.Name == tracker {
-			return roster, nil
-		}
-	}
-	return nil, fmt.Errorf("issue_tracker %q names no server in the MCP roster", tracker)
+	return roster, nil
 }
 
 // buildJobRunner wires durable work when the deployment asked for it.
@@ -1717,7 +1686,7 @@ func (a *Agent) runTurn(
 	}
 
 	// Service-authored, so it runs after the checks rather than through them.
-	// One step, one budget. See docs/sirens-echo-issues.md and sirens-echo#413.
+	// One step, one budget. See sirens-echo#413.
 	reply, whole := fitWithOverflow(reply, replyLimitOf(turn), serviceFacts{
 		executed: result.ToolCalls,
 		prefill:  prefillNoteOf(turn),
