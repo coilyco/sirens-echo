@@ -4,12 +4,13 @@ The pre-push gate, what a skip costs, how a sweep stays comparable, and how a me
 
 ## The pre-push gate
 
-`just gate` runs everything CI runs, in CI's order: `build`, `policy-check`, `vet`, `test`,
+`just gate` runs CI's checks in CI's order, all but `just race`: `build`, `policy-check`, `vet`, `test`,
 `test-skips`, `pre-commit`. **It exists because five separate habits is four too many**: `vet`, `test`,
 and `build` all pass on a tree that CI rejects, **so an engineer who runs the obvious verbs still learns
 about a violation from a red `main`**. **Pre-commit runs last because its hooks are fixers** that
 rewrite files, **so running it first would check a tree that no longer exists by the time the others
-finish**. **It does not stand in for the commit hook**: `git commit` does not invoke `pre-commit` unless
+finish**. The race detector runs in its own CI job over the concurrent packages, because it roughly
+doubles test time. **The gate does not stand in for the commit hook**: `git commit` does not invoke `pre-commit` unless
 someone has run `pre-commit install`, and this repository is worked from task-scoped temporary clones
 that start without hooks. `just setup` installs them and `scripts/task.sh` installs a missing hook
 before running any verb it carries, though recipes naming their tool directly in the justfile never

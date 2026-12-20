@@ -119,6 +119,10 @@ case "${1:-}" in
   test)
     go test ./...
     ;;
+  race)
+    # The packages with shared state. CI only, see docs/sirens-echo-testing.md.
+    go test -race ./internal/community/ ./internal/ingest/ ./internal/coalesce/
+    ;;
   tidy)
     go mod tidy
     ;;

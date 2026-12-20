@@ -98,6 +98,10 @@ vet *ARGS:
 test *ARGS:
     @bash scripts/task.sh test "$@"
 
+# Run the race detector over the concurrent packages, as CI's race job does.
+race *ARGS:
+    @bash scripts/task.sh race "$@"
+
 # Verify every test that skips is on the reviewed skip allowlist.
 test-skips *ARGS:
     @bash scripts/task.sh test-skips "$@"
