@@ -55,6 +55,18 @@ func laneFixture(t *testing.T, workflow, branch string) string {
 	return root
 }
 
+// shadowGo holds one failing go for the front of PATH: a host with go in /usr/bin
+// ran it, and go writes telemetry under HOME, the fixture (COI-5373).
+func shadowGo(t *testing.T) string {
+	t.Helper()
+	bin := t.TempDir()
+	stub := []byte("#!/bin/sh\necho 'go: not available to the lane gate fixture' >&2\nexit 127\n")
+	if err := os.WriteFile(filepath.Join(bin, "go"), stub, 0o700); err != nil {
+		t.Fatalf("write the go stub: %v", err)
+	}
+	return bin
+}
+
 // runLaneGate returns the guard's own refusal, or empty when it stayed quiet.
 // The gate continues into build after the guard, which a fixture cannot pass.
 func runLaneGate(t *testing.T, root string) string {
@@ -63,9 +75,9 @@ func runLaneGate(t *testing.T, root string) string {
 	// as a shell word. The script carries its own interpreter.
 	command := exec.Command(filepath.Join(root, "scripts", "task.sh"), "gate")
 	command.Dir = root
-	// A pared PATH keeps git and bash and drops the Go toolchain, so a run the
-	// guard allows fails at the next step instead of building the fixture.
-	command.Env = []string{"PATH=/usr/bin:/bin", "HOME=" + root}
+	// The pared PATH keeps git and bash, and the stub keeps a run the guard
+	// allows from reaching a real build, which fails at the next step instead.
+	command.Env = []string{"PATH=" + shadowGo(t) + ":/usr/bin:/bin", "HOME=" + root}
 	output, _ := command.CombinedOutput()
 	for _, line := range strings.Split(string(output), "\n") {
 		if strings.HasPrefix(line, "gate: this repository is on the") {
@@ -106,6 +118,19 @@ func TestTheLaneGateStaysQuietWhenItShould(t *testing.T) {
 		if refusal := runLaneGate(t, fixture); refusal != "" {
 			t.Errorf("%s was refused, so the guard blocks work it should allow: %q",
 				name, refusal)
+		}
+	}
+}
+
+// The cleanup flake (COI-5373): a go on the host PATH ran in the fixture and wrote
+// its telemetry into the directory the test was about to remove.
+func TestTheLaneGateFixtureIsLeftFreeOfToolchainWrites(t *testing.T) {
+	t.Parallel()
+	root := laneFixture(t, "pull-request-and-merge", "qa/topic")
+	runLaneGate(t, root)
+	for _, name := range []string{".config", ".cache", "go"} {
+		if _, err := os.Stat(filepath.Join(root, name)); err == nil {
+			t.Errorf("the gate left %s in the fixture, so a toolchain ran there", name)
 		}
 	}
 }
