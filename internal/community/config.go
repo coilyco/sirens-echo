@@ -234,7 +234,9 @@ var (
 	widgetSourceBytes int
 	// widgetHistoryPages bounds the search for a widget's own message.
 	widgetHistoryPages int
-	widgetRowLimit     int
+	// widgetFirstScanPages is the deeper search a keeper runs once after a start.
+	widgetFirstScanPages int
+	widgetRowLimit       int
 	// widgetDescriptionRunes is Discord's own cap on an embed description.
 	widgetDescriptionRunes int
 )
@@ -606,6 +608,7 @@ func knobs() []knob {
 		overridable(&widgetImageBytes, "SIRENS_ECHO_WIDGET_IMAGE_BYTES", 4*1024*1024),
 		overridable(&widgetSourceBytes, "SIRENS_ECHO_WIDGET_SOURCE_BYTES", 4*1024*1024),
 		overridable(&widgetHistoryPages, "SIRENS_ECHO_WIDGET_HISTORY_PAGES", 3),
+		overridable(&widgetFirstScanPages, "SIRENS_ECHO_WIDGET_FIRST_SCAN_PAGES", 30),
 		overridable(&widgetRowLimit, "SIRENS_ECHO_WIDGET_ROWS", 10),
 		overridable(&widgetDescriptionRunes, "SIRENS_ECHO_WIDGET_DESCRIPTION_RUNES", 4096),
 		overridable(&shutdownNoticeGrace, "SIRENS_ECHO_SHUTDOWN_NOTICE_GRACE", 3*time.Second),

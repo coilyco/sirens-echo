@@ -22,6 +22,7 @@ type fakeWidgetDiscord struct {
 	historyErr error
 	sends      int
 	edits      int
+	deleted    []string
 }
 
 func unknown(code int) error {
@@ -76,6 +77,17 @@ func (f *fakeWidgetDiscord) ChannelMessageEditComplex(edit *discordgo.MessageEdi
 		message.Embeds = *edit.Embeds
 	}
 	return message, err
+}
+
+func (f *fakeWidgetDiscord) ChannelMessageDelete(_, id string, _ ...discordgo.RequestOption) error {
+	for index, message := range f.messages {
+		if message.ID == id {
+			f.messages = append(f.messages[:index:index], f.messages[index+1:]...)
+			f.deleted = append(f.deleted, id)
+			return nil
+		}
+	}
+	return unknown(discordgo.ErrCodeUnknownMessage)
 }
 
 func textChannel(id, name string) *discordgo.Channel {
@@ -135,6 +147,95 @@ func TestWidgetFindsItsMessageAfterARestart(t *testing.T) {
 	refreshed(t, &restarted, widgetUnmoved)
 	if discord.sends != 1 {
 		t.Fatalf("a restart posted again: %d sends", discord.sends)
+	}
+}
+
+// widgetMessage is a message this bot posted for the named widget.
+func widgetMessage(id, name string) *discordgo.Message {
+	return &discordgo.Message{
+		ID: id, Author: &discordgo.User{ID: "self"},
+		Embeds: []*discordgo.MessageEmbed{{Footer: &discordgo.MessageEmbedFooter{Text: widgetMarker(name)}}},
+	}
+}
+
+func chatter(discord *fakeWidgetDiscord, count int) {
+	for i := range count {
+		discord.messages = append([]*discordgo.Message{{ID: "chat-" + strconv.Itoa(i)}}, discord.messages...)
+	}
+}
+
+func freshStart(keeper *widgetKeeper) *widgetKeeper {
+	started := *keeper
+	started.selfID, started.channelID, started.messageID = "", "", ""
+	started.scanned, started.stale, started.swept = false, nil, 0
+	return &started
+}
+
+func TestWidgetFirstScanReadsPastABusyChannelInsteadOfPostingACopy(t *testing.T) {
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "eco-map")}}
+	picture := "same"
+	first := mapKeeper(t, discord, &picture)
+	refreshed(t, first, widgetPosted)
+	chatter(discord, threadPrefillPage*widgetHistoryPages+50)
+	refreshed(t, freshStart(first), widgetUnmoved)
+	if discord.sends != 1 || len(discord.deleted) != 0 {
+		t.Fatalf("sends %d, deleted %v", discord.sends, discord.deleted)
+	}
+}
+
+func TestWidgetFirstScanDeletesOlderCopiesAndKeepsTheNewest(t *testing.T) {
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "eco-map")}}
+	picture := "same"
+	first := mapKeeper(t, discord, &picture)
+	refreshed(t, first, widgetPosted)
+	newest := discord.messages[0].ID
+	discord.messages = append(discord.messages, widgetMessage("older", "eco-map"))
+	keeper := freshStart(first)
+	refreshed(t, keeper, widgetUnmoved)
+	if len(discord.deleted) != 1 || discord.deleted[0] != "older" || keeper.messageID != newest || keeper.swept != 1 {
+		t.Fatalf("deleted %v, holds %q, swept %d", discord.deleted, keeper.messageID, keeper.swept)
+	}
+}
+
+func TestWidgetFirstScanDeletesAMessageOfARetiredWidget(t *testing.T) {
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "eco-map")}}
+	picture := "same"
+	first := mapKeeper(t, discord, &picture)
+	refreshed(t, first, widgetPosted)
+	discord.messages = append(discord.messages, widgetMessage("retired", "eco-net-negative"), widgetMessage("sibling", "eco-trade"))
+	keeper := freshStart(first)
+	keeper.known = map[string]bool{"eco-map": true, "eco-trade": true}
+	refreshed(t, keeper, widgetUnmoved)
+	if len(discord.deleted) != 1 || discord.deleted[0] != "retired" {
+		t.Fatalf("deleted %v, want only the retired widget's message", discord.deleted)
+	}
+}
+
+func TestWidgetFirstScanDeletesNothingWhenNoWidgetIsConfigured(t *testing.T) {
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "eco-map")}}
+	picture := "same"
+	first := mapKeeper(t, discord, &picture)
+	refreshed(t, first, widgetPosted)
+	discord.messages = append(discord.messages, widgetMessage("other", "eco-trade"))
+	refreshed(t, freshStart(first), widgetUnmoved)
+	if len(discord.deleted) != 0 {
+		t.Fatalf("an empty widget list deleted %v", discord.deleted)
+	}
+}
+
+func TestWidgetSweepLeavesAnotherAuthorsMarkerAlone(t *testing.T) {
+	discord := &fakeWidgetDiscord{channels: []*discordgo.Channel{textChannel("c1", "eco-map")}}
+	picture := "same"
+	first := mapKeeper(t, discord, &picture)
+	refreshed(t, first, widgetPosted)
+	foreign := widgetMessage("foreign", "eco-net-negative")
+	foreign.Author = &discordgo.User{ID: "someone-else"}
+	discord.messages = append(discord.messages, foreign)
+	keeper := freshStart(first)
+	keeper.known = map[string]bool{"eco-map": true}
+	refreshed(t, keeper, widgetUnmoved)
+	if len(discord.deleted) != 0 {
+		t.Fatalf("deleted %v", discord.deleted)
 	}
 }
 
