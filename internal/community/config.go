@@ -236,7 +236,10 @@ var (
 	widgetHistoryPages int
 	// widgetFirstScanPages is the deeper search a keeper runs once after a start.
 	widgetFirstScanPages int
-	widgetRowLimit       int
+	// replyCardLimit is the most price cards one Discord reply carries. Past it
+	// the reply is text alone.
+	replyCardLimit int
+	widgetRowLimit int
 	// widgetDescriptionRunes is Discord's own cap on an embed description.
 	widgetDescriptionRunes int
 )
@@ -609,6 +612,7 @@ func knobs() []knob {
 		overridable(&widgetSourceBytes, "SIRENS_ECHO_WIDGET_SOURCE_BYTES", 4*1024*1024),
 		overridable(&widgetHistoryPages, "SIRENS_ECHO_WIDGET_HISTORY_PAGES", 3),
 		overridable(&widgetFirstScanPages, "SIRENS_ECHO_WIDGET_FIRST_SCAN_PAGES", 30),
+		overridable(&replyCardLimit, "SIRENS_ECHO_REPLY_CARD_LIMIT", 4),
 		overridable(&widgetRowLimit, "SIRENS_ECHO_WIDGET_ROWS", 10),
 		overridable(&widgetDescriptionRunes, "SIRENS_ECHO_WIDGET_DESCRIPTION_RUNES", 4096),
 		overridable(&shutdownNoticeGrace, "SIRENS_ECHO_SHUTDOWN_NOTICE_GRACE", 3*time.Second),
@@ -1129,6 +1133,9 @@ type Config struct {
 	// DiscordCommandsEnabled registers and serves application commands. Off by
 	// default because registering is a write to Discord's API.
 	DiscordCommandsEnabled bool
+	// FactImageBase is the card service a price reply attaches a picture from.
+	// Empty sends text alone.
+	FactImageBase string
 	// ContentWidgets serves the content commands. Off by default until the
 	// Postgres they write to is backed up.
 	ContentWidgets bool
@@ -1241,6 +1248,7 @@ func LoadConfig() (Config, error) {
 	cfg := Config{
 		Seed:           seed,
 		Widgets:        widgets,
+		FactImageBase:  strings.TrimSpace(os.Getenv("SIRENS_ECHO_FACT_IMAGE_BASE")),
 		RetireMessages: retired,
 		Definition:     definition,
 		DefinitionPath: definitionPath,

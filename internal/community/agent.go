@@ -1,6 +1,7 @@
 package community
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -1577,8 +1578,8 @@ func (a *Agent) runTurn(
 		return a.finishWithSnap(turnCtx, turn, progress, key)
 	}
 	// A confident tool pick answers from the tool's reply template, no model call.
-	if texts, ok := a.directUnlessMemberGame(turnCtx, memberLine, route, current.Content); ok {
-		return a.finishWithDirect(turnCtx, turn, texts)
+	if replies, ok := a.directUnlessMemberGame(turnCtx, memberLine, route, current.Content); ok {
+		return a.finishWithDirectCards(turnCtx, turn, replies)
 	}
 
 	progress.Stage(turnCtx, stagePhraseThinking)
@@ -2275,6 +2276,15 @@ func (t *discordMessageTurn) Unreact(_ context.Context, emoji string) error {
 
 func (t *discordMessageTurn) Reply(ctx context.Context, content string) error {
 	return t.send(ctx, content, nil)
+}
+
+// ReplyWithCards sends the text with its pictures beside it.
+func (t *discordMessageTurn) ReplyWithCards(ctx context.Context, content string, cards []replyCard) error {
+	files := make([]*discordgo.File, len(cards))
+	for index, card := range cards {
+		files[index] = &discordgo.File{Name: card.Name, ContentType: "image/png", Reader: bytes.NewReader(card.Data)}
+	}
+	return t.send(ctx, content, files)
 }
 
 // ReplyWithOverflow sends the message with the whole reply beside it.

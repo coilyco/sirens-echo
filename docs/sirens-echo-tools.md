@@ -30,7 +30,7 @@ skipped stage, fallback, or missing answer keeps all. `SIRENS_ECHO_JEV_DISABLE=s
 **It also picks one tool** (#8229): a choice per server over its tools, less
 `SIRENS_ECHO_JEV_SKIP_TOOLS`, plus `no_tool`. A top pick at 0.9, no rival at 0.5
 (`SIRENS_ECHO_JEV_GENERAL_SERVERS` never rival), and `SIRENS_ECHO_JEV_DIRECT_TOOLS` on answers from
-the tool's `_meta` template and vocabulary. `SIRENS_ECHO_JEV_DISABLE=tool` disables it. An argument
+the tool's `_meta` template and vocabulary. On Discord an item answer with no stage also attaches eco-app's card for it (`SIRENS_ECHO_FACT_IMAGE_BASE`, at most `SIRENS_ECHO_REPLY_CARD_LIMIT` per reply, else text alone, never on HTTP or MCP). `SIRENS_ECHO_JEV_DISABLE=tool` disables it. An argument
 marked `"evidence": true` adds the vocabulary names found in the message to the pick (COI-3279).
 
 **The room is a topic hint** (COI-5400): `SIRENS_ECHO_TOPIC_HINTS` is a comma list of

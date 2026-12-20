@@ -175,9 +175,26 @@ func formatTemplateValue(value any) (string, bool) {
 	}
 }
 
-// directToolReply calls route.jev's picked tool and renders its template, once
-// per item named. Any miss returns false and the turn takes the model path.
+// directReply is one rendered template and the item it answers for, which a
+// Discord reply may draw as a card. Item is empty when a card would mislead.
+type directReply struct {
+	Text string
+	Item string
+}
+
+// directToolReply is directToolReplyCards without the items.
 func (a *Agent) directToolReply(ctx context.Context, route RouteDecision, message string) ([]string, bool) {
+	replies, ok := a.directToolReplyCards(ctx, route, message)
+	texts := make([]string, len(replies))
+	for index, reply := range replies {
+		texts[index] = reply.Text
+	}
+	return texts, ok
+}
+
+// directToolReplyCards calls route.jev's picked tool and renders its template, once
+// per item named. Any miss returns false and the turn takes the model path.
+func (a *Agent) directToolReplyCards(ctx context.Context, route RouteDecision, message string) ([]directReply, bool) {
 	ctx, span := a.telemetry.StartSpan(ctx, "tool.direct")
 	defer span.End()
 	outcome := directOff
@@ -227,7 +244,7 @@ func (a *Agent) directToolReply(ctx context.Context, route RouteDecision, messag
 				len([]rune(template.Text)) <= maxTemplateReplyRunes {
 				outcome = directUnmatched
 				a.telemetry.Info(ctx, "tool.direct.unmatched", slog.String("server", server), slog.String("tool", toolName))
-				return []string{template.Text}, true
+				return []directReply{{Text: template.Text}}, true
 			}
 		}
 		outcome = directNeedsArgs
@@ -241,7 +258,7 @@ func (a *Agent) directToolReply(ctx context.Context, route RouteDecision, messag
 	}
 	// One call and one reply per item. A miss on any of them declines the whole
 	// turn, since a member answered for one item of two has the partial #8431 names.
-	replies := make([]string, 0, len(argSets))
+	replies := make([]directReply, 0, len(argSets))
 	for _, args := range argSets {
 		result, err := session.Call(ctx, name, args)
 		if err != nil || result.IsError {
@@ -253,11 +270,15 @@ func (a *Agent) directToolReply(ctx context.Context, route RouteDecision, messag
 			outcome = directIneligible
 			return nil, false
 		}
-		replies = append(replies, text)
+		replies = append(replies, directReply{Text: text, Item: cardItem(args)})
 	}
 	outcome = directAnswered
+	texts := make([]string, len(replies))
+	for index, reply := range replies {
+		texts[index] = reply.Text
+	}
 	// The reply is the tool's own text, so no name in it is the model's to mention.
-	noteToolSourced(ctx, replies...)
+	noteToolSourced(ctx, texts...)
 	a.telemetry.Info(ctx, "tool.direct.answered", slog.String("server", server), slog.String("tool", toolName), slog.Int("items", len(replies)))
 	return replies, true
 }
@@ -297,14 +318,44 @@ func cachedTool(listings []CachedServerTools, server, toolName string) *mcp.Tool
 	return nil
 }
 
+// cardItem is the item a price card shows. A stage-priced answer gets none,
+// since the card carries the item's general price and would contradict it.
+func cardItem(args map[string]any) string {
+	if stage, ok := args["stage"]; ok && stage != nil {
+		return ""
+	}
+	item, _ := args["item"].(string)
+	return strings.TrimSpace(item)
+}
+
 // finishWithDirect delivers template replies, one message each. A thread and an
 // HTTP or MCP turn take one reply, so they get the texts joined.
 func (a *Agent) finishWithDirect(ctx context.Context, turn turnIO, texts []string) error {
-	if single, ok := turn.(singleReply); (ok && single.SingleReply()) || a.summaryTarget(turn) != "" {
-		texts = []string{strings.Join(texts, "\n")}
+	replies := make([]directReply, len(texts))
+	for index, text := range texts {
+		replies[index] = directReply{Text: text}
 	}
-	for _, text := range texts {
-		if err := a.deliverOrReport(ctx, turn, text, nothingWithheld); err != nil {
+	return a.finishWithDirectCards(ctx, turn, replies)
+}
+
+// finishWithDirectCards is finishWithDirect where a Discord reply may carry a
+// card per item.
+func (a *Agent) finishWithDirectCards(ctx context.Context, turn turnIO, replies []directReply) error {
+	texts := make([]string, len(replies))
+	for index, reply := range replies {
+		texts[index] = reply.Text
+	}
+	single, isSingle := turn.(singleReply)
+	if (isSingle && single.SingleReply()) || a.summaryTarget(turn) != "" {
+		texts, replies = []string{strings.Join(texts, "\n")}, nil
+	}
+	cards := a.priceCards(ctx, turn, replies)
+	for index, text := range texts {
+		sendCtx := ctx
+		if card := cards[index]; card != nil {
+			sendCtx = withReplyCards(ctx, []replyCard{*card})
+		}
+		if err := a.deliverOrReport(sendCtx, turn, text, nothingWithheld); err != nil {
 			return err
 		}
 	}
