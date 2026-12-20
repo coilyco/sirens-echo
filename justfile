@@ -82,14 +82,6 @@ flags *ARGS:
 flags-check *ARGS:
     @go run ./cmd/sirens-echo-flags --check "$@"
 
-# Regenerate the agent's own-authority skill from the deployed guardfile.
-guardfile-skill *ARGS:
-    @go run ./cmd/sirens-echo-guardfile --guardfile ../../coilyco-bridge/deploy/services/sirens-echo/forgejo-mcp.mcp.kdl "$@"
-
-# Fail when the own-authority skill is stale against the deployed guardfile.
-guardfile-skill-check *ARGS:
-    @go run ./cmd/sirens-echo-guardfile --check --guardfile ../../coilyco-bridge/deploy/services/sirens-echo/forgejo-mcp.mcp.kdl "$@"
-
 # Load already-baked bundles and fail on one that did not compose.
 role-load *ARGS:
     @go run ./cmd/sirens-echo-prompt --bundles agent/bundles "$@"

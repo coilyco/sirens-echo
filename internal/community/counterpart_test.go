@@ -164,19 +164,6 @@ func TestAHumanTurnIsNotMarked(t *testing.T) {
 	}
 }
 
-// An admitted counterpart widens the requester set, so execution has to refuse.
-func TestAdmittingAnAgentDisablesExecution(t *testing.T) {
-	t.Parallel()
-	policy := &AccessPolicy{
-		Schema:         accessPolicySchema,
-		DirectMessages: DirectMessageAccess{Allow: []string{"318190481467244544"}},
-		Agents:         AgentAccess{Allow: []string{"777"}},
-	}
-	if err := CheckExecutionAdmission(policy); err == nil {
-		t.Error("execution stayed enabled with a counterpart agent admitted")
-	}
-}
-
 // A bound that only moves a counter is a bound nobody can see fire, and a
 // runaway is a shape rather than a count.
 func TestBothAgentRefusalsCarryAReasonAndNoIdentifier(t *testing.T) {

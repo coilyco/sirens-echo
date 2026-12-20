@@ -180,7 +180,7 @@ func TestCapabilityDocDoesNotDenyWorkTheHarnessCanRun(t *testing.T) {
 		t.Skip("no capability.md makes the no-background-work claim")
 	}
 	for kind := range JobKinds {
-		if kind == "echo" || kind == "ward-exec" {
+		if kind == "echo" {
 			continue
 		}
 		t.Errorf("JobKinds declares %q, which is work that outlives a reply; %v "+

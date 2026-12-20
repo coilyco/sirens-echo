@@ -44,7 +44,7 @@ citations on purpose.**
 * **Tool execution** - sequential. A transport error ends the turn, and a tool's own error goes back to the model (`ProxyClient.Complete`).
 * **Reply size** - 1800 characters (`ParseReply`).
 * **History supplied** - 12 messages (`agents/echo/definition.yaml`).
-* **Job kinds** - `echo` and `ward-exec` only (`JobKinds`).
+* **Job kinds** - `echo` only (`JobKinds`).
 
 **Nothing schedules a turn**, so no reply may describe work continuing after it is sent. A reply
 carrying the model's own unparsed tool-call markup is **refused rather than stripped**, because
@@ -60,33 +60,6 @@ tool**. **The asynchronous job surface is real in the binary and left out of the
 because nothing in the deployed Echo values enables a job store for this lane. Sirens Deep is not
 covered, loading `coilyco-general` and never seeing this policy root, **so the same defect can recur
 there against a different file**.
-
-## Knowing its own authority
-
-Sirens Deep can describe what it is allowed to do without being handed prose that drifts from the
-deployed boundary. **A hand-written skill describing a guardfile is a description of a document, not a
-description of live authority**, and **an agent confidently misdescribing its own boundaries on a
-permanent public recording is worse than one that declines to describe them**. So `just guardfile-skill`
-parses the deployed guardfile and writes `.agents/skills/coilyco-general/references/guardfile.md`,
-inside Deep's `local_skill_roots`.
-
-**Deny by absence is the interesting half.** The agent already sees its granted tools as schemas; what a
-tool list cannot show is the shape of the denial: every path is fixed to one repository with no owner or
-repository argument to redirect, and edits and deletes are denied **by absence** rather than by a rule
-saying no. **Absence is the part worth teaching, because there is no exception to find and nothing to
-argue with**, so the skill tells the agent to say "I do not have it" rather than reason about whether
-something unlisted would be permitted.
-
-The rendered skill carries a digest of its source and `just guardfile-skill-check` fails when the
-tracked skill no longer matches. **But the guardfile lives in the private `coilyco-bridge/deploy` and
-this repository is public**, so the check cannot run in this repository's CI, **and vendoring a copy
-here would recreate the drift the generator exists to remove**. The verification has to run **where the
-guardfile changes**, and the generator takes a `--guardfile` path so it can run from either side.
-**Until the deploy-side hook lands, drift is caught by whoever runs the check, not by a gate.** This is
-knowledge about authority, not authority. **Four layers hold the boundary** - network controls, the guardfile
-KDL, harness config, and prose instruction - **and the KDL is the layer worth teaching**, because
-network controls cannot be shown, harness config is YAML anyone could have written, and prose does not
-hold under pressure.
 
 ## Exception taxonomy
 

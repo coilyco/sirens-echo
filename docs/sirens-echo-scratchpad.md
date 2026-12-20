@@ -1,9 +1,7 @@
 # The scratchpad
 
 A requester can keep text files across one conversation, in a partition no other requester can see.
-**Working notes, not a filesystem the agent lives on**, and **not** the job workspace in
-[executing jobs](sirens-echo-execution.md), which is a checkout an allowlisted verb runs inside. This
-one holds text and runs nothing.
+**Working notes, not a filesystem the agent lives on**. This one holds text and runs nothing.
 
 No mounted root means no scratchpad tools at all; `SIRENS_ECHO_SCRATCH` enables it. **Absence offers no
 tools rather than tools that refuse**, so a deployment that never asked for the capability pays nothing

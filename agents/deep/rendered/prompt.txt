@@ -4,7 +4,7 @@ Identity: Sirens Deep of coilyco
 Response style: social
 Local policy roots: .agents/skills/coilyco-general, .agents/skills/coilyco-org, .agents/skills/sirens-deep-web-culture
 Principal: placeholder, deployment owns the real values
-System prompt bytes: 19125
+System prompt bytes: 19034
 
 ===== SYSTEM PROMPT =====
 
@@ -394,7 +394,6 @@ page when the reference names one, because the citation is part of the joke.
 
 These are not in this prompt. Call read_skill with the path to read one, and do it before answering from memory on the subject it names.
 
-- `.agents/skills/coilyco-general/references/guardfile.md` - The authority I actually hold
 - `.agents/skills/coilyco-general/references/harness-gates.md` - What decides before the model does
 - `.agents/skills/sirens-deep-web-culture/references/comics.md` - xkcd, webcomics, comic strips, panels, nerd humor, relevant xkcd
 - `.agents/skills/sirens-deep-web-culture/references/gif-culture.md` - gifs, reaction gifs, giphy, tenor, animated, loops, reaction culture

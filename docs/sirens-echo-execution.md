@@ -1,44 +1,6 @@
-# Executing jobs
+# Turns past the reply
 
-A job can check out a repository and run one allowlisted verb against it, in a workspace no other job
-can see. **This is the unit with the largest blast radius, so what it relaxes is stated rather than
-discovered.** No workspace root means no execution at all, which is the shipped posture, and no
-code reads a workspace root from the environment today.
-
-Items 5 through 8, per-requester authority and attribution, were not approved, and the consequence is
-plain: **every job runs under pod authority with no per-requester attribution.** That was acceptable
-while admission was a direct-message allowlist of one account, **because the requester set and the
-trusted principal were the same person**. `CheckExecutionAdmission` makes that a gate rather than a
-comment: with no grant table it refuses any surface wider than one account, whether a guild entry,
-several direct-message accounts, an admitted counterpart agent, the environment path's open-DM
-widening, or no policy. **A declared grant table is what that rule stood in for**, so once it exists a
-wider surface is bounded by grants, and the guard then asks only that some principal be granted
-`ward-exec`, **since a table granting it to nobody would start a runner that can never run**.
-
-* **Wall clock** - one command is bounded inside the job's own budget and the job by the runner: two
-  ceilings, the inner one shorter.
-* **Output** - capped before it is read into memory, with truncation recorded. **Command output never
-  reaches the outcome phrase**, so no build log becomes a reply and no token in a log becomes a message.
-* **Verbs** - a closed set, because a verb is a capability and widening it is a reviewed act here.
-* **Repositories** - a closed set mapping a name to a clone URL, because **an arbitrary URL would make
-  the workspace a fetch-anything surface**.
-* **Environment** - a command gets an explicit environment rather than this process's own, **so it
-  inherits no token the runtime holds**.
-
-**One directory per job**, named by job id, created on start and removed on every exit path including
-failure, cancellation, and panic. A leftover from a previous attempt is cleared rather than reused, so
-an attempt starts from a known state, two jobs never share one because the path derives from an id
-unique by construction, and removal is idempotent because a terminal state can be reached more than one
-way.
-
-**A process cannot bound its own egress.** What a job may reach is a deployment concern enforced by
-NetworkPolicy and the egress proxy, and this repository can only decline to hand a command any
-credential: **saying otherwise here would be claiming a boundary that is not held**. Execution also
-needs a writable workspace volume, which relaxes `readOnlyRootFilesystem` for that path alone, while
-capabilities stay dropped and no exec surface is added to the pod. The executor still shells out to `ward`,
-which is retired and absent from the shipped image, and **there is no second path**: `CommandRunner` is
-an interface so the executor is testable without one, and `WardCommandRunner` is the only implementation
-that runs anything.
+What a turn promises, what it must not claim, and what a restart does to it. The job runner runs the `echo` kind only: the repository-checkout kind and its `ward` runner were removed (COI-5490).
 
 ## Work continuing past the turn
 

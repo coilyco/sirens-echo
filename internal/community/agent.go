@@ -413,10 +413,7 @@ func (a *Agent) buildJobRunner() error {
 	if a.turns, err = openTurnLog(a.cfg, store); err != nil {
 		return err
 	}
-	executors, err := buildExecutingKinds(a.cfg, a.access, a.telemetry)
-	if err != nil {
-		return err
-	}
+	executors := DefaultJobExecutors()
 	reporter := newDiscordJobReporter(a.session)
 	a.jobs = &JobRunner{
 		Store:           store,
