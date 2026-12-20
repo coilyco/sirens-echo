@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/bwmarrin/discordgo"
@@ -25,6 +26,19 @@ type fakeWidgetDiscord struct {
 	deleted    []string
 	// failAfter fails every history read past that many served pages, 0 never.
 	failAfter, pagesServed int
+	// slowAfter makes each history read past that many served pages wait out its
+	// context, as a rate-limited one does. 0 never.
+	slowAfter int
+}
+
+// requestContext is the context a REST option carries, as discordgo would see it.
+func requestContext(options []discordgo.RequestOption) context.Context {
+	request, _ := http.NewRequest(http.MethodGet, "http://discord.invalid", nil)
+	config := &discordgo.RequestConfig{Request: request}
+	for _, option := range options {
+		option(config)
+	}
+	return config.Request.Context()
 }
 
 func unknown(code int) error {
@@ -52,7 +66,12 @@ func (f *fakeWidgetDiscord) ChannelMessage(_, id string, _ ...discordgo.RequestO
 	return nil, unknown(discordgo.ErrCodeUnknownMessage)
 }
 
-func (f *fakeWidgetDiscord) ChannelMessages(_ string, limit int, before, _, _ string, _ ...discordgo.RequestOption) ([]*discordgo.Message, error) {
+func (f *fakeWidgetDiscord) ChannelMessages(_ string, limit int, before, _, _ string, options ...discordgo.RequestOption) ([]*discordgo.Message, error) {
+	if f.slowAfter > 0 && f.pagesServed >= f.slowAfter {
+		ctx := requestContext(options)
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
 	if f.historyErr != nil {
 		return nil, f.historyErr
 	}
@@ -76,7 +95,10 @@ func (f *fakeWidgetDiscord) ChannelMessageSendComplex(_ string, data *discordgo.
 	return message, nil
 }
 
-func (f *fakeWidgetDiscord) ChannelMessageEditComplex(edit *discordgo.MessageEdit, _ ...discordgo.RequestOption) (*discordgo.Message, error) {
+func (f *fakeWidgetDiscord) ChannelMessageEditComplex(edit *discordgo.MessageEdit, options ...discordgo.RequestOption) (*discordgo.Message, error) {
+	if err := requestContext(options).Err(); err != nil {
+		return nil, err
+	}
 	f.edits++
 	message, err := f.ChannelMessage(edit.Channel, edit.ID)
 	if err == nil {
@@ -638,5 +660,21 @@ func TestFirstScanThatTimesOutBeforeFindingItsMessageNeitherPostsNorRestarts(t *
 	}
 	if discord.pagesServed-served > 2 || discord.sends != 0 {
 		t.Fatalf("retry read %d pages, sends %d", discord.pagesServed-served, discord.sends)
+	}
+}
+
+func TestFirstScanLeavesTimeForTheWriteWhenHistoryReadsAreSlow(t *testing.T) {
+	discord := deepChannel(3)
+	discord.slowAfter = 1
+	defer func(old time.Duration) { widgetWriteReserve = old }(widgetWriteReserve)
+	widgetWriteReserve = 150 * time.Millisecond
+	picture := "first"
+	keeper := mapKeeper(t, discord, &picture)
+	ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
+	defer cancel()
+	picture = "second"
+	outcome, err := keeper.refresh(ctx)
+	if err != nil || outcome != widgetEdited || discord.edits != 1 {
+		t.Fatalf("outcome %v, err %v, edits %d: the cleanup scan spent the time the write needed", outcome, err, discord.edits)
 	}
 }
