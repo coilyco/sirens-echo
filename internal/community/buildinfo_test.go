@@ -33,7 +33,7 @@ func TestSystemPromptNamesTheBuildRevisionWhenStamped(t *testing.T) {
 	prompt := BuildSystemPrompt(neutralDefinition(), PlaceholderPrincipal, "", "policy")
 	for _, expected := range []string{
 		sampleRevision,
-		"src/commit/" + sampleRevision + "/<path>",
+		"blob/" + sampleRevision + "/<path>",
 		"names the code actually running",
 	} {
 		if !strings.Contains(prompt, expected) {
@@ -50,7 +50,7 @@ func TestSystemPromptNamesTheBuildRevisionWhenStamped(t *testing.T) {
 func TestSystemPromptOmitsTheRevisionWhenUnstamped(t *testing.T) {
 	withRevision(t, "")
 	prompt := BuildSystemPrompt(neutralDefinition(), PlaceholderPrincipal, "", "policy")
-	for _, forbidden := range []string{"This build is commit", "src/commit/"} {
+	for _, forbidden := range []string{"This build is commit", "blob/"} {
 		if strings.Contains(prompt, forbidden) {
 			t.Errorf("an unstamped prompt still carries %q", forbidden)
 		}
@@ -68,7 +68,7 @@ func TestRevisionPolicyPinsACommitRatherThanABranch(t *testing.T) {
 	if strings.Contains(section, "/src/branch/") {
 		t.Error("the revision section offers a branch link, which is not the running build")
 	}
-	if !strings.Contains(section, "/src/commit/") {
+	if !strings.Contains(section, "/blob/") {
 		t.Error("the revision section does not offer a commit-pinned link")
 	}
 }

@@ -195,12 +195,6 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	// Unconditional, because it needs no configuration and a tool shipped dark
 	// behind an unset switch is a tool nobody has.
 	extras = append(extras, &CalculatorProvider{})
-	if cfg.RepoInventoryOrg != "" && cfg.RepoInventoryURL != "" {
-		extras = append(extras, &RepoInventoryProvider{
-			BaseURL: cfg.RepoInventoryURL,
-			Org:     cfg.RepoInventoryOrg,
-		})
-	}
 	if len(extras) > 0 {
 		modelTools = &CompositeProvider{Providers: append([]ToolProvider{tools}, extras...)}
 	}

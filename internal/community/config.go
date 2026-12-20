@@ -423,12 +423,6 @@ var (
 	defaultRateLimiterCapacity int
 	// maxHTTPBody bounds one inbound request body.
 	maxHTTPBody int
-	// maxRepoInventoryEntries bounds one listing, so a large organization
-	// cannot fill a tool result on its own.
-	maxRepoInventoryEntries int
-	// maxRepoFileBytes bounds one file read, so a large source file cannot fill
-	// a tool result on its own.
-	maxRepoFileBytes int
 	// maxSkillpackBytes bounds the concatenated policy roots, which become the
 	// system prompt and are read once at construction.
 	maxSkillpackBytes int
@@ -687,8 +681,6 @@ func knobs() []knob {
 
 		overridable(&defaultRateLimiterCapacity, "SIRENS_ECHO_RATE_LIMITER_CAPACITY", 4096),
 		overridable(&maxHTTPBody, "SIRENS_ECHO_HTTP_BODY_BYTES", 64<<10),
-		overridable(&maxRepoInventoryEntries, "SIRENS_ECHO_REPO_INVENTORY_ENTRIES", 100),
-		overridable(&maxRepoFileBytes, "SIRENS_ECHO_REPO_FILE_BYTES", 64*1024),
 
 		overridable(&coalesceCapacity, "SIRENS_ECHO_COALESCE_CAPACITY", 200),
 		overridable(&coalesceWindow, "SIRENS_ECHO_COALESCE_WINDOW", 25*time.Second),
@@ -1173,11 +1165,6 @@ type Config struct {
 	// JobStoreDSN points the store at Postgres instead of a directory. It is a
 	// credential, so it is never logged.
 	JobStoreDSN string
-	// RepoInventoryURL and RepoInventoryOrg name the forge and organization the
-	// inventory lists. Either empty offers no tool.
-	RepoInventoryURL string
-	// The read is unauthenticated, so it sees public repositories only.
-	RepoInventoryOrg string
 	// ScratchDir mounts the per-requester scratchpad. Empty offers no scratchpad
 	// tools at all. See docs/sirens-echo-scratchpad.md.
 	ScratchDir string
@@ -1299,8 +1286,6 @@ func LoadConfig() (Config, error) {
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		JobStoreDir:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE")),
 		JobStoreDSN:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE_DSN")),
-		RepoInventoryURL:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_REPO_INVENTORY_URL")),
-		RepoInventoryOrg:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_REPO_INVENTORY_ORG")),
 		ScratchDir:            strings.TrimSpace(os.Getenv("SIRENS_ECHO_SCRATCH")),
 		PhrasesPath:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_PHRASES")),
 		TuningApplied:         tuningApplied,
