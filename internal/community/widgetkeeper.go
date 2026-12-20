@@ -29,7 +29,13 @@ type widgetDiscord interface {
 	ChannelMessages(channelID string, limit int, beforeID, afterID, aroundID string, options ...discordgo.RequestOption) ([]*discordgo.Message, error)
 	ChannelMessageSendComplex(channelID string, data *discordgo.MessageSend, options ...discordgo.RequestOption) (*discordgo.Message, error)
 	ChannelMessageEditComplex(edit *discordgo.MessageEdit, options ...discordgo.RequestOption) (*discordgo.Message, error)
+	ChannelMessageDelete(channelID, messageID string, options ...discordgo.RequestOption) error
 }
+
+// widgetFirstScanFactor deepens the first search after a start. A busy channel
+// pushes a widget's message past widgetHistoryPages, and a restart would then
+// post a second copy beside it.
+const widgetFirstScanFactor = 10
 
 type widgetOutcome string
 
@@ -50,6 +56,16 @@ type widgetKeeper struct {
 	guilds  []string
 
 	selfID, channelID, messageID string
+
+	// known holds every configured widget name. A marker outside it belongs to a
+	// retired widget. It stays nil, and nothing is swept, when none are configured.
+	known map[string]bool
+	// scanned is set once the deep search has run, and stale holds what it found
+	// beside the held message until a write has landed.
+	scanned bool
+	stale   []*discordgo.Message
+	// swept counts messages deleted since runWidget last read it.
+	swept int
 }
 
 // refresh brings the message up to date. Source and image are read first, so a
@@ -86,9 +102,11 @@ func (k *widgetKeeper) refresh(ctx context.Context) (widgetOutcome, error) {
 			return widgetFailed, k.forgetGone(err)
 		}
 		k.messageID = sent.ID
+		k.sweep(ctx)
 		return widgetPosted, nil
 	}
 	if widgetUnchanged(held.Embeds[0], embed) {
+		k.sweep(ctx)
 		return widgetUnmoved, nil
 	}
 	if _, err := k.discord.ChannelMessageEditComplex(&discordgo.MessageEdit{
@@ -96,6 +114,7 @@ func (k *widgetKeeper) refresh(ctx context.Context) (widgetOutcome, error) {
 	}, discordgo.WithContext(ctx)); err != nil {
 		return widgetFailed, k.forgetGone(err)
 	}
+	k.sweep(ctx)
 	return widgetEdited, nil
 }
 
@@ -264,16 +283,30 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 			k.messageID = ""
 		}
 	}
+	pages := widgetHistoryPages
+	if !k.scanned {
+		pages *= widgetFirstScanFactor
+	}
+	var held *discordgo.Message
+	var stale []*discordgo.Message
 	before := ""
-	for range widgetHistoryPages {
+	for range pages {
 		page, err := k.discord.ChannelMessages(k.channelID, threadPrefillPage, before, "", "", discordgo.WithContext(ctx))
 		if err != nil {
 			return nil, fmt.Errorf("read channel history: %w", err)
 		}
 		for _, message := range page {
-			if k.owns(message) {
-				k.messageID = message.ID
-				return message, nil
+			switch {
+			case k.owns(message) && held == nil:
+				held = message
+			case k.owns(message) || k.retired(message):
+				stale = append(stale, message)
+			}
+			// A later start finds the held message first, so only the first scan
+			// reads on for what it left behind.
+			if held != nil && k.scanned {
+				k.messageID = held.ID
+				return held, nil
 			}
 		}
 		if len(page) < threadPrefillPage {
@@ -281,7 +314,45 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 		}
 		before = page[len(page)-1].ID
 	}
-	return nil, nil
+	k.scanned = true
+	k.stale = stale
+	if held != nil {
+		k.messageID = held.ID
+	}
+	return held, nil
+}
+
+// sweep deletes what the first scan found beside the held message: older copies
+// of this widget, and messages of a widget no longer configured. It runs after a
+// write has landed, so a failed write never leaves the channel with none.
+func (k *widgetKeeper) sweep(ctx context.Context) {
+	remaining := k.stale[:0]
+	for _, message := range k.stale {
+		if message.ID == k.messageID {
+			continue
+		}
+		err := k.discord.ChannelMessageDelete(k.channelID, message.ID, discordgo.WithContext(ctx))
+		switch {
+		case err == nil:
+			k.swept++
+		case discordCode(err) == discordgo.ErrCodeUnknownMessage:
+		default:
+			remaining = append(remaining, message)
+		}
+	}
+	k.stale = remaining
+}
+
+// retired reports a message this bot posted for a widget that is no longer
+// configured. It is false for every message when no widget is configured, so a
+// config that failed to load deletes nothing.
+func (k *widgetKeeper) retired(message *discordgo.Message) bool {
+	if len(k.known) == 0 || message == nil || message.Author == nil || message.Author.ID != k.selfID ||
+		len(message.Embeds) != 1 || message.Embeds[0].Footer == nil {
+		return false
+	}
+	name, found := strings.CutPrefix(message.Embeds[0].Footer.Text, widgetMarkerPrefix)
+	return found && !k.known[name]
 }
 
 func (k *widgetKeeper) owns(message *discordgo.Message) bool {
@@ -323,11 +394,15 @@ func (a *Agent) keepWidgets(ctx context.Context) func() {
 			}
 		}
 	}
+	known := make(map[string]bool, len(a.cfg.Widgets))
+	for _, widget := range a.cfg.Widgets {
+		known[widget.Name] = true
+	}
 	running, cancel := context.WithCancel(ctx)
 	var group sync.WaitGroup
 	for _, widget := range a.cfg.Widgets {
 		keeper := &widgetKeeper{
-			widget: widget, discord: a.session, guilds: guilds,
+			widget: widget, discord: a.session, guilds: guilds, known: known,
 			http: &http.Client{Timeout: widgetTimeout},
 		}
 		if a.tools != nil {
@@ -369,6 +444,11 @@ func (a *Agent) runWidget(ctx context.Context, keeper *widgetKeeper) {
 			if discordCode(err) == oldEditCap {
 				wait = max(wait, widgetEditCooldown)
 			}
+		}
+		if keeper.swept > 0 {
+			a.telemetry.Info(ctx, "widget.swept",
+				slog.String("widget", keeper.widget.Name), slog.Int("deleted", keeper.swept))
+			keeper.swept = 0
 		}
 		switch {
 		case outcome == widgetPosted || outcome == widgetEdited:
