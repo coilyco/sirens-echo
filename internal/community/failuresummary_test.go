@@ -80,6 +80,19 @@ func TestEveryProxyReturnLeftInStageFailedHasItsOwnReason(t *testing.T) {
 	}
 }
 
+func TestAFailedReplySendHasItsOwnReason(t *testing.T) {
+	t.Parallel()
+	refused := &undeliveredReply{err: errors.New(summarySecret)}
+	if got := errorSummary(refused); !strings.HasPrefix(got, "reason=reply_undelivered chain=") {
+		t.Errorf("summary = %q", got)
+	}
+	// A sentinel under the wrapper is the more specific answer and keeps it.
+	late := &undeliveredReply{err: context.DeadlineExceeded}
+	if got := summaryReason(late); got != "deadline_exceeded" {
+		t.Errorf("reason = %q, want deadline_exceeded", got)
+	}
+}
+
 func TestTurnStageFailedLogCarriesTheSummaryAndNotTheText(t *testing.T) {
 	telemetry, _, logs := jobTelemetry(t)
 	agent := failingAgent(fmt.Errorf("%s: %w", summarySecret, ErrNoChoices))
