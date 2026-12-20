@@ -111,6 +111,9 @@ func (a *Agent) postRepealDetail(channelID, slug string, alert repealAlert) {
 	defer a.background.Done()
 	ctx, cancel := context.WithTimeout(context.Background(), 4*lawTextTimeout)
 	defer cancel()
+	if a.writeBlocked(ctx, channelID, "repeal.detail") {
+		return
+	}
 	var law *lawTextResponse
 	read, err := a.fetchRepealedLaw(ctx, alert.law)
 	if err == nil {

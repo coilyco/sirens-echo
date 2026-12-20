@@ -1043,6 +1043,8 @@ type Config struct {
 	Seed SeedConfig
 	// Widgets are the channel messages kept current by editing. None is off.
 	Widgets []Widget
+	// RetireMessages are this bot's own past messages deleted once at start.
+	RetireMessages []RetiredMessage
 	// SlackEnabled starts the Slack transport. See docs/sirens-echo-transports.md.
 	SlackEnabled bool
 	// SlackBotToken and SlackAppToken are the xoxb- and xapp- tokens. Neither has a default.
@@ -1210,8 +1212,12 @@ func LoadConfig() (Config, error) {
 		return Config{}, err
 	}
 	var widgets []Widget
+	var retired []RetiredMessage
 	if path := strings.TrimSpace(os.Getenv("SIRENS_ECHO_WIDGETS")); path != "" {
 		if widgets, err = LoadWidgets(path); err != nil {
+			return Config{}, err
+		}
+		if retired, err = LoadRetiredMessages(path); err != nil {
 			return Config{}, err
 		}
 	}
@@ -1232,6 +1238,7 @@ func LoadConfig() (Config, error) {
 	cfg := Config{
 		Seed:           seed,
 		Widgets:        widgets,
+		RetireMessages: retired,
 		Definition:     definition,
 		DefinitionPath: definitionPath,
 		InstanceName:   instanceName,

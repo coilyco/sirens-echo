@@ -114,7 +114,7 @@ unreadable channel history never posts a second copy. An edit happens only when 
 Posts are silent and mention nobody. Tool values carry player-written names, so game markup is
 stripped, Discord markdown escaped, and each value kept to one line. Discord refuses further edits
 (code 30046) to an old message edited too often, without publishing the number, so a refusal pauses
-that widget for an hour. Run one replica per widgets file. The first search after a start reads ten times further back, then deletes this bot's older copies and messages of widgets no longer configured, and none when no widget is configured.
+that widget for an hour. Run one replica per widgets file. The first search after a start reads ten times further back, then deletes this bot's older copies and messages of widgets no longer configured, and none when no widget is configured. A widgets file may list `retire_messages` (channel and message ids), the bot's own past messages deleted at each start until the entry is removed. A widget aimed at a `feed_channels` channel of the access policy writes nothing.
 
 ## See also
 

@@ -18,11 +18,14 @@ const accessPolicySchema = "coilyco-harness.access.v1"
 type accessReason string
 
 const (
-	accessAllowed        accessReason = "allowed"
-	accessDeniedBlocked  accessReason = "denied_blocked"
-	accessDeniedDM       accessReason = "denied_dm"
-	accessDeniedGuild    accessReason = "denied_guild"
-	accessDeniedChannel  accessReason = "denied_channel"
+	accessAllowed       accessReason = "allowed"
+	accessDeniedBlocked accessReason = "denied_blocked"
+	accessDeniedDM      accessReason = "denied_dm"
+	accessDeniedGuild   accessReason = "denied_guild"
+	accessDeniedChannel accessReason = "denied_channel"
+	// accessDeniedFeed is a summon in a feed channel, which Echo reads and
+	// never answers in.
+	accessDeniedFeed     accessReason = "denied_feed"
 	accessDeniedMember   accessReason = "denied_member"
 	accessNeedsThreadRef accessReason = "needs_thread_lookup"
 	accessDeniedExchange accessReason = "denied_agent_exchange"
@@ -86,6 +89,9 @@ type GuildAccess struct {
 	Users    Allowlist       `yaml:"users"`
 	Roles    []string        `yaml:"roles"`
 	Rate     *GuildRateLimit `yaml:"rate_limit"`
+	// FeedChannels are write-blocked: Echo may read them as data, and never
+	// answers, posts, reacts, or keeps a widget there, even when mentioned.
+	FeedChannels []string `yaml:"feed_channels"`
 
 	// StaffRoles adjusts content posture and grants nothing. It is deliberately
 	// not Roles, so the two axes cannot be confused in a config diff.
@@ -193,6 +199,7 @@ func (p *AccessPolicy) validate() error {
 func (g *GuildAccess) validate() error {
 	ids := append([]string{g.ID}, g.Roles...)
 	ids = append(ids, g.StaffRoles...)
+	ids = append(ids, g.FeedChannels...)
 	if !g.Channels.All {
 		ids = append(ids, g.Channels.IDs...)
 	}
@@ -202,6 +209,11 @@ func (g *GuildAccess) validate() error {
 	for _, id := range ids {
 		if !discordSnowflake.MatchString(id) {
 			return fmt.Errorf("access policy IDs must be numeric snowflakes, got %q", id)
+		}
+	}
+	for _, feed := range g.FeedChannels {
+		if !g.Channels.All && g.Channels.Permits(feed) {
+			return fmt.Errorf("guild %q lists channel %q as both answered and a feed", g.ID, feed)
 		}
 	}
 	if g.Channels.empty() {
@@ -309,6 +321,8 @@ func (p *AccessPolicy) Evaluate(
 		return accessDecision{Reason: accessDeniedMember, Guild: guild}
 	}
 	switch {
+	case guild.feed(origin.ChannelID):
+		return accessDecision{Reason: accessDeniedFeed, Guild: guild}
 	case guild.Channels.Permits(origin.ChannelID):
 		return accessDecision{Reason: accessAllowed, Guild: guild}
 	case knownChannels != nil && knownChannels(origin.ChannelID):
@@ -375,7 +389,33 @@ func (g *GuildAccess) PermitsChannel(id string) bool {
 	if g == nil {
 		return false
 	}
-	return g.Channels.Permits(id)
+	return !g.feed(id) && g.Channels.Permits(id)
+}
+
+func (g *GuildAccess) feed(id string) bool {
+	if g == nil {
+		return false
+	}
+	for _, feed := range g.FeedChannels {
+		if feed == id {
+			return true
+		}
+	}
+	return false
+}
+
+// WriteBlocked reports whether a channel is a feed in any guild. Nil-safe, so
+// a deployment with no policy blocks nothing.
+func (p *AccessPolicy) WriteBlocked(channelID string) bool {
+	if p == nil || channelID == "" {
+		return false
+	}
+	for index := range p.Guilds {
+		if p.Guilds[index].feed(channelID) {
+			return true
+		}
+	}
+	return false
 }
 
 // synthesizeAccessPolicy builds the equivalent policy for a deployment still
