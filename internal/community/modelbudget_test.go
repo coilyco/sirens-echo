@@ -124,7 +124,7 @@ func TestTheShippedDefinitionsDoNotShareACeiling(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load the Echo definition: %v", err)
 	}
-	deep, err := LoadDefinition(filepath.Join("..", "..", "agents", "deep", "definition.yaml"))
+	deep, err := LoadDefinition(filepath.Join("testdata", "social-profile.definition.yaml"))
 	if err != nil {
 		t.Fatalf("load the Deep definition: %v", err)
 	}

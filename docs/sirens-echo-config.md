@@ -4,9 +4,8 @@ What a definition pins, what the deployment supplies, and what the service will 
 
 ## Definitions and deployment variables
 
-`agents/echo/definition.yaml` pins the neutral Community policy and
-`agents/deep/definition.yaml` the social coilyco general-purpose policy. Each pins audit attribution,
-response style, optional channel, history budget, local policy roots, and optional MCP roster. **Neither pins a backend model or loads a behavioral role or seat**, and the
+`agents/echo/definition.yaml` pins the neutral Community policy. It pins audit attribution,
+response style, optional channel, history budget, local policy roots, and optional MCP roster. **It pins no backend model or loads a behavioral role or seat**, and the
 audit role never reaches the model prompt.
 
 Agent Proxy is the inference transport: deployment reads the selected `<namespace>/<alias>` route from
@@ -19,7 +18,7 @@ style-aware repair with tools disabled, **then fails closed before Discord deliv
   the token and channel requirements while retaining the HTTP turn path, and `SIRENS_ECHO_INSTANCE` sets
   a distinct lowercase service name for telemetry.
 * `SIRENS_ECHO_ROLE` selects the baked bundle a `composed: true` definition loads, from
-  `SIRENS_ECHO_BUNDLE_DIR`. Echo names `manager`, Deep names `advocate`, **and there is no default**.
+  `SIRENS_ECHO_BUNDLE_DIR`. Echo names `manager`, **and there is no default**.
 * `SIRENS_ECHO_PRINCIPAL_HANDLE` and `SIRENS_ECHO_PRINCIPAL_USER_ID` name the one speaker the prompt
   trusts. **Set both or neither**: a half-configured principal stops the process, and an unset one
   renders no identity signals at all.
@@ -57,9 +56,7 @@ rate pack measure**; the pattern set is still shared, so the two cannot drift.
 an aspiration in the grammar of a shipped capability, as in "the system is now processing these requests
 sequentially", **and a prohibition on inventing tools does not reach that sentence, because it names no
 tool**. **The asynchronous job surface is real in the binary and left out of the model-facing file**,
-because nothing in the deployed Echo values enables a job store for this lane. Sirens Deep is not
-covered, loading `coilyco-general` and never seeing this policy root, **so the same defect can recur
-there against a different file**.
+because nothing in the deployed Echo values enables a job store for this lane.
 
 ## Exception taxonomy
 

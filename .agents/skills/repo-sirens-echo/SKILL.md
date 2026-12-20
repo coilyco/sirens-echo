@@ -1,6 +1,6 @@
 ---
 name: repo-sirens-echo
-description: A discord community agent harness - home of sirens echo and sirens deep. Triggers - sirens-echo
+description: A discord community agent harness - home of sirens echo. Triggers - sirens-echo
 ---
 
 # repo-sirens-echo

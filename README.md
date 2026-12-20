@@ -1,8 +1,8 @@
 # sirens-echo
 
-A discord community agent harness - home of sirens echo and sirens deep
+A discord community agent harness - home of sirens echo
 
-![sirens-echo and sirens-deep, a discord community agent harness](assets/banner.jpg)
+![sirens-echo, a discord community agent harness](assets/banner.jpg)
 
 Sirens Echo is an automated community response service. Its model context is a
 repository-owned neutral profile plus approved Sirens knowledge. The Discord
@@ -42,13 +42,9 @@ No automatic memory. Guarded investigations use
 
 ## coilyco harness
 
-The `sirens-deep` deployment selects `agents/deep/definition.yaml`. Its model
-identity is Sirens Deep of coilyco and its scope is general-purpose.
+The `sirens-echo` deployment selects `agents/echo/definition.yaml`. Sirens Deep was retired
+on 2026-10-25 (COI-2920) and no definition ships for it.
 
-- It loads only the domain-neutral `coilyco-general` policy and names no
-  channel, so deployment selects Discord ingress, HTTP ingress, or both.
-- It starts with no MCP, repository knowledge, issue tracker, or write surface
-  while retaining the shared safety and transport bounds.
 - One process serves several channels across several guilds, plus opt-in direct
   messages. See [multiple Discord contexts](docs/sirens-echo-threads.md).
 

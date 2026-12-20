@@ -130,7 +130,6 @@ COPY --chown=1000:1000 agent /app/agent
 # Definitions only. A wildcard would flatten them onto one path, so each is
 # named, and TestTheImageShipsEveryDefinition holds the list complete.
 COPY --chown=1000:1000 agents/echo/definition.yaml /app/agents/echo/definition.yaml
-COPY --chown=1000:1000 agents/deep/definition.yaml /app/agents/deep/definition.yaml
 COPY --chown=1000:1000 .agents/skills /app/.agents/skills
 # A wildcard here copies each root's contents rather than the root, flattening
 # the tree, and a definition naming a root then crashes at startup. deploy#666.

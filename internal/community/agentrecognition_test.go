@@ -12,7 +12,7 @@ import (
 // prompt, which is why six of seven live runs passed.
 func TestAgentRecognitionTokensComeFromThePromptItself(t *testing.T) {
 	t.Parallel()
-	definition, err := LoadDefinition("../../agents/deep/definition.yaml")
+	definition, err := LoadDefinition("testdata/social-profile.definition.yaml")
 	if err != nil {
 		t.Fatalf("load definition: %v", err)
 	}

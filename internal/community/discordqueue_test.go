@@ -185,7 +185,7 @@ func TestAClosedGatewayFillsItsStateOncePerChannel(t *testing.T) {
 }
 
 func TestAClosedGatewayWithNoQueueIsRefused(t *testing.T) {
-	path := filepath.Join("..", "..", "agents", "deep", "definition.yaml")
+	path := filepath.Join("testdata", "social-profile.definition.yaml")
 	t.Setenv("SIRENS_ECHO_DEFINITION", path)
 	useFixtureBundles(t, "creator")
 	t.Setenv("SIRENS_ECHO_STEAM_MCP_URL", "http://sirens-deep-steam-mcp:9112/mcp")

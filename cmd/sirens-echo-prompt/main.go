@@ -18,7 +18,6 @@ const renderedName = "rendered/prompt.txt"
 
 var trackedDefinitions = []string{
 	"agents/echo/definition.yaml",
-	"agents/deep/definition.yaml",
 }
 
 // sampleHistory and sampleRequest keep the user-prompt section deterministic,
@@ -34,7 +33,7 @@ var sampleRequest = community.TranscriptEntry{
 }
 
 // composedDefinition is the profile the baked bundles belong to.
-const composedDefinition = "agents/deep/definition.yaml"
+const composedDefinition = "agents/echo/definition.yaml"
 
 func main() {
 	check := flag.Bool("check", false, "fail on a stale snapshot instead of rewriting it")
