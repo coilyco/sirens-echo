@@ -172,14 +172,14 @@ func (a *Agent) finishByReacting(
 	return nil
 }
 
-// withReactionPolicy names the keys a reply may invoke. Appended for every
-// deployment, because the set is compiled in rather than configured.
-func withReactionPolicy(prompt string) string {
+// reactionPolicy names the keys a reply may invoke. It is compiled in rather
+// than configured, so every deployment carries it, by one of two placements.
+func reactionPolicy() string {
 	keys := make([]string, 0, len(replyReactions))
 	for _, key := range reactKeys() {
 		keys = append(keys, key+" ("+reactionMeanings[key]+")")
 	}
-	return prompt + "\n" + fmt.Sprintf(
+	return fmt.Sprintf(
 		`Some answers are a reaction on the member's own message rather than a reply.
 Invoke one by writing {{react:key}} and nothing else, because an invocation is
 the whole reply and a reaction beside other text is refused. Prefer one whenever
@@ -187,7 +187,25 @@ a single key carries the entire answer: a greeting, thanks, a joke, news, or a
 yes or no question once any tool has settled it. Answer in words when the
 member needs an explanation, a list, steps, or a number. Available keys: %s.`,
 		strings.Join(keys, "; "),
-	) + "\n"
+	)
+}
+
+// neutralReactionPolicy sits beside the neutral emoji line it must outrank. A social
+// profile has none, and a byte budget on its snapshot, so it keeps the tail append.
+func neutralReactionPolicy(style string) string {
+	if style == ResponseStyleSocial {
+		return ""
+	}
+	return reactionPolicy()
+}
+
+// withReactionPolicy appends the policy to a prompt that does not carry it yet.
+func withReactionPolicy(prompt string) string {
+	policy := reactionPolicy()
+	if strings.Contains(prompt, policy) {
+		return prompt
+	}
+	return prompt + "\n" + policy + "\n"
 }
 
 // blankReplyReaction is the mark a turn leaves when it chose silence after a tool
