@@ -36,8 +36,8 @@ and then died**, and those have opposite fixes, so it took three reports and a s
 one a quiet thread was (sirens-echo#992). It now returns a closed-set reason the way `accessDecision`
 already did, and every decision lands on `sirens_echo.summons` with `reason` and `context_kind`.
 **A refusal inside a thread is its own label**, being the one members report and a missing behaviour
-rather than a dead turn. **Nothing member-facing changed**: answering an unaddressed message is the
-flood the mention gate exists to prevent.
+rather than a dead turn. **Refusals count per delivery, admits per message**, so a ratio of the two
+mixes units.
 
 **A summon is checked against every tier before any tier is charged**, so a request refused by the
 global bucket does not silently spend the member's own budget.
