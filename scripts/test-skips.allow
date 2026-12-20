@@ -54,3 +54,8 @@ TestThePostgresLawTemplateSurvivesThePurgesAndARestart
 # once against a live deployment; this entry stays until that measurement has
 # a permanent home (a nightly job against a real endpoint, most likely).
 TestRouteJevQuestionCountAndLatency
+
+# Needs human-written query to law labels (testdata/law-recall.json, 30 or more) and
+# LAW_RECALL_CATALOG, a docs/law-catalog folder. Neither is in CI, so it stays unrun until
+# a person supplies the labels. It reports recall at five and never fails on the number.
+TestLawRecallAtFiveOverHumanLabels
