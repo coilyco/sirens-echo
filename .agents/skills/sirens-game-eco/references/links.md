@@ -34,16 +34,15 @@ Eco figure, link the page a member can open to see that figure and watch it
 change. A tool result remains the source of the number and the link never
 substitutes for one.
 
-* Wiki index carrying the links above: https://eco.coilyco.ai/wiki
 * World map: https://eco.coilyco.ai/map
-* Server status: https://eco.coilyco.ai/server
+* Server status: https://eco.coilyco.ai/
 * Open trades and shop listings: https://eco.coilyco.ai/trade
 * Item catalog: https://eco.coilyco.ai/items
 * Recipe catalog: https://eco.coilyco.ai/recipes
 * Crafting chains: https://eco.coilyco.ai/crafting
-* Currency, stores, economy figures: https://eco.coilyco.ai/economy
+* Currency, stores, economy figures: https://eco.coilyco.ai/trade
 * Government, laws, elections in progress: https://eco.coilyco.ai/civics
-* Climate and pollution readings: https://eco.coilyco.ai/climate
+* Climate and pollution readings: https://eco.coilyco.ai/map
 * Species and ecosystem readings: https://eco.coilyco.ai/species
-* Skill and technology progression: https://eco.coilyco.ai/progression
+* Skill and technology progression: https://eco.coilyco.ai/jobs
 * Buy and sell price calculator: https://eco-gnome.coilysiren.me/
