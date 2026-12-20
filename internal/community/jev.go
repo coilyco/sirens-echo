@@ -181,6 +181,9 @@ func gameFociOnDisk(localSkillRoots []string) map[string]string {
 func (a *Agent) shapeOptions() []systemone.Criterion {
 	options := []systemone.Criterion{
 		{Name: "full", Description: "An ordinary answer: the main model runs as it does today."},
+		{Name: shapeYesNo, Description: "A closed question whose whole answer is yes or no, about a fact or " +
+			"a state, such as whether something is up, true, or correct. The model still answers, " +
+			"and a yes or no answer becomes the agree or disagree mark."},
 	}
 	for _, key := range reactKeys() {
 		if !snapReactions[key] {
@@ -666,6 +669,17 @@ func (d RouteDecision) PrunedServers() []string {
 		return nil
 	}
 	return d.DroppedServers
+}
+
+// shapeYesNo is a shape Jev may pick that no pre-model snap answers: a yes or no
+// needs a fact, so the model runs and the mark is placed after it.
+const shapeYesNo = "yesno"
+
+// YesNo reports that Jev read the turn as a closed yes or no question, past the
+// same cutoff a snap needs. A fallback is not a reading.
+func (d RouteDecision) YesNo() bool {
+	return d.Ran && !d.hasFallback(RouteFamilyShape) && d.Shape == shapeYesNo &&
+		d.ShapeProb >= jevShapeCutoff
 }
 
 // SnapReaction is the mark to place before the model: one the member asked
