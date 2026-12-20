@@ -95,9 +95,10 @@ func renderWidgetRows(rows WidgetRows, payload any, args map[string]any) ([]stri
 // the last good message instead of publishing holes.
 func fillWidgetTemplate(template string, payload any, args map[string]any) (string, error) {
 	var missing []string
-	filled := templatePlaceholder.ReplaceAllStringFunc(template, func(match string) string {
+	filled := widgetPlaceholder.ReplaceAllStringFunc(template, func(match string) string {
 		path := strings.TrimSuffix(strings.TrimPrefix(match, "{{"), "}}")
-		value, ok := formatWidgetValue(resolveWidgetPath(path, payload, args))
+		path, lines := strings.CutSuffix(path, widgetLinesFilter)
+		value, ok := formatWidgetList(resolveWidgetPath(path, payload, args), listSeparator(lines))
 		if !ok {
 			missing = append(missing, path)
 		}
@@ -149,8 +150,24 @@ func walkWidgetPath(node any, segments []string) any {
 	return node
 }
 
+// widgetPlaceholder is a template field, with `|lines` to put a list one item per line.
+var widgetPlaceholder = regexp.MustCompile(`\{\{([A-Za-z0-9_.]+(?:\|lines)?)\}\}`)
+
+const widgetLinesFilter = "|lines"
+
+func listSeparator(lines bool) string {
+	if lines {
+		return "\n"
+	}
+	return ", "
+}
+
 // formatWidgetValue is formatTemplateValue plus lists of scalars, escaped.
 func formatWidgetValue(value any) (string, bool) {
+	return formatWidgetList(value, ", ")
+}
+
+func formatWidgetList(value any, separator string) (string, bool) {
 	if list, ok := value.([]any); ok {
 		if len(list) == 0 {
 			return "none", true
@@ -163,7 +180,7 @@ func formatWidgetValue(value any) (string, bool) {
 			}
 			parts = append(parts, part)
 		}
-		return strings.Join(parts, ", "), true
+		return strings.Join(parts, separator), true
 	}
 	text, ok := formatTemplateValue(value)
 	if !ok {

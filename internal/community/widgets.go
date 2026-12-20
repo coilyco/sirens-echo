@@ -227,7 +227,7 @@ func (w *Widget) validate() error {
 		return fmt.Errorf("needs an image, a body, or rows")
 	}
 	// A body with no placeholders is fixed text and needs no source.
-	if w.Source == nil && (w.Rows != nil || templatePlaceholder.MatchString(w.Body)) {
+	if w.Source == nil && (w.Rows != nil || widgetPlaceholder.MatchString(w.Body)) {
 		return fmt.Errorf("rows and body placeholders need a source")
 	}
 	if w.Source != nil && !templated {
