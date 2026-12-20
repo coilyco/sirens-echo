@@ -47,6 +47,10 @@ player words as well as editor words.
   `pg_trgm` for typos. Whether this Postgres image allows the extension is unconfirmed, and without
   it search runs on full-text alone.
 - **Failure.** If expansion fails, the raw description searches alone and the card says so.
+- **The model call.** It goes through the bot's own Agent Proxy route, `AGENT_PROXY_URL`, key and
+  model, with no tools, bounded by `SIRENS_ECHO_LAW_MODEL_TIMEOUT`. `SIRENS_ECHO_LAW_EXPANDER` turns on
+  expansion, which defers the reply, and notes for each law a member saves. `just law-seed -notes`
+  writes them for the seeded laws, in `ai_summary` and `ai_phrases`, which a re-seed keeps.
 - **Check.** A Go test computes recall at five over 30 or more human-written queries paired with law
   ids a human picked. It reports the number and grades nothing. A **Helped** tap proposes a pair and
   staff accept it.

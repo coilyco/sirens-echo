@@ -137,6 +137,17 @@ func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply
 		return widgetReply{}, false
 	}
 	query := strings.TrimSpace(request.Arguments["describe"])
+	if f.expander == nil {
+		return f.find(ctx, query), true
+	}
+	// A chat call can outlast Discord's three seconds, so acknowledge first.
+	return widgetReply{Ephemeral: true, Deferred: func(ctx context.Context) widgetReply {
+		return f.find(ctx, query)
+	}}, true
+}
+
+// find runs the search. A failed expansion searches the raw words and says so.
+func (f lawFind) find(ctx context.Context, query string) widgetReply {
 	terms, note := []string{query}, ""
 	if f.expander != nil {
 		extra, err := f.expander.Expand(ctx, query)
@@ -147,10 +158,10 @@ func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply
 	}
 	hits, err := f.store.Search(ctx, ContentSearch{Type: lawType, Terms: terms, Limit: lawFindResults})
 	if err != nil {
-		return ephemeralNotice("the search is unavailable right now"), true
+		return ephemeralNotice("the search is unavailable right now")
 	}
 	if len(hits) == 0 {
-		return ephemeralNotice("no law matched that. Try other words, or add one with /law add." + note), true
+		return ephemeralNotice("no law matched that. Try other words, or add one with /law add." + note)
 	}
 	entries := make([]ContentEntry, 0, len(hits))
 	embeds := make([]*discordgo.MessageEmbed, 0, len(hits))
@@ -174,10 +185,26 @@ func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply
 			discordgo.SelectMenu{CustomID: customID, Placeholder: "Open a law", Options: options},
 		}}},
 		Ephemeral: true,
-	}, true
+	}
 }
 
 // newLawWidget assembles the type against a store.
 func newLawWidget(store ContentStore, expander lawQueryExpander, staff func(widgetRequest) bool) (*contentWidget, error) {
-	return newContentWidget(lawContentType(lawFind{store: store, expander: expander}), store, staff)
+	return newLawWidgetNoted(store, expander, nil, nil, staff)
+}
+
+// newLawWidgetNoted also writes notes for each saved law through run, a goroutine
+// in the bot, so the reply never waits on the chat route. A nil chat writes none.
+func newLawWidgetNoted(store ContentStore, expander lawQueryExpander, chat lawChat, run func(func()), staff func(widgetRequest) bool) (*contentWidget, error) {
+	typ := lawContentType(lawFind{store: store, expander: expander})
+	if chat != nil && run != nil {
+		typ.AfterSave = func(entry ContentEntry) {
+			run(func() {
+				ctx, cancel := context.WithTimeout(context.Background(), lawModelTimeout)
+				defer cancel()
+				_ = noteNewLaw(ctx, store, chat, entry)
+			})
+		}
+	}
+	return newContentWidget(typ, store, staff)
 }

@@ -27,7 +27,20 @@ func (a *Agent) openWidgets() {
 		a.telemetry.Error(ctx, "widgets.store_unavailable", slog.String("error", err.Error()))
 		return
 	}
-	laws, err := newLawWidget(store, nil, a.widgetStaff)
+	var expander lawQueryExpander
+	var notes lawChat
+	var run func(func())
+	if a.cfg.LawExpander {
+		chat := newProxyLawChat(a.cfg, a.proxyHTTP, a.telemetry)
+		expander, notes = proxyLawExpander{chat: chat}, chat
+		run = func(work func()) {
+			go func() {
+				defer RecoverCrash()
+				work()
+			}()
+		}
+	}
+	laws, err := newLawWidgetNoted(store, expander, notes, run, a.widgetStaff)
 	if err == nil {
 		a.widgets, err = newWidgetRouter(laws)
 	}

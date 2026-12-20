@@ -75,8 +75,8 @@ func (s *MemoryContentStore) Search(_ context.Context, query ContentSearch) ([]C
 		}
 		var score float64
 		for weight, text := range map[float64]string{
-			1.0: entry.Title + " " + entry.Fields["phrases"],
-			0.4: entry.Fields["summary"],
+			1.0: entry.Title + " " + entry.Fields["phrases"] + " " + entry.Fields["ai_phrases"],
+			0.4: entry.Fields["summary"] + " " + entry.Fields["ai_summary"],
 			0.1: entry.Body,
 		} {
 			have := stems(text)
@@ -116,8 +116,8 @@ func (s *PostgresContentStore) Search(ctx context.Context, query ContentSearch) 
 	rows, err := s.pool.Query(ctx, `
 SELECT `+contentColumns+`, score FROM (
   SELECT e.*, ts_rank_cd(
-      setweight(to_tsvector('english', e.title || ' ' || coalesce(e.fields->>'phrases', '')), 'A') ||
-      setweight(to_tsvector('english', coalesce(e.fields->>'summary', '')), 'B') ||
+      setweight(to_tsvector('english', e.title || ' ' || coalesce(e.fields->>'phrases', '') || ' ' || coalesce(e.fields->>'ai_phrases', '')), 'A') ||
+      setweight(to_tsvector('english', coalesce(e.fields->>'summary', '') || ' ' || coalesce(e.fields->>'ai_summary', '')), 'B') ||
       setweight(to_tsvector('english', e.body), 'C'), q.query) AS score
   FROM content_entries e, to_tsquery('english', $2) AS q(query)
   WHERE e.type = $1 AND e.deleted_at IS NULL
