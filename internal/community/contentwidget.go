@@ -52,6 +52,8 @@ type contentType struct {
 	// AfterSave runs once an entry is stored, from a create or an edit. It may be
 	// slow and its failure changes nothing the member was told.
 	AfterSave func(entry ContentEntry)
+	// StaffButtons sit on a card only staff see. Extra answers their steps.
+	StaffButtons []contentButton
 	// Feedback adds Helped and Not it to a card opened from a search result.
 	Feedback bool
 	// Describe renders the card. Nil uses the plain one.
@@ -59,6 +61,9 @@ type contentType struct {
 	// Extra lets a type add subcommands and steps, such as a search.
 	Extra contentExtension
 }
+
+// contentButton is one card control, its step named in the custom id.
+type contentButton struct{ Label, Step string }
 
 // contentExtension is a type's own verbs, consulted before the shared ones.
 type contentExtension interface {
@@ -342,13 +347,20 @@ func (w *contentWidget) normalize(entry *ContentEntry) {
 	}
 }
 
-func (w *contentWidget) buttons(entry ContentEntry) []discordgo.MessageComponent {
+func (w *contentWidget) buttons(entry ContentEntry, staff bool) []discordgo.MessageComponent {
 	edit, _ := encodeCustomID(w.typ.Name, "edit", entry.ID)
 	del, _ := encodeCustomID(w.typ.Name, "del", entry.ID)
-	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: []discordgo.MessageComponent{
+	row := []discordgo.MessageComponent{
 		discordgo.Button{Label: "Edit", Style: discordgo.SecondaryButton, CustomID: edit},
 		discordgo.Button{Label: "Delete", Style: discordgo.DangerButton, CustomID: del},
-	}}}
+	}
+	if staff {
+		for _, extra := range w.typ.StaffButtons {
+			customID, _ := encodeCustomID(w.typ.Name, extra.Step, entry.ID)
+			row = append(row, discordgo.Button{Label: extra.Label, Style: discordgo.SecondaryButton, CustomID: customID})
+		}
+	}
+	return []discordgo.MessageComponent{discordgo.ActionsRow{Components: row}}
 }
 
 func (w *contentWidget) card(ctx context.Context, entry ContentEntry, request widgetRequest, note string) widgetReply {
@@ -356,7 +368,7 @@ func (w *contentWidget) card(ctx context.Context, entry ContentEntry, request wi
 	reply := widgetReply{Content: note, Embeds: []*discordgo.MessageEmbed{embed}, Ephemeral: true}
 	reply.Files = attachPictures(ctx, w.store, []ContentEntry{entry}, reply.Embeds)
 	if w.canChange(request, entry) {
-		reply.Components = w.buttons(entry)
+		reply.Components = w.buttons(entry, w.staff(request))
 	}
 	return reply
 }
