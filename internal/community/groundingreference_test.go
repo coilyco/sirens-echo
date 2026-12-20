@@ -17,7 +17,7 @@ func (s channelIndexSession) Open(context.Context) (ToolSession, error) { return
 
 func (channelIndexSession) Grounding() []GroundingDocument {
 	return []GroundingDocument{{
-		Server: "eco", URI: "ward://discord/channels", Title: "discord-channels",
+		Server: "eco", URI: "discord://channels", Title: "discord-channels",
 		Text: "  #eco-chat    100\n  #rules       200",
 	}}
 }

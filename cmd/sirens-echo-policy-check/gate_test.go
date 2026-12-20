@@ -58,7 +58,7 @@ func TestTheGateReadsTheDeclaredWorkflow(t *testing.T) {
 	}
 	body := string(gate)
 	// This guard went quiet instead of red twice: once when the declaration moved
-	// out of ward.yaml, once when the lane was renamed. Neither keys on one name.
+	// to another file, once when the lane was renamed. Neither keys on one name.
 	if !strings.Contains(body, "AGENTS.md") {
 		t.Error("the gate does not read the file the lane is declared in")
 	}

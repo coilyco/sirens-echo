@@ -108,7 +108,6 @@ func TestAnAlwaysTruncatingProxyEndsTheTurnAsBudgetSpent(t *testing.T) {
 		Model:       "reasoning-model",
 		AuditRole:   "community",
 		Attribution: "Sirens Echo",
-		Harness:     transportDiscord,
 		HTTPClient:  &http.Client{Timeout: time.Second},
 	}
 	_, err := client.Complete(
