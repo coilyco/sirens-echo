@@ -35,6 +35,18 @@ export DOCKER_CONFIG="${docker_config}"
 printf '%s' "${GITHUB_TOKEN}" \
   | docker login "${registry}" --username "${GITHUB_ACTOR:-coilyco-ops}" --password-stdin
 
+# A tag names one image (COI-1815): a rebuild at this sha could bake other bundles.
+# Only an absent tag is built, and any other registry answer stops the run.
+if existing=$(docker manifest inspect "${image}" 2>&1); then
+  digest=$(docker buildx imagetools inspect "${image}" --format '{{.Manifest.Digest}}')
+  echo "==> ${image} is already published at ${digest}, so nothing was built." >&2
+  echo "A catalogue change needs a source commit, which gets a new tag." >&2
+  exit 0
+elif ! printf '%s' "${existing}" | grep -qiE 'no such manifest|manifest unknown'; then
+  echo "could not tell whether ${image} exists: ${existing}" >&2
+  exit 1
+fi
+
 catalog_ref="${AOS_CATALOG_REF:-main}"
 catalog_sha=$(catalog_head "${catalog_ref}")
 : "${AGENT_COMPOSE_TOKEN:?the image fetches the private agent-compose release: set AGENT_COMPOSE_TOKEN, locally from gh auth token}"

@@ -8,8 +8,8 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/publish-image-test.XXXXXX")
 trap 'rm -rf "${work}"' EXIT
 mkdir "${work}/bin"
 
-# The stub docker fails builds as FIRST_BUILD_OUTPUT says, then succeeds, and
-# logs every build's nonce so the test can see each attempt got its own.
+# The stub docker fails the first build as FIRST_BUILD_OUTPUT says, logs each nonce,
+# and answers the tag lookup as MANIFEST says: absent, present or error.
 cat >"${work}/bin/docker" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
@@ -25,6 +25,14 @@ case "$1" in
     fi
     ;;
   push) echo pushed >>"${STUB_DIR}/pushes" ;;
+  manifest)
+    case "${MANIFEST:-absent}" in
+      absent) [ -f "${STUB_DIR}/pushes" ] && exit 0
+        echo "no such manifest: ghcr.io/coilyco/sirens-echo:tag" >&2; exit 1 ;;
+      error) echo "Get ghcr.io: unauthorized" >&2; exit 1 ;;
+    esac
+    ;;
+  buildx) echo "sha256:feedface" ;;
 esac
 STUB
 cat >"${work}/bin/git" <<'STUB'
@@ -37,6 +45,7 @@ run() {
   rm -f "${work}/builds" "${work}/nonces" "${work}/pushes"
   PATH="${work}/bin:${PATH}" STUB_DIR="${work}" GITHUB_TOKEN=t AGENT_COMPOSE_TOKEN=t \
     GITHUB_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb GITHUB_RUN_ID=7 FIRST_BUILD_OUTPUT="$1" \
+    MANIFEST="${MANIFEST:-absent}" \
     bash "${script_dir}/publish-image.sh" >"${work}/out" 2>&1
 }
 
@@ -51,4 +60,15 @@ if run 'go: build failed'; then echo "a real build fault was swallowed" >&2; exi
 [ "$(cat "${work}/builds")" = 1 ] || { echo "real fault: want 1 build" >&2; exit 1; }
 [ ! -f "${work}/pushes" ] || { echo "a failed build pushed" >&2; exit 1; }
 
-echo "publish-image retry rule holds"
+# A tag that already has a manifest is not rebuilt or pushed, and the run says why.
+MANIFEST=present run ''
+[ ! -f "${work}/builds" ] || { echo "an existing tag was rebuilt" >&2; exit 1; }
+[ ! -f "${work}/pushes" ] || { echo "an existing tag was pushed over" >&2; exit 1; }
+grep -q 'already published at sha256:feedface' "${work}/out" || { echo "skip did not name the digest" >&2; exit 1; }
+grep -q 'catalogue change needs a source commit' "${work}/out" || { echo "skip did not say why" >&2; exit 1; }
+
+# A registry error is not "absent", so nothing is built and the run fails.
+if MANIFEST=error run ''; then echo "a registry error was read as an absent tag" >&2; exit 1; fi
+[ ! -f "${work}/builds" ] || { echo "a registry error still built" >&2; exit 1; }
+
+echo "publish-image retry and skip rules hold"
