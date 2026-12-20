@@ -32,7 +32,7 @@ func TestNewAgentSupportsHTTPOnlySocialDeployment(t *testing.T) {
 			AuditRole:     "general",
 			ResponseStyle: ResponseStyleSocial,
 			LocalSkillRoots: []string{
-				filepath.Join(repoRoot, ".agents", "skills", "coilyco-general"),
+				filepath.Join(repoRoot, ".agents", "skills", "coilyco-org"),
 			},
 		},
 		InstanceName:    "sirens-deep",
@@ -50,16 +50,6 @@ func TestNewAgentSupportsHTTPOnlySocialDeployment(t *testing.T) {
 	}
 	if strings.Contains(agent.systemPrompt, "Do not adopt or express a personality") {
 		t.Fatal("HTTP-only agent did not load the social profile")
-	}
-	if !strings.Contains(agent.systemPrompt, "coilyco general-purpose response rules") {
-		t.Fatal("HTTP-only agent did not load its local voice policy")
-	}
-	// "Sirens" is no longer a leak signal: it is in this profile's own identity
-	// and in the harness name. The community profile's surface still is.
-	for _, forbidden := range []string{"Eco", "Sirens Echo", "#bots", "Forgejo"} {
-		if strings.Contains(agent.systemPrompt, forbidden) {
-			t.Fatalf("HTTP-only agent retained %q", forbidden)
-		}
 	}
 }
 

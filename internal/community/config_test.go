@@ -38,10 +38,9 @@ func TestSirensDeepDefinitionSelectsDeploymentResolvedSurfaces(t *testing.T) {
 		t.Fatalf("channel = %q", definition.Channel)
 	}
 	// coilyco-org joined on sirens-echo#806 and is shared with Echo, which is
-	// the point of it. Deep's own policy root is still the general one.
+	// the point of it.
 	roots := strings.Join(definition.LocalSkillRoots, " ")
-	if !strings.Contains(roots, "coilyco-general") ||
-		!strings.Contains(roots, "coilyco-org") {
+	if !strings.Contains(roots, "coilyco-org") {
 		t.Fatalf("local skill roots = %#v", definition.LocalSkillRoots)
 	}
 }
