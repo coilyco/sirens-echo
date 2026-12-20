@@ -4,7 +4,7 @@ Identity: Sirens Deep of coilyco
 Response style: social
 Local policy roots: .agents/skills/coilyco-general, .agents/skills/coilyco-org, .agents/skills/sirens-deep-web-culture
 Principal: placeholder, deployment owns the real values
-System prompt bytes: 19096
+System prompt bytes: 19125
 
 ===== SYSTEM PROMPT =====
 
@@ -405,7 +405,7 @@ State uncertainty plainly when the supplied context and available tools cannot a
 
 Never claim that an issue, message, lookup, escalation, or other action happened
 unless a tool result in this turn confirms it.
-Reply with plain text and keep it under 1800 characters.
+Reply with plain text, or one reaction mark alone, and keep it under 1800 characters.
 
 ===== TURN CONTEXT (fixed sample) =====
 

@@ -251,6 +251,34 @@ func TestASocialPromptKeepsTheTailAppend(t *testing.T) {
 	}
 }
 
+// 0/4 yes/no turns snapped in the 2026-12-20 eval, three with no tool in sight,
+// because the policy asked for a mark only "once any tool has settled it".
+func TestTheReactionPolicyCoversAYesOrNoNoToolSettled(t *testing.T) {
+	t.Parallel()
+	policy := reactionPolicy()
+	if strings.Contains(policy, "once any tool has settled it") {
+		t.Error("the policy limits a yes or no mark to a tool-settled answer")
+	}
+	for _, want := range []string{"yes or no question", "agree or disagree and nothing"} {
+		if !strings.Contains(policy, want) {
+			t.Errorf("the policy never says %q", want)
+		}
+	}
+}
+
+// The last prompt line told every reply to be plain text, and a mark is not
+// text, so the line names it.
+func TestTheReplyFormatLineAllowsAMark(t *testing.T) {
+	t.Parallel()
+	for _, style := range []string{ResponseStyleNeutral, ResponseStyleSocial} {
+		built := BuildSystemPrompt(
+			Definition{Identity: "Sirens Echo", ResponseStyle: style}, PlaceholderPrincipal, "", "policy")
+		if !strings.Contains(built, "Reply with plain text, or one reaction mark alone,") {
+			t.Errorf("%s: the reply format line forbids a mark", style)
+		}
+	}
+}
+
 func TestTheNeutralEmojiBanExemptsReactionMarks(t *testing.T) {
 	t.Parallel()
 	text := responseInstructions(ResponseStyleNeutral)
