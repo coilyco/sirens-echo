@@ -57,6 +57,6 @@ for the run that wrote it**, then clears it when the turn ends, success and fail
 boot sweeps every record another run left**, which is why the tests name no signal.
 
 A swept record lands on `sirens_echo.turns` as `outcome=interrupted`, **the counter an ordinary turn
-already lands on**, and a reply tells the room the summon was dropped. Taking and clearing is one step,
+already lands on**, with no duration sample, and a reply tells the room the summon was dropped. Taking and clearing is one step,
 **so a second boot cannot repeat it**, and it never re-answers, a replay risking the double answer
 `Recreate` exists to prevent. The log follows the store already selected.
