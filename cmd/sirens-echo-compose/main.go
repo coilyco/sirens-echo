@@ -21,7 +21,19 @@ func main() {
 	role := flag.String("role", "", "role whose bindings to expand")
 	compose := flag.String("compose-dir", "agent/compose", "directory holding roles.kdl")
 	roster := flag.String("check-roster", "", "comma-separated roster; verify the graph names only these roles, then exit")
+	denyList := flag.Bool("check-deny-list", false, "verify every denied skill resolves across the --catalog checkouts, then exit")
 	flag.Parse()
+
+	if *denyList {
+		if len(catalogs) == 0 {
+			log.Fatal("--check-deny-list needs --catalog")
+		}
+		if err := community.VerifyDenyListResolves(catalogs); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("deny list resolves across %s\n", catalogs.String())
+		return
+	}
 
 	raw, err := os.ReadFile(filepath.Join(*compose, "roles.kdl"))
 	if err != nil {
