@@ -15,24 +15,24 @@ import (
 // DeniedComposedSkills must never reach an agent that answers strangers. Every
 // name must resolve, which is what VerifyDenyListResolves holds true.
 var DeniedComposedSkills = map[string]string{
-	"kai-career":                 "private career context",
-	"kai-job-search":             "private job search",
-	"kai-grill-me":               "private operating context",
-	"tooling-collaboration":      "private collaboration context",
-	"kapwing-pr-review":          "employer team and domain context",
-	"kai-bio-surface":            "resume and identity surface, points at private lore",
-	"writing-public-repos":       "names private sibling repositories",
-	"coilyco-design-language":    "art direction, and low-context: required",
-	"personal-preference-social": "an organization cannot own a person's social accounts",
-	"tooling-cross-repo-infra":   "fleet mutation surface",
+	"kai-career":              "private career context",
+	"kai-job-search":          "private job search",
+	"tooling-collaboration":   "private collaboration context",
+	"kapwing-pr-review":       "employer team and domain context",
+	"kai-bio-surface":         "resume and identity surface, points at private lore",
+	"coilyco-design-language": "art direction, and low-context: required",
 }
 
-// RetiredDeniedSkills left the catalogues for voice-corpus. Still denied, so a
-// revival under the old name is refused rather than admitted by an absence.
+// RetiredDeniedSkills left the catalogues, pruned or moved to voice-corpus.
+// Still denied, so a revival is refused rather than admitted by an absence.
 var RetiredDeniedSkills = map[string]string{
-	"kai-linkedin-voice":    "a member's personal channel voice, moved to voice-corpus",
-	"kai-linkedin-video":    "a member's personal channel format, moved to voice-corpus",
-	"kai-engineering-voice": "code review and eng-channel posts, moved to voice-corpus",
+	"kai-grill-me":               "private operating context",
+	"writing-public-repos":       "names private sibling repositories",
+	"personal-preference-social": "an organization cannot own a person's social accounts",
+	"tooling-cross-repo-infra":   "fleet mutation surface",
+	"kai-linkedin-voice":         "a member's personal channel voice, moved to voice-corpus",
+	"kai-linkedin-video":         "a member's personal channel format, moved to voice-corpus",
+	"kai-engineering-voice":      "code review and eng-channel posts, moved to voice-corpus",
 }
 
 // deniedReason reports why a name is refused, across both halves of the list.
