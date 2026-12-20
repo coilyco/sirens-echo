@@ -410,6 +410,10 @@ func (t *httpTurn) History(context.Context) ([]TranscriptEntry, error) {
 	return append([]TranscriptEntry(nil), t.history...), nil
 }
 
+// SingleReply is true because the response body holds one reply. HTTP and MCP
+// both return it whole, so a second Reply is refused below.
+func (t *httpTurn) SingleReply() bool { return true }
+
 func (t *httpTurn) Reply(_ context.Context, content string) error {
 	if t.reply != "" {
 		return errors.New("HTTP turn reply already set")

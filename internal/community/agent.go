@@ -1368,6 +1368,12 @@ type replyBudget interface {
 	ReplyLimit() int
 }
 
+// singleReply is an optional turn capability: a transport that carries one
+// reply per turn, so a turn with several texts must send them joined.
+type singleReply interface {
+	SingleReply() bool
+}
+
 // replyLimitOf returns zero for a transport with no ceiling, as HTTP has none.
 func replyLimitOf(turn turnIO) int {
 	if bounded, ok := turn.(replyBudget); ok {

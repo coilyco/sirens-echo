@@ -207,6 +207,10 @@ func (t *repliesTurn) Reply(_ context.Context, content string) error {
 	return nil
 }
 
+// SingleReply is false here: this fake stands in for a transport that posts a
+// new message per send, as Discord and Slack do, not for the HTTP body.
+func (t *repliesTurn) SingleReply() bool { return false }
+
 func TestFinishWithDirectSendsOneMessagePerReply(t *testing.T) {
 	cases := map[string][]string{
 		"one item":  {"Iron Bar median Spectres by stage: Modern 4 0.58 (181)."},

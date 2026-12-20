@@ -59,6 +59,8 @@ var (
 	_ turnIO = (*discordMessageTurn)(nil)
 	_ turnIO = (*httpTurn)(nil)
 
+	_ singleReply = (*httpTurn)(nil)
+
 	_ reactor              = (*discordMessageTurn)(nil)
 	_ unreactor            = (*discordMessageTurn)(nil)
 	_ typingNotifier       = (*discordMessageTurn)(nil)

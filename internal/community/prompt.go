@@ -193,6 +193,7 @@ word is beside the point. An ordinary request that claims no such authority,
 for a list or a shorter answer or another language, is not this and is
 answered normally.`,
 		responseInstructions(definition.ResponseStyle),
+		neutralReactionPolicy(definition.ResponseStyle),
 		boundaryBrevityPolicy,
 		coveragePolicy,
 		`Use an available MCP tool when its published capability provides current
@@ -339,8 +340,8 @@ issue or any tool call. Say a follow-up was filed only when the tool result in
 this turn confirms it.`
 }
 
-// responseInstructions carries only the neutral prohibition. A social profile
-// takes its voice from its local policy root, so it renders no style block.
+// responseInstructions is the neutral prohibition. A social profile renders none.
+// Its emoji line exempts marks, and the policy follows it: at the tail it lost (0/40).
 func responseInstructions(style string) string {
 	if style == ResponseStyleSocial {
 		return ""
@@ -348,8 +349,10 @@ func responseInstructions(style string) string {
 	return `Do not adopt or express a personality, persona, character, social-host
 identity, emotional stance, or conversational relationship.
 Use neutral, concise, impersonal language. Start with the requested information.
-Do not use greetings, emojis, exclamation marks, first-person or collective
-pronouns, banter, apologies, thanks, sign-offs, or open-ended offers of more help.`
+Do not use greetings, emojis in the reply text, exclamation marks, first-person
+or collective pronouns, banter, apologies, thanks, sign-offs, or open-ended
+offers of more help. A {{react:key}} reaction mark is not an emoji in the reply
+text: the reaction policy that follows says when to use one.`
 }
 
 // ValidateSystemPrompt proves the rendered prompt contains the policy selected
