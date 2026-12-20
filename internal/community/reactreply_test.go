@@ -218,6 +218,53 @@ func TestTheReactionPolicyNamesEveryKey(t *testing.T) {
 	}
 }
 
+// Measured 0/40 on 2026-09-24 with the policy at the end of a 67 KB prompt. A neutral
+// prompt now carries it ahead of the local policy root that makes up most of the bytes.
+func TestTheNeutralReactionPolicySitsBesideTheStyleLine(t *testing.T) {
+	t.Parallel()
+	definition := Definition{Identity: "Sirens Echo", ResponseStyle: ResponseStyleNeutral}
+	built := BuildSystemPrompt(definition, PlaceholderPrincipal, "", strings.Repeat("x", 5000))
+	policyAt := strings.Index(built, reactionPolicy())
+	localAt := strings.Index(built, "<local-policy>")
+	if policyAt < 0 || localAt < 0 || policyAt > localAt {
+		t.Fatalf("reaction policy at %d, local policy at %d. The policy must precede it", policyAt, localAt)
+	}
+	if len(built)-policyAt < 5000 {
+		t.Error("the policy has under 5000 bytes after it, so it is still at the end")
+	}
+	if got := withReactionPolicy(built); got != built {
+		t.Error("withReactionPolicy appended a second copy to a prompt that already carries it")
+	}
+}
+
+// A social profile has no emoji line to outrank, and its snapshot is held to a
+// byte budget, so it keeps the tail append and renders no policy of its own.
+func TestASocialPromptKeepsTheTailAppend(t *testing.T) {
+	t.Parallel()
+	definition := Definition{Identity: "Sirens Echo", ResponseStyle: ResponseStyleSocial}
+	built := BuildSystemPrompt(definition, PlaceholderPrincipal, "", "policy")
+	if strings.Contains(built, reactionPolicy()) {
+		t.Error("a social prompt renders the policy in its body, which moves its snapshot bytes")
+	}
+	if !strings.HasSuffix(withReactionPolicy(built), reactionPolicy()+"\n") {
+		t.Error("a social prompt does not end with the reaction policy")
+	}
+}
+
+func TestTheNeutralEmojiBanExemptsReactionMarks(t *testing.T) {
+	t.Parallel()
+	text := responseInstructions(ResponseStyleNeutral)
+	if strings.Contains(text, "greetings, emojis,") {
+		t.Error("the neutral line bans emojis outright, which contradicts the reaction policy")
+	}
+	if !strings.Contains(text, "{{react:key}} reaction mark is not an emoji") {
+		t.Error("the neutral line never exempts a reaction mark from the emoji ban")
+	}
+	if got := responseInstructions(ResponseStyleSocial); got != "" {
+		t.Errorf("a social profile renders no style block, got %q", got)
+	}
+}
+
 // An eval scoring a prompt the service does not render measures nothing, which
 // is why the phrase policy was wired into this path in the first place.
 func TestTheEvaluationPromptCarriesTheReactionPolicy(t *testing.T) {
