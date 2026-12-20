@@ -37,14 +37,14 @@ func TestAPrincipalWithNoEntryIsDenied(t *testing.T) {
 func TestGrantsDifferByPrincipal(t *testing.T) {
 	t.Parallel()
 	table := grantTable()
-	if err := table.Permits("318190481467244544", "ward-exec"); err != nil {
+	if err := table.Permits("318190481467244544", "heavy-kind"); err != nil {
 		t.Errorf("the all-grant principal was denied: %v", err)
 	}
-	err := table.Permits("222190481467244544", "ward-exec")
+	err := table.Permits("222190481467244544", "heavy-kind")
 	if err == nil {
-		t.Fatal("a narrowly granted principal reached ward-exec")
+		t.Fatal("a narrowly granted principal reached heavy-kind")
 	}
-	if !strings.Contains(err.Error(), "ward-exec") {
+	if !strings.Contains(err.Error(), "heavy-kind") {
 		t.Errorf("denial does not name the kind: %v", err)
 	}
 	if err := table.Permits("222190481467244544", "echo"); err != nil {
@@ -138,7 +138,7 @@ func TestAGrantedSubmissionStillRuns(t *testing.T) {
 func TestNoGrantTableGrantsEverything(t *testing.T) {
 	t.Parallel()
 	runner := &JobRunner{Store: NewMemoryJobStore(nil)}
-	if err := runner.permits(Job{Principal: "anyone", Kind: "ward-exec"}); err != nil {
+	if err := runner.permits(Job{Principal: "anyone", Kind: "heavy-kind"}); err != nil {
 		t.Errorf("a nil table denied: %v", err)
 	}
 	if table := jobGrants(nil); table != nil {

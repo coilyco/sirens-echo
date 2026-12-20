@@ -246,16 +246,8 @@ var (
 	widgetDescriptionRunes int
 )
 
-// Workspace commands and the readiness probe
+// The readiness probe
 var (
-	// defaultCommandTimeout bounds one command inside a job's own budget.
-	defaultCommandTimeout time.Duration
-	// maxCommandOutputBytes bounds what one command can return, so a runaway
-	// build cannot be read into memory unbounded.
-	maxCommandOutputBytes int
-	// commandKillGrace bounds the wait after the deadline kills a command, so a
-	// grandchild holding the pipe cannot outlive it.
-	commandKillGrace        time.Duration
 	defaultReadinessTimeout time.Duration
 	// maxReadinessBody bounds the probe response this process will read.
 	maxReadinessBody int
@@ -621,9 +613,6 @@ func knobs() []knob {
 		overridable(&failureNoticeTimeout, "SIRENS_ECHO_FAILURE_NOTICE_TIMEOUT", 10*time.Second),
 		overridable(&reactionClearTimeout, "SIRENS_ECHO_REACTION_CLEAR_TIMEOUT", 10*time.Second),
 
-		overridable(&defaultCommandTimeout, "SIRENS_ECHO_COMMAND_TIMEOUT", 10*time.Minute),
-		overridable(&maxCommandOutputBytes, "SIRENS_ECHO_COMMAND_OUTPUT_BYTES", 64<<10),
-		overridable(&commandKillGrace, "SIRENS_ECHO_COMMAND_KILL_GRACE", 5*time.Second),
 		overridable(&defaultReadinessTimeout, "SIRENS_ECHO_READINESS_TIMEOUT", 5*time.Second),
 		overridable(&maxReadinessBody, "SIRENS_ECHO_READINESS_BODY_BYTES", 16<<10),
 
@@ -1152,13 +1141,6 @@ type Config struct {
 	// CoalesceEnabled batches a member's rapid comments onto a worker pool in
 	// place of the execution slot. See docs/sirens-echo-admission.md.
 	CoalesceEnabled bool
-	// JobWorkspaceRoot enables executing jobs. Empty means no execution at all,
-	// which is the default posture.
-	JobWorkspaceRoot string
-	// JobRepository and JobVerb fix what an executing job does, both from
-	// closed sets in this repository.
-	JobRepository string
-	JobVerb       string
 	// JobStoreDir is the durable job store's directory. Empty keeps jobs in
 	// memory, which loses them on restart.
 	JobStoreDir string

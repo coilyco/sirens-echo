@@ -27,7 +27,6 @@ var elsewhereByDesign = map[string]string{
 	"unboundedReply":           "a sentinel for a transport that declares no ceiling, so it is the absence of a bound rather than one",
 	"scratchPermissions":       "a file mode. Text-only is enforced by denying the execute bit, so a deployment must not be able to grant it",
 	"scratchFilePermissions":   "a file mode, for the same reason: the partition is readable only by this process",
-	"workspacePermissions":     "a file mode, for the same reason as the scratchpad's",
 	"jevContentThreshold":      "the spec's proposed content-match cutoff: part of route.jev's algorithm (which classes count as matched), not a deployment timeout or count",
 	"jevDrawerThreshold":       "the spec's proposed drawer-match cutoff, same reason as the content threshold",
 	"pollMinAnswers":           "Discord's own floor for what a poll is: fewer than two options is not a poll, so this decides the schema's shape rather than a deployment's tuning",
