@@ -26,8 +26,8 @@ messages, self messages, duplicates, and messages without a summon are rejected 
 
 Discord delivery starts with `discord.receive`; private HTTP delivery starts with a `POST /v1/turn`
 server span that **extracts an incoming W3C `traceparent`**. Both parent the same `community.turn` span,
-which joins `community.input` and `community.history`, `context.assemble`, `mcp.tools.list` and one
-`mcp.tool.call` per call, one `model.chat` per Agent Proxy round, `response.validate`, and
+which joins `community.input` and `community.history`, `context.assemble`, `community.complete` over
+`mcp.tools.list`, each `mcp.tool.call` and one `model.chat` per round, `response.validate`, and
 `community.reply` plus `discord.reply`. The Agent Proxy and MCP HTTP transports inherit the active trace
 context, and **Agent Proxy installs its FastAPI server instrumentation before startup, so its request
 span and the LiteLLM spans remain in this same trace**.
