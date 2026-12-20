@@ -388,6 +388,8 @@ func (a *Agent) routeJev(
 
 	jevCtx, span := a.telemetry.StartSpan(ctx, "route.jev")
 	defer span.End()
+	hint := topicHintFromContext(ctx)
+	recordTopicHint(span, hint)
 
 	// Undeployed or intentionally off: every family falls back, no call runs.
 	if strings.TrimSpace(a.cfg.JevModel) == "" {
@@ -405,6 +407,7 @@ func (a *Agent) routeJev(
 
 	questions, meta := a.buildRouteQuestions(current, disabled, hasEarlierInWindow, threadNoMention)
 	state := jevState(current)
+	applyTopicHint(hint, questions)
 	var evidence map[string]map[string][]string
 	if !disabled[RouteFamilyTool] {
 		if evidence = a.toolEvidence(jevCtx, current.Content); len(evidence) > 0 {

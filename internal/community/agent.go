@@ -1512,6 +1512,8 @@ func (a *Agent) runTurn(
 	held := heldGames(turn, a.cfg.GameRoles)
 	memberLine := memberGameLine(a.cfg.GameRoles, held)
 	prompt.Context = memberLine + prompt.Context
+	hint := a.topicHintFor(turn)
+	prompt.Context = topicLine(hint) + prompt.Context
 	a.telemetry.Info(
 		contextCtx,
 		"context.rendered",
@@ -1531,7 +1533,7 @@ func (a *Agent) runTurn(
 
 	// route.jev (jev.go, sirens-echo#8050) traces a decision here. Its server and
 	// shape families act below; classifyTurn ignores it.
-	route := a.routeJev(turnCtx, current, turn.RequestID(), false, false)
+	route := a.routeJev(withTopicHint(turnCtx, hint), current, turn.RequestID(), false, false)
 
 	verdict, gateFailure, err := a.classifyTurn(turnCtx, current, turn.RequestID())
 	if err != nil {
