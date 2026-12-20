@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 )
 
 // interruptibleTurn is the Discord shape in the part that matters here: a
@@ -376,5 +378,31 @@ func TestThePostgresTurnLogClearsFinishedAndKeepsLive(t *testing.T) {
 	}
 	if len(stranded) != 1 || stranded[0].MessageID != "live" {
 		t.Errorf("stranded = %+v, want only the turn that never finished", stranded)
+	}
+}
+
+// A swept turn has no known duration, so it counts without sampling one.
+func TestASweptTurnIsCountedAndNotTimed(t *testing.T) {
+	t.Parallel()
+	log := NewMemoryTurnLog()
+	if err := log.Begin(TurnRecord{MessageID: "summon-9", Process: "an-older-run"}); err != nil {
+		t.Fatalf("Begin: %v", err)
+	}
+	agent, reader := meteredAgent(t)
+	agent.turns = log
+
+	agent.reportInterruptedTurns(context.Background())
+
+	collected := collectMetrics(t, reader)
+	sums, ok := metricByName(t, collected, "sirens_echo.turns").Data.(metricdata.Sum[int64])
+	if !ok || len(sums.DataPoints) != 1 || sums.DataPoints[0].Value != 1 {
+		t.Fatalf("sirens_echo.turns did not count one swept turn: %+v", sums)
+	}
+	for _, scope := range collected.ScopeMetrics {
+		for _, found := range scope.Metrics {
+			if found.Name == "sirens_echo.turn.duration" {
+				t.Errorf("a swept turn sampled a duration: %+v", found.Data)
+			}
+		}
 	}
 }

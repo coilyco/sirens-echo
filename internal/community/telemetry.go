@@ -444,6 +444,12 @@ func (t *Telemetry) RecordTurn(
 	t.turnDuration.Record(ctx, float64(duration.Microseconds())/1000, options)
 }
 
+// RecordInterruptedTurn counts a turn an earlier run never finished. Its
+// duration is unknown, so a sample would drag the histogram toward zero.
+func (t *Telemetry) RecordInterruptedTurn(ctx context.Context) {
+	t.turns.Add(ctx, 1, metric.WithAttributes(attribute.String("outcome", turnOutcomeInterrupted)))
+}
+
 // RecordModelCall records one Agent Proxy round.
 func (t *Telemetry) RecordModelCall(ctx context.Context, outcome string) {
 	t.modelCalls.Add(

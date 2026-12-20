@@ -503,7 +503,7 @@ func (a *Agent) reportInterruptedTurns(ctx context.Context) {
 	for _, record := range swept {
 		// The same counter an ordinary turn lands on, so an interrupted turn is
 		// a turn outcome rather than a separate thing to go looking for.
-		a.telemetry.RecordTurn(ctx, turnOutcomeInterrupted, 0)
+		a.telemetry.RecordInterruptedTurn(ctx)
 		a.telemetry.Info(ctx, "turn.interrupted",
 			slog.String("message_id", record.MessageID),
 			slog.String("channel_id", record.ChannelID),
