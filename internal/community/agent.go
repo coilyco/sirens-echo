@@ -1585,7 +1585,10 @@ func (a *Agent) runTurn(
 
 	progress.Stage(turnCtx, stagePhraseThinking)
 	answerCtx := withDroppedServers(turnCtx, route.PrunedServers())
-	result, err := a.completions.Complete(answerCtx, prompt, turn.RequestID())
+	// One span over every round and tool call, so a reader never infers the window.
+	completeCtx, completeSpan := a.telemetry.StartSpan(answerCtx, "community.complete")
+	result, err := a.completions.Complete(completeCtx, prompt, turn.RequestID())
+	completeSpan.End()
 	if err != nil {
 		return a.failTurn(turnCtx, turn, stageModel, err)
 	}

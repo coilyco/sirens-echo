@@ -667,16 +667,17 @@ func TestRunTurnJoinsHistoryModelToolValidationAndReplyTrace(t *testing.T) {
 	}
 
 	requiredSpans := map[string]bool{
-		"community.turn":    false,
-		"community.input":   false,
-		"community.history": false,
-		"context.assemble":  false,
-		"mcp.tools.list":    false,
-		"model.chat":        false,
-		"mcp.tool.call":     false,
-		"response.validate": false,
-		"community.reply":   false,
-		"discord.reply":     false,
+		"community.turn":     false,
+		"community.input":    false,
+		"community.history":  false,
+		"context.assemble":   false,
+		"community.complete": false,
+		"mcp.tools.list":     false,
+		"model.chat":         false,
+		"mcp.tool.call":      false,
+		"response.validate":  false,
+		"community.reply":    false,
+		"discord.reply":      false,
 	}
 	var traceID string
 	for _, span := range recorder.Ended() {
