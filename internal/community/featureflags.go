@@ -68,6 +68,14 @@ func featureFlags(cfg *Config) []featureFlag {
 				"database first because player content cannot be regenerated.",
 		},
 		{
+			env:      "SIRENS_ECHO_LAW_EXPANDER",
+			target:   &cfg.LawExpander,
+			fallback: false,
+			summary: "Widen a /law find query into synonyms through the chat route, " +
+				"and write search notes for a law when it is added. Needs content " +
+				"widgets on. Off, search matches the player's own words.",
+		},
+		{
 			env:      "SIRENS_ECHO_SLACK_ENABLED",
 			target:   &cfg.SlackEnabled,
 			fallback: false,

@@ -66,6 +66,11 @@ func find(t *testing.T, agent *Agent, describe string) *discordgo.InteractionRes
 	if len(responder.responses) != 1 {
 		t.Fatalf("responses = %d", len(responder.responses))
 	}
+	if len(responder.edits) == 1 {
+		// A deferred reply: the acknowledgement carries nothing, the edit does.
+		edit := responder.edits[0]
+		return &discordgo.InteractionResponseData{Content: *edit.Content, Embeds: *edit.Embeds}
+	}
 	return responder.responses[0].Data
 }
 

@@ -143,7 +143,7 @@ type ContentStore interface {
 	PurgeDeleted(ctx context.Context, cutoff time.Time) (int, error)
 
 	// Search ranks entries of one type against plain words. Title and the
-	// "phrases" field weigh most, "summary" next, body least.
+	// phrases fields weigh most, the summary fields next, body least.
 	Search(ctx context.Context, query ContentSearch) ([]ContentHit, error)
 
 	// PutBlob stores re-encoded image bytes under their content hash. Putting

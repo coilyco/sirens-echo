@@ -339,6 +339,11 @@ var (
 	// mcpToolSummaryRunes bounds one tool's own description inside /mcp, so a
 	// verbose server cannot spend the whole reply on its first tool.
 	mcpToolSummaryRunes int
+	// lawModelTimeout bounds one chat call made for /law, the query expansion
+	// or a law's notes, so a slow route falls back to the raw words.
+	lawModelTimeout time.Duration
+	// lawModelTokens is the completion budget of those calls.
+	lawModelTokens int
 	// pollQuestionRunes is Discord's own cap on /poll's question.
 	pollQuestionRunes int
 	// pollAnswerRunes is Discord's own cap on one /poll answer.
@@ -657,6 +662,8 @@ func knobs() []knob {
 		overridable(&slackConnectWait, "SIRENS_ECHO_SLACK_CONNECT_WAIT", 20*time.Second),
 		overridable(&mcpsReplyBudget, "SIRENS_ECHO_MCPS_REPLY_BUDGET", 1800),
 		overridable(&mcpToolSummaryRunes, "SIRENS_ECHO_MCP_TOOL_SUMMARY_RUNES", 90),
+		overridable(&lawModelTimeout, "SIRENS_ECHO_LAW_MODEL_TIMEOUT", 20*time.Second),
+		overridable(&lawModelTokens, "SIRENS_ECHO_LAW_MODEL_TOKENS", 600),
 		overridable(&pollQuestionRunes, "SIRENS_ECHO_POLL_QUESTION_RUNES", 300),
 		overridable(&pollAnswerRunes, "SIRENS_ECHO_POLL_ANSWER_RUNES", 55),
 		overridable(&pollDefaultDuration, "SIRENS_ECHO_POLL_DEFAULT_DURATION", 24),
@@ -1142,6 +1149,9 @@ type Config struct {
 	// ContentWidgets serves the content commands. Off by default until the
 	// Postgres they write to is backed up.
 	ContentWidgets bool
+	// LawExpander has /law find widen a query through the chat route and writes
+	// notes for a law when it is added. Off until the recall labels exist.
+	LawExpander bool
 	// DiscordGateway connects this process's own gateway session. Off, the
 	// session posts over REST and events arrive through the queue.
 	DiscordGateway bool

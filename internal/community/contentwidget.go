@@ -49,6 +49,9 @@ type contentType struct {
 	Validate func(values map[string]string) error
 	// Normalize derives stored fields from a submit, such as search phrases.
 	Normalize func(*ContentEntry)
+	// AfterSave runs once an entry is stored, from a create or an edit. It may be
+	// slow and its failure changes nothing the member was told.
+	AfterSave func(entry ContentEntry)
 	// Feedback adds Helped and Not it to a card opened from a search result.
 	Feedback bool
 	// Describe renders the card. Nil uses the plain one.
@@ -289,6 +292,7 @@ func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetR
 		if err != nil {
 			return ephemeralNotice("that could not be saved")
 		}
+		w.afterSave(created)
 		return w.card(ctx, created, request, "Saved.")
 	}
 	existing, err := w.store.Get(ctx, request.Ref)
@@ -306,6 +310,7 @@ func (w *contentWidget) save(ctx context.Context, request widgetRequest) widgetR
 	if err != nil {
 		return ephemeralNotice("that could not be saved")
 	}
+	w.afterSave(updated)
 	return w.card(ctx, updated, request, "Updated.")
 }
 
@@ -323,6 +328,12 @@ func (w *contentWidget) images(ctx context.Context, submit *modalSubmit) ([]Cont
 		return images, ""
 	}
 	return nil, ""
+}
+
+func (w *contentWidget) afterSave(entry ContentEntry) {
+	if w.typ.AfterSave != nil {
+		w.typ.AfterSave(entry)
+	}
 }
 
 func (w *contentWidget) normalize(entry *ContentEntry) {
