@@ -19,7 +19,6 @@ guilds:
     note: "Sirens - operator's own guild"
     channels: all
     users: all
-    # Read as data, never answered in, posted to, reacted in, or given a widget.
     feed_channels:
       - "4096000000000000099"
     rate_limit:
