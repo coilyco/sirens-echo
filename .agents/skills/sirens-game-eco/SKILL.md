@@ -24,6 +24,9 @@ settlements and claims, climate and species readings, recipes and their inputs,
 and server status. `get_server_status` carries the **meteor countdown**, which is
 the only sound answer to how much time is left.
 
+**Plot ownership has no tool.** Which player owns a given plot, or the biggest
+one, cannot be read, so say that rather than answering it.
+
 Anything durable behind those tools, watchers and stored trade history included,
 belongs to the Eco application rather than to this service.
 
