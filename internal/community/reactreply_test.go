@@ -108,9 +108,9 @@ func TestATransportThatCannotMarkSendsTheGlyph(t *testing.T) {
 	}
 }
 
-// A receipt outranks a mark, because a mark cannot carry one. A turn that called
-// a tool replies in words so the footer survives.
-func TestATurnOwingAReceiptRepliesRatherThanMarks(t *testing.T) {
+// A mark-only answer drops the tool receipt rather than posting a glyph with a
+// footer under it. COI-5444.
+func TestAMarkOnlyAnswerDropsTheToolReceipt(t *testing.T) {
 	t.Parallel()
 	agent := silentTurnAgent(toolCallingClient{reply: "{{react:agree}}"})
 	turn := &markableTurn{}
@@ -118,17 +118,11 @@ func TestATurnOwingAReceiptRepliesRatherThanMarks(t *testing.T) {
 	if err := agent.runTurn(context.Background(), turn, nil); err != nil {
 		t.Fatalf("runTurn: %v", err)
 	}
-	if marked(turn, replyReactions["agree"]) {
-		t.Errorf("applied = %v, and the turn owed a receipt a mark cannot carry", turn.applied)
+	if !marked(turn, replyReactions["agree"]) {
+		t.Errorf("applied = %v, want the mark", turn.applied)
 	}
-	if len(turn.replies) != 1 {
-		t.Fatalf("replies = %v, want one carrying the glyph and the footer", turn.replies)
-	}
-	if !strings.Contains(turn.replies[0], replyReactions["agree"]) {
-		t.Errorf("reply %q dropped the glyph the invocation stood for", turn.replies[0])
-	}
-	if !strings.Contains(turn.replies[0], "get_market") {
-		t.Errorf("reply %q dropped the tool receipt", turn.replies[0])
+	if len(turn.replies) != 0 {
+		t.Errorf("replies = %v, want the mark alone", turn.replies)
 	}
 }
 

@@ -1692,9 +1692,9 @@ func (a *Agent) runTurn(
 		recordReaction(turn, key)
 		facts := serviceFacts{executed: result.ToolCalls, prefill: prefillNoteOf(turn)}
 		target, markable := turn.(reactor)
-		// A receipt outranks a mark, and a transport that cannot mark has only
-		// words. Both send the glyph instead. See docs/sirens-echo-phrases.md.
-		if markable && !hasServiceSuffix(facts) {
+		// A mark drops the tool receipt (COI-5444). A history note still needs
+		// words, as does a transport that cannot mark.
+		if markable && !hasServiceSuffix(serviceFacts{prefill: facts.prefill}) {
 			return a.finishByReacting(turnCtx, turn, progress, target, glyph)
 		}
 		reply = glyph

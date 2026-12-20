@@ -43,8 +43,8 @@ picks one above the cutoff, the turn is marked with no model call. `agree` and `
 so the model answers first: a `yesno` shape takes the mark when the answer opens Yes or No.
 A named mark snaps. The turn tool returns the key as `reaction` (#8161).
 
-Three cases send the glyph as text: a turn owing a receipt a mark cannot carry, a transport that cannot
-mark, and a mark Discord refuses. None loses the answer.
+A mark drops the tool receipt. Three cases send the glyph as text: a turn owing a history note, a
+transport that cannot mark, and a refused mark. None loses the answer.
 
 ## Counting and scoring a phrase
 
