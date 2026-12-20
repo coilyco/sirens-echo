@@ -62,3 +62,16 @@ func TestNoRegisteredWidgetsDescribeNothing(t *testing.T) {
 		t.Errorf("prompt changed with no widgets: %q", agent.systemPrompt)
 	}
 }
+
+func TestAFormFieldsNotesStaySeparated(t *testing.T) {
+	t.Parallel()
+	got := addFormHelp([]contentField{
+		{Label: "Both", Description: "One line.", Options: []modalChoice{{Label: "A"}}, Optional: true},
+		{Label: "Bare"},
+		{Label: "Only", Optional: true},
+	})
+	const want = ` It opens a form: "Both" (One line, pick one of A, optional); "Bare"; "Only" (optional).`
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

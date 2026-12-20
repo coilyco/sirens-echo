@@ -38,18 +38,25 @@ func commandHelp(router widgetRouter) string {
 func addFormHelp(fields []contentField) string {
 	lines := make([]string, 0, len(fields))
 	for _, field := range fields {
-		line := fmt.Sprintf("%q (%s", field.Label, strings.TrimSuffix(field.Description, "."))
+		var notes []string
+		if description := strings.TrimSuffix(field.Description, "."); description != "" {
+			notes = append(notes, description)
+		}
 		if len(field.Options) > 0 {
 			choices := make([]string, 0, len(field.Options))
 			for _, option := range field.Options {
 				choices = append(choices, option.Label)
 			}
-			line += "pick one of " + strings.Join(choices, ", ")
+			notes = append(notes, "pick one of "+strings.Join(choices, ", "))
 		}
 		if field.Optional {
-			line += ", optional"
+			notes = append(notes, "optional")
 		}
-		lines = append(lines, line+")")
+		line := fmt.Sprintf("%q", field.Label)
+		if len(notes) > 0 {
+			line += " (" + strings.Join(notes, ", ") + ")"
+		}
+		lines = append(lines, line)
 	}
 	return " It opens a form: " + strings.Join(lines, "; ") + "."
 }
