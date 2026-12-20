@@ -293,10 +293,13 @@ func endangeredSpecies(text string) bool {
 	return false
 }
 
+// Eco keeps a repealed law registered under its name (COI-5366), so it is refused.
+const proposeAgain = " Then propose the law again under a new name, because a repealed law keeps its old one."
+
 func howToFix(alert repealAlert, exemptions bool) string {
 	if alert.trigger != "" {
 		return "**How to fix:** take the Prevent out of that section, or trigger it on an action outside " +
-			protectedActions + ". Then propose the law again."
+			protectedActions + "." + proposeAgain
 	}
 	text := "**How to fix:** wrap each such Prevent in an if-block whose condition is `Not(Is On Owned Deed)`, " +
 		"so it never applies on the actor's own property. `Not(Is Owner)` passes too. If the Prevent sits in " +
@@ -308,5 +311,5 @@ func howToFix(alert repealAlert, exemptions bool) string {
 			fmt.Sprintf("when its Prevent only fires while Population of Species is less than or equal to %d or "+
 				"fewer, alone or in an All set, so protecting the last of a species reaches private land.", speciesCeilingCap)
 	}
-	return text + " Then propose the law again."
+	return text + proposeAgain
 }
