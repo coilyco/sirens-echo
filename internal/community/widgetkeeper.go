@@ -32,11 +32,6 @@ type widgetDiscord interface {
 	ChannelMessageDelete(channelID, messageID string, options ...discordgo.RequestOption) error
 }
 
-// widgetFirstScanFactor deepens the first search after a start. A busy channel
-// pushes a widget's message past widgetHistoryPages, and a restart would then
-// post a second copy beside it.
-const widgetFirstScanFactor = 10
-
 type widgetOutcome string
 
 const (
@@ -57,11 +52,10 @@ type widgetKeeper struct {
 
 	selfID, channelID, messageID string
 
-	// known holds every configured widget name. A marker outside it belongs to a
-	// retired widget. It stays nil, and nothing is swept, when none are configured.
+	// known holds every configured widget name, so a marker outside it is a retired
+	// widget's. It is nil, and nothing is swept, when none are configured.
 	known map[string]bool
-	// scanned is set once the deep search has run, and stale holds what it found
-	// beside the held message until a write has landed.
+	// scanned marks the deep search done. stale is what it found beside the held message.
 	scanned bool
 	stale   []*discordgo.Message
 	// swept counts messages deleted since runWidget last read it.
@@ -285,7 +279,7 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 	}
 	pages := widgetHistoryPages
 	if !k.scanned {
-		pages *= widgetFirstScanFactor
+		pages = max(pages, widgetFirstScanPages)
 	}
 	var held *discordgo.Message
 	var stale []*discordgo.Message
@@ -302,8 +296,7 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 			case k.owns(message) || k.retired(message):
 				stale = append(stale, message)
 			}
-			// A later start finds the held message first, so only the first scan
-			// reads on for what it left behind.
+			// Only the first scan reads on past the held message.
 			if held != nil && k.scanned {
 				k.messageID = held.ID
 				return held, nil
@@ -322,9 +315,8 @@ func (k *widgetKeeper) locate(ctx context.Context) (*discordgo.Message, error) {
 	return held, nil
 }
 
-// sweep deletes what the first scan found beside the held message: older copies
-// of this widget, and messages of a widget no longer configured. It runs after a
-// write has landed, so a failed write never leaves the channel with none.
+// sweep deletes older copies and retired widgets' messages the first scan found.
+// It runs after a write lands, so a failed write never leaves the channel with none.
 func (k *widgetKeeper) sweep(ctx context.Context) {
 	remaining := k.stale[:0]
 	for _, message := range k.stale {
@@ -343,9 +335,8 @@ func (k *widgetKeeper) sweep(ctx context.Context) {
 	k.stale = remaining
 }
 
-// retired reports a message this bot posted for a widget that is no longer
-// configured. It is false for every message when no widget is configured, so a
-// config that failed to load deletes nothing.
+// retired reports this bot's message for a widget no longer configured. It is
+// false when none are configured, so a config that failed to load deletes nothing.
 func (k *widgetKeeper) retired(message *discordgo.Message) bool {
 	if len(k.known) == 0 || message == nil || message.Author == nil || message.Author.ID != k.selfID ||
 		len(message.Embeds) != 1 || message.Embeds[0].Footer == nil {

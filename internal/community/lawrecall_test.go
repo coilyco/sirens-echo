@@ -18,10 +18,8 @@ type recallLabel struct {
 // recallMinimum is the smallest label set the design accepts for a reading.
 const recallMinimum = 30
 
-// lawRecall is the mean, over the labelled queries, of the share of each
-// query's picked laws that /law find's search returns in its top five. It
-// reports a number and judges nothing. missed names each picked law a search
-// left out, for the person reading the number.
+// lawRecall is the mean share of each query's picked laws that search returns
+// in its top five. It reports a number and judges nothing.
 func lawRecall(ctx context.Context, store ContentStore, labels []recallLabel) (recall float64, missed []string, err error) {
 	if len(labels) == 0 {
 		return 0, nil, nil
@@ -78,9 +76,8 @@ func TestLawRecallCountsThePickedLawsFoundInTheTopFive(t *testing.T) {
 	}
 }
 
-// TestLawRecallAtFiveOverHumanLabels reads the labels and a checkout of the law
-// catalog that a person supplies. It skips until both exist, and it logs the
-// number rather than failing under any value.
+// TestLawRecallAtFiveOverHumanLabels skips until a person supplies the labels
+// and the catalog folder, and it logs the number rather than failing on it.
 func TestLawRecallAtFiveOverHumanLabels(t *testing.T) {
 	labelsPath := filepath.Join("testdata", "law-recall.json")
 	catalogDir := os.Getenv("LAW_RECALL_CATALOG")
