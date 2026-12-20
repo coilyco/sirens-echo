@@ -37,10 +37,6 @@ func TestSirensDeepDefinitionSelectsDeploymentResolvedSurfaces(t *testing.T) {
 	if definition.Channel != "" {
 		t.Fatalf("channel = %q", definition.Channel)
 	}
-	// Deep ends a turn by writing, same as Echo, and moved to Teable with it.
-	if definition.IssueTracker != "teable" {
-		t.Fatalf("issue tracker = %q", definition.IssueTracker)
-	}
 	// coilyco-org joined on sirens-echo#806 and is shared with Echo, which is
 	// the point of it. Deep's own policy root is still the general one.
 	roots := strings.Join(definition.LocalSkillRoots, " ")

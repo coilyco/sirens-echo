@@ -5,34 +5,23 @@ import (
 	"testing"
 )
 
-// One case per acceptance criterion on sirens-echo#413.
+// The footer is the receipt for the tools a turn ran, and assembly owns the
+// budget it shares with the prefill note.
 
-// observedIssueCall names an issue without filing one, so the reference
-// resolves from the short form rather than from a creation.
-func observedIssueCall() ExecutedTool {
-	return ExecutedTool{
-		Name:    "teable__search_issues",
-		Result:  wantIssue233 + "  a harness gap\n\nread 1 open issues",
-		Outcome: ToolOutcomeOK,
-	}
-}
+func marketCall() ExecutedTool { return ran("eco.get_market", ToolOutcomeOK) }
 
-// The reported defect, at the boundary Quail binary-searched on
-// sirens-echo#413: a reply at the ceiling lost its reference.
-func TestAReplyAtTheCeilingKeepsBothSuffixes(t *testing.T) {
+// A reply at the ceiling still carries its footer, and the answer is what yields.
+func TestAReplyAtTheCeilingKeepsItsFooter(t *testing.T) {
 	t.Parallel()
 	for _, answerRunes := range []int{1900, 1920, 1921, 1950, 1990, 2500} {
 		answer := strings.Repeat("a", answerRunes)
-		sent := AssembleReply(answer, discordReplyLimit, createIssueCall())
+		sent := AssembleReply(answer, discordReplyLimit, marketCall())
 
 		if got := runeLen(sent); got > discordReplyLimit {
 			t.Errorf("answer=%d: %d runes, over the %d budget",
 				answerRunes, got, discordReplyLimit)
 		}
-		if !strings.Contains(sent, wantIssue233) {
-			t.Errorf("answer=%d: the reference was lost", answerRunes)
-		}
-		if !strings.Contains(sent, "`teable__create_issue`") {
+		if !strings.Contains(sent, "`eco.get_market`") {
 			t.Errorf("answer=%d: the footer was lost", answerRunes)
 		}
 		if !strings.HasPrefix(sent, "aaa") {
@@ -48,7 +37,7 @@ func TestAnAssembledReplyIsUnchangedByTheTransportCut(t *testing.T) {
 	t.Parallel()
 	for _, answerRunes := range []int{10, 1000, 1920, 1990, 2500} {
 		sent := AssembleReply(
-			strings.Repeat("a", answerRunes), discordReplyLimit, createIssueCall(),
+			strings.Repeat("a", answerRunes), discordReplyLimit, marketCall(),
 		)
 		if truncateRunes(sent, discordReplyLimit) != sent {
 			t.Errorf("answer=%d: the transport cut still changes the reply, "+
@@ -61,54 +50,9 @@ func TestAnAssembledReplyIsUnchangedByTheTransportCut(t *testing.T) {
 func TestAReplyThatFitsIsAppendedExactlyAsBefore(t *testing.T) {
 	t.Parallel()
 	answer := "Copper is 2.4c."
-	before := AppendToolDisclosure(
-		AppendIssueReferences(answer, createIssueCall()), createIssueCall(),
-	)
-	if got := AssembleReply(answer, discordReplyLimit, createIssueCall()); got != before {
+	before := AppendToolDisclosure(answer, marketCall())
+	if got := AssembleReply(answer, discordReplyLimit, marketCall()); got != before {
 		t.Errorf("assembly changed a reply that already fits:\n%q\nvs\n%q", got, before)
-	}
-}
-
-// Shortening can remove the short form a reference resolves, and a link to
-// something the member cannot see is worse than no link.
-func TestATruncatedShortFormIsNotResolvedIntoALink(t *testing.T) {
-	t.Parallel()
-	answer := strings.Repeat("a", 1970) + " #233 " + strings.Repeat("b", 100)
-	sent := AssembleReply(answer, discordReplyLimit, observedIssueCall())
-
-	if got := runeLen(sent); got > discordReplyLimit {
-		t.Fatalf("reply is %d runes, over the %d budget", got, discordReplyLimit)
-	}
-	if strings.Contains(sent, "#233") {
-		t.Skip("the short form survived truncation, so this case did not arise")
-	}
-	if strings.Contains(sent, wantIssue233) {
-		t.Errorf("a link resolves a reference the member cannot see:\n%q", sent)
-	}
-}
-
-// The harder direction, and why one reservation is not enough: cutting a tail
-// that carried a suppressed reference makes the suffix grow.
-func TestATruncatedTailWithASuppressedRefDoesNotOverflow(t *testing.T) {
-	t.Parallel()
-	answer := "See #233 for detail. " +
-		strings.Repeat("a", 1990) + "\n" + wantIssue233
-	if runeLen(answer) <= discordReplyLimit {
-		t.Fatalf("the case needs an answer over the ceiling, got %d runes",
-			runeLen(answer))
-	}
-	sent := AssembleReply(answer, discordReplyLimit, observedIssueCall())
-
-	if got := runeLen(sent); got > discordReplyLimit {
-		t.Errorf("suffix growth overran the budget: %d runes, limit %d",
-			got, discordReplyLimit)
-	}
-	// The short form survives at the head, so the link it resolves must arrive.
-	if !strings.Contains(sent, "#233") {
-		t.Fatal("the short form was cut, so this case did not arise")
-	}
-	if !strings.Contains(sent, referenceHeading) {
-		t.Errorf("the reference the truncation revealed was not appended:\n%q", sent)
 	}
 }
 
@@ -116,12 +60,11 @@ func TestATruncatedTailWithASuppressedRefDoesNotOverflow(t *testing.T) {
 // unreachable.
 func TestAssemblyAtItsPassBoundStillFits(t *testing.T) {
 	t.Parallel()
-	answer := "See #233 for detail. " +
-		strings.Repeat("a", 1990) + "\n" + wantIssue233
+	answer := strings.Repeat("a", 2100)
 	for _, passes := range []int{0, 1, 2, maxAssemblyPasses} {
 		sent := assembleReplyWithin(
 			answer, discordReplyLimit, passes,
-			serviceFacts{executed: []ExecutedTool{observedIssueCall()}},
+			serviceFacts{executed: []ExecutedTool{marketCall()}},
 		)
 		if got := runeLen(sent); got > discordReplyLimit {
 			t.Errorf("passes=%d: %d runes, over the %d budget",
@@ -130,57 +73,36 @@ func TestAssemblyAtItsPassBoundStillFits(t *testing.T) {
 	}
 }
 
-// The degenerate case, in both regimes. Defined rather than emergent from
-// whichever append ran last.
-func TestSuffixesLargerThanTheBudgetDropWholeRatherThanCut(t *testing.T) {
+// Across every budget around the footer's own width, the footer arrives whole
+// or not at all, and the reply never exceeds the budget.
+func TestTheFooterArrivesWholeOrNotAtAll(t *testing.T) {
 	t.Parallel()
-	// Room for the reference block but not for the receipt as well. The link
-	// outranks the receipt, so the receipt is the one that goes.
-	refOnly := AssembleReply("an answer", 70, createIssueCall())
-	if got := runeLen(refOnly); got > 70 {
-		t.Errorf("limit 70: %d runes, over budget", got)
-	}
-	if !strings.Contains(refOnly, wantIssue233) {
-		t.Errorf("limit 70: the reference lost to the receipt:\n%q", refOnly)
-	}
-	if strings.Contains(refOnly, "> ") {
-		t.Errorf("limit 70: a half-rendered receipt survived:\n%q", refOnly)
-	}
-
-	// Not even the block fits whole. A truncated key is worse than none, so the
-	// block is dropped entire and the receipt, which does fit, remains.
-	receiptOnly := AssembleReply("an answer", 50, createIssueCall())
-	if got := runeLen(receiptOnly); got > 50 {
-		t.Errorf("limit 50: %d runes, over budget", got)
-	}
-	if strings.Contains(receiptOnly, "/issues/233") {
-		t.Errorf("limit 50: a URL was rendered into a budget it cannot fit:\n%q",
-			receiptOnly)
-	}
-	if strings.TrimSpace(receiptOnly) == "" {
-		t.Error("limit 50: a tiny budget produced an empty reply")
+	for limit := 10; limit <= 60; limit++ {
+		sent := AssembleReply("an answer", limit, marketCall())
+		if got := runeLen(sent); got > limit {
+			t.Errorf("limit %d: %d runes, over budget", limit, got)
+		}
+		if strings.Contains(sent, "> ") && !strings.Contains(sent, "`eco.get_market`") {
+			t.Errorf("limit %d: a half-rendered receipt survived:\n%q", limit, sent)
+		}
 	}
 }
 
-// A transport with no ceiling keeps everything. The Discord constant used to
-// reach the block on every transport, which is a ceiling HTTP does not have.
-func TestAnUnboundedTransportKeepsEverySuffix(t *testing.T) {
+// A transport with no ceiling keeps everything.
+func TestAnUnboundedTransportKeepsTheFooter(t *testing.T) {
 	t.Parallel()
-	answer := "See #233 for detail. " + strings.Repeat("a", 3000)
-	sent := AssembleReply(answer, 0, observedIssueCall())
+	answer := strings.Repeat("a", 3000)
+	sent := AssembleReply(answer, 0, marketCall())
 
 	if !strings.HasPrefix(sent, answer) {
 		t.Error("an unbounded transport shortened the answer")
 	}
-	if !strings.Contains(sent, wantIssue233) {
-		t.Errorf("an unbounded transport dropped the reference:\n%q", sent)
-	}
-	if !strings.Contains(sent, "`teable__search_issues`") {
+	if !strings.Contains(sent, "`eco.get_market`") {
 		t.Error("an unbounded transport dropped the footer")
 	}
 }
 
-// A third suffix is one entry in the order and does not re-decide the trade
+// A further suffix is one entry in the order and does not re-decide the trade
 // between the two that exist.
 func TestTheSuffixOrderIsThePreferenceOrder(t *testing.T) {
 	t.Parallel()
@@ -188,15 +110,10 @@ func TestTheSuffixOrderIsThePreferenceOrder(t *testing.T) {
 	for index, suffix := range serviceSuffixOrder() {
 		at[suffix.name] = index
 	}
-	for _, want := range []string{
-		"issue references", "prefill truncation", "tool disclosure",
-	} {
+	for _, want := range []string{"prefill truncation", "tool disclosure"} {
 		if _, present := at[want]; !present {
 			t.Fatalf("the order lost %q: %v", want, at)
 		}
-	}
-	if at["issue references"] > at["tool disclosure"] {
-		t.Error("the link must precede the receipt")
 	}
 	// The last entry is cut first, so a note about missing context outranks the
 	// receipt.

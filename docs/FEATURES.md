@@ -18,7 +18,7 @@ What ships today, and where each capability is documented.
 
 - Deploy-selected verified role bundle per lane, from the Core Roster plus the community person package.
   Neutral and social profiles with independent policy roots, a Kai-only trust boundary, build-time checks.
-- Definition-selected history budget, skill roots, MCP roster, and issue tracker, the roots carrying
+- Definition-selected history budget, skill roots, and MCP roster, the roots carrying
   **one swappable `sirens-game-*` focus, so a swap is one line**. Serialized turns
   bounded Discord-history continuity, and whole-thread prefill inside a thread **dropping oldest first
   with the loss stated in the reply**.
@@ -98,7 +98,7 @@ The turn: [turn-stages](sirens-echo-turn-stages.md), [model-call](sirens-echo-mo
 Safety: [phrases](sirens-echo-phrases.md), [untrusted-input](sirens-echo-untrusted-input.md),
 [reasoning](sirens-echo-reasoning.md), [grounding](sirens-echo-grounding.md).
 Work: [execution](sirens-echo-execution.md), [scratchpad](sirens-echo-scratchpad.md),
-[issues](sirens-echo-issues.md), [worklog](sirens-echo-worklog.md).
+[worklog](sirens-echo-worklog.md).
 Configuration: [config](sirens-echo-config.md), [tuning](sirens-echo-tuning.md).
 Telemetry: [observability](sirens-echo-observability.md).
 Testing: [testing](sirens-echo-testing.md).

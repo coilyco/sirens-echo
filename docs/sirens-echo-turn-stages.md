@@ -4,8 +4,8 @@ A turn's wall clock is attributable to named stages.
 
 ## One allowance for the whole turn
 
-`ModelBudget` bounds **one completion**, and **a turn is not one completion**: the content gate, the
-answer, and the filing check are separate `Complete` calls each opening that ceiling again, so it
+`ModelBudget` bounds **one completion**, and **a turn is not one completion**: the content gate
+and the answer are separate `Complete` calls each opening that ceiling again, so it
 multiplied rather than bound. Nothing counted the turn, and neither the request timeout nor a smaller
 `tool_rounds` was the fix. See #1076.
 

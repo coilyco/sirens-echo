@@ -23,7 +23,6 @@ func neutralDefinition() Definition {
 		AuditRole:     "community",
 		ResponseStyle: ResponseStyleNeutral,
 		Channel:       "#bots",
-		IssueTracker:  "forgejo",
 	}
 }
 

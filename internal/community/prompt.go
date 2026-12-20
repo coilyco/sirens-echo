@@ -207,7 +207,7 @@ and comparing figures from separate results.`,
 		composedVoiceInstructions(definition),
 		fmt.Sprintf("<local-policy>\n%s\n</local-policy>", localSkillpack),
 		revisionPolicy(),
-		issuePolicy(definition.IssueTracker),
+		uncertaintyPolicy,
 		`Never claim that an issue, message, lookup, escalation, or other action happened
 unless a tool result in this turn confirms it.
 Reply with plain text and keep it under 1800 characters.`,
@@ -220,6 +220,9 @@ Reply with plain text and keep it under 1800 characters.`,
 	}
 	return strings.Join(present, "\n\n") + "\n"
 }
+
+// uncertaintyPolicy is what every lane is told when it cannot answer.
+const uncertaintyPolicy = `State uncertainty plainly when the supplied context and available tools cannot answer the request.`
 
 // revisionPolicy names the build when it carries one. An unstamped binary drops
 // the section, since a prompt cannot name a revision the build never recorded.
@@ -305,39 +308,6 @@ Discord ingress is enabled, is %s, and tailnet-only HTTP ingress uses the same
 response and action policy.`, channel)
 	}
 	return ingress
-}
-
-func issuePolicy(tracker string) string {
-	if tracker == "" {
-		return `State uncertainty plainly when the supplied context and available tools cannot answer the request.`
-	}
-	return `File when a question inside this service's remit cannot be answered from the
-supplied context and available tools, when a user corrects a factual claim, or
-when a capability the user needed turns out to be missing. The first time a gap
-appears is enough. Call the configured issue-tracker tool.
-
-A question outside the remit is never filed, nor is mild confusion, a gap
-nobody asked for, or general feedback.
-
-At most one issue per turn: a turn that fails several lookups files the one gap
-behind them, not one issue each.
-
-Search first and name the open issue already covering the gap instead of filing
-a second.
-
-Explaining a missing capability is not the same as filing it. When the answer
-is that this service cannot do what the user asked for, the explanation is half
-the reply and the filing is the other half.
-
-Announce the filing in the same reply and give the issue's key, such as
-owner/repo#123, exactly as the tool result returned it. Never turn a key into
-a link: the tracker has no address to open.
-
-The issue names the gap, never the member. Supply the title and the body and
-nothing else; the runtime sets the rest. Keep the title one short line. Never copy names, handles, raw quotes, Discord
-identifiers, links to Discord messages, secrets, or personal details into the
-issue or any tool call. Say a follow-up was filed only when the tool result in
-this turn confirms it.`
 }
 
 // responseInstructions is the neutral prohibition. A social profile renders none.

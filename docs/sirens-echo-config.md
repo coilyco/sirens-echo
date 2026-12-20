@@ -6,8 +6,7 @@ What a definition pins, what the deployment supplies, and what the service will 
 
 `agents/echo/definition.yaml` pins the neutral Community policy and
 `agents/deep/definition.yaml` the social coilyco general-purpose policy. Each pins audit attribution,
-response style, optional channel, history budget, local policy roots, optional MCP roster, and optional
-automatic issue tracker. **Neither pins a backend model or loads a behavioral role or seat**, and the
+response style, optional channel, history budget, local policy roots, and optional MCP roster. **Neither pins a backend model or loads a behavioral role or seat**, and the
 audit role never reaches the model prompt.
 
 Agent Proxy is the inference transport: deployment reads the selected `<namespace>/<alias>` route from
@@ -32,8 +31,7 @@ style-aware repair with tools disabled, **then fails closed before Discord deliv
 
 The definition's `channel` is **the prompt's boundary label, not the routing key**, and must be empty or
 a `#channel-name` the grounding validator also accepts. An empty channel is transport-neutral and valid
-for Discord and HTTP alike, an empty MCP roster is valid, and `issue_tracker` must name a configured
-server when present.
+for Discord and HTTP alike, and an empty MCP roster is valid.
 
 ## Encoded capability limits
 

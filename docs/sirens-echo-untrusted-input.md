@@ -6,9 +6,7 @@ Links out, files in, caller-supplied history, and the value a reply may never ec
 
 **A reply may contain a URL only when that URL appears verbatim in the approved registry.** A link
 written from memory is a fabrication even when the address turns out to be real, so **an unlisted link
-is never preferable to no link**. The rule governs what the model writes: the `Referenced issues:` block
-the runtime appends is built from URLs a tool returned this turn, **a receipt rather than a
-recollection**, and the model names a tracked issue by number and never builds the address itself.
+is never preferable to no link**. The rule governs what the model writes.
 
 **The registry is knowledge rather than code**, split across the active game focus's own
 `references/links.md` and `sirens-echo-knowledge`'s `references/links-community.md` (the latter carrying
