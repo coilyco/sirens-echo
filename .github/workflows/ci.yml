@@ -169,7 +169,7 @@ jobs:
         uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
   publish-observed:
     if: >-
-      always() &&
+      !cancelled() &&
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main'
     needs: [publish-echo-image]
