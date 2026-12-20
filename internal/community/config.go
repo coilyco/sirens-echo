@@ -419,9 +419,6 @@ var (
 	// maxRepoFileBytes bounds one file read, so a large source file cannot fill
 	// a tool result on its own.
 	maxRepoFileBytes int
-	// maxTrackerSearchRows bounds a tracker search, which reads a window of a
-	// view. See docs/sirens-echo-issues.md.
-	maxTrackerSearchRows int
 	// maxSkillpackBytes bounds the concatenated policy roots, which become the
 	// system prompt and are read once at construction.
 	maxSkillpackBytes int
@@ -678,7 +675,6 @@ func knobs() []knob {
 		overridable(&maxHTTPBody, "SIRENS_ECHO_HTTP_BODY_BYTES", 64<<10),
 		overridable(&maxRepoInventoryEntries, "SIRENS_ECHO_REPO_INVENTORY_ENTRIES", 100),
 		overridable(&maxRepoFileBytes, "SIRENS_ECHO_REPO_FILE_BYTES", 64*1024),
-		overridable(&maxTrackerSearchRows, "SIRENS_ECHO_TRACKER_SEARCH_ROWS", 50),
 
 		overridable(&coalesceCapacity, "SIRENS_ECHO_COALESCE_CAPACITY", 200),
 		overridable(&coalesceWindow, "SIRENS_ECHO_COALESCE_WINDOW", 25*time.Second),
@@ -886,7 +882,6 @@ type Definition struct {
 	Channel            string   `json:"channel" yaml:"channel"`
 	MaxContextMessages int      `json:"max_context_messages" yaml:"max_context_messages"`
 	LocalSkillRoots    []string `json:"local_skill_roots" yaml:"local_skill_roots"`
-	IssueTracker       string   `json:"issue_tracker,omitempty" yaml:"issue_tracker,omitempty"`
 	// Composed requires a materialized agent-compose bundle, so a profile that
 	// asks for an identity fails startup rather than answering without one.
 	Composed bool `json:"composed,omitempty" yaml:"composed,omitempty"`
@@ -1100,10 +1095,10 @@ type Config struct {
 	// nobody. See docs/sirens-echo-http.md.
 	HTTPTrustToken string
 	// MessageChannels maps a normalized channel slug to the Discord channel id
-	// POST /v1/message may post to. See docs/sirens-echo-transports.md.
+	// POST /v1/message may post to. See docs/sirens-echo-message-post.md.
 	MessageChannels map[string]string
 	// LawTextURL reads a repealed law's text for a PreventGuard alert. Empty
-	// posts the alert alone. See docs/sirens-echo-transports.md.
+	// posts the alert alone. See docs/sirens-echo-message-post.md.
 	LawTextURL string
 	// PreventGuardExemptions names the mod's claim and endangered-species
 	// exemptions in a repeal alert's follow-up. Off until the mod loads them.
@@ -1123,20 +1118,6 @@ type Config struct {
 	// GameRoles are the games a member's role names are matched against. Empty
 	// reads no roles. See docs/sirens-echo-seed.md.
 	GameRoles []string
-	// TrackerIssuesTable and TrackerCommentsTable are both written by a
-	// filing: an issue is a header plus a comment thread.
-	TrackerIssuesTable   string
-	TrackerCommentsTable string
-	// TrackerOpenIssuesView carries the filter a search cannot send. Empty
-	// reads the table's default view.
-	TrackerOpenIssuesView string
-	// TrackerOrg and TrackerRepo replace the move-to-repo label.
-	TrackerOrg  string
-	TrackerRepo string
-	// TrackerPriority and TrackerRoles fill the tracker's remaining notNull
-	// fields. Empty leaves the tracker's own default in place.
-	TrackerPriority string
-	TrackerRoles    []string
 	// AccessPolicyPath names the deployment's tracked allowlist file. Empty
 	// synthesizes the equivalent from the Discord environment variables.
 	AccessPolicyPath string
@@ -1285,27 +1266,19 @@ func LoadConfig() (Config, error) {
 		FetchLANHosts:         fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_LAN_HOSTS")),
 		FetchUserAgent:        strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_USER_AGENT")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
-		TrackerIssuesTable:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_ISSUES_TABLE")),
-		TrackerCommentsTable:  strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_COMMENTS_TABLE")),
-		TrackerOpenIssuesView: strings.TrimSpace(
-			os.Getenv("SIRENS_ECHO_TRACKER_OPEN_VIEW")),
-		TrackerOrg:       strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_ORG")),
-		TrackerRepo:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_REPO")),
-		TrackerPriority:  strings.TrimSpace(os.Getenv("SIRENS_ECHO_TRACKER_PRIORITY")),
-		TrackerRoles:     commaValues(os.Getenv("SIRENS_ECHO_TRACKER_ROLES")),
-		JobStoreDir:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE")),
-		JobStoreDSN:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE_DSN")),
-		RepoInventoryURL: strings.TrimSpace(os.Getenv("SIRENS_ECHO_REPO_INVENTORY_URL")),
-		RepoInventoryOrg: strings.TrimSpace(os.Getenv("SIRENS_ECHO_REPO_INVENTORY_ORG")),
-		ScratchDir:       strings.TrimSpace(os.Getenv("SIRENS_ECHO_SCRATCH")),
-		PhrasesPath:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_PHRASES")),
-		TuningApplied:    tuningApplied,
-		TuningRejected:   tuningRejected,
-		RequestTimeout:   defaultRequestTimeout,
-		QueueTimeout:     defaultQueueTimeout,
-		ExecutionSlots:   executionSlots,
-		ShutdownGrace:    defaultShutdownGrace,
-		RateLimit:        rateLimit,
+		JobStoreDir:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE")),
+		JobStoreDSN:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE_DSN")),
+		RepoInventoryURL:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_REPO_INVENTORY_URL")),
+		RepoInventoryOrg:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_REPO_INVENTORY_ORG")),
+		ScratchDir:            strings.TrimSpace(os.Getenv("SIRENS_ECHO_SCRATCH")),
+		PhrasesPath:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_PHRASES")),
+		TuningApplied:         tuningApplied,
+		TuningRejected:        tuningRejected,
+		RequestTimeout:        defaultRequestTimeout,
+		QueueTimeout:          defaultQueueTimeout,
+		ExecutionSlots:        executionSlots,
+		ShutdownGrace:         defaultShutdownGrace,
+		RateLimit:             rateLimit,
 	}
 	// One pass over the flag table, so a switch cannot be read at a call site
 	// the reference does not know about. See internal/community/featureflags.go.
@@ -1467,12 +1440,6 @@ func LoadDefinition(path string) (Definition, error) {
 	}
 	if len(definition.LocalSkillRoots) == 0 {
 		return Definition{}, fmt.Errorf("agent definition requires at least one local skill root")
-	}
-	// The roster is deployment-owned, so whether this names a live server is
-	// checked where both are known rather than here.
-	if definition.IssueTracker != "" &&
-		!mcpServerNamePattern.MatchString(definition.IssueTracker) {
-		return Definition{}, fmt.Errorf("invalid issue_tracker %q", definition.IssueTracker)
 	}
 	if err := definition.ModelBudget.validate(); err != nil {
 		return Definition{}, err

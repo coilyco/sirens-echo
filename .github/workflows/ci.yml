@@ -105,10 +105,30 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
         uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
+  hooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: coilyco/.github/actions/setup-ci@b975f9dbb2a7c7dd7315f4b53dd3212c9b1e2685
+        with:
+          tools: just uv pre-commit trufflehog
+
+      - name: pre-commit
+        run: just pre-commit-all
+
+      - name: Alert Sentry on main failure
+        if: ${{ failure() && github.ref == 'refs/heads/main' }}
+        continue-on-error: true
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
+        uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
   gate:
     name: gate
     if: ${{ always() }}
-    needs: [test, image-build]
+    needs: [test, image-build, hooks]
     runs-on: ubuntu-latest
     steps:
       - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}

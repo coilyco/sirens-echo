@@ -14,4 +14,3 @@ local_skill_roots:
   - .agents/skills/sirens-echo-community
   - .agents/skills/sirens-echo-knowledge
   - .agents/skills/sirens-game-eco
-issue_tracker: teable

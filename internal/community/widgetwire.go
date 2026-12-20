@@ -9,7 +9,7 @@ import (
 // Builds the input widgets for a deployment that has a database for them.
 
 // widgetStaff reads the access policy's staff roles, the default recorded for
-// open question 4 in docs/sirens-echo-content-widgets.md.
+// open question 4 on COI-5181.
 func (a *Agent) widgetStaff(request widgetRequest) bool {
 	return a.access.StaffPosture(request.Origin.GuildID, request.Roles)
 }

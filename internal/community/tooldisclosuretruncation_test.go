@@ -64,25 +64,17 @@ func TestAFooterLargerThanTheBudgetStillReturnsTheFooter(t *testing.T) {
 	}
 }
 
-// A reference is a link a member can act on and the footer is a receipt. This
-// asserted on footerBudget, which was correct while the send was not.
-func TestAReferenceIsNeverShortenedForTheFooter(t *testing.T) {
+// The receipt is the only suffix, and a full-length answer still yields to it
+// rather than the other way round.
+func TestAFullAnswerYieldsToTheFooter(t *testing.T) {
 	t.Parallel()
 	answer := strings.Repeat("a", discordReplyLimit)
-	sent := AssembleReply(answer, discordReplyLimit, createIssueCall())
+	sent := AssembleReply(answer, discordReplyLimit, ran("eco.get_market", ToolOutcomeOK))
 
 	if got := len([]rune(sent)); got > discordReplyLimit {
 		t.Errorf("reply is %d runes, over the %d budget", got, discordReplyLimit)
 	}
-	if !strings.Contains(sent, wantIssue233) {
-		t.Errorf("the link a member can act on was lost:\n%q", sent)
-	}
-	// No reference to protect means the receipt is the only suffix, and the
-	// answer still yields to it rather than the other way round.
-	noReference := AssembleReply(
-		answer, discordReplyLimit, ran("eco.get_market", ToolOutcomeOK),
-	)
-	if !strings.Contains(noReference, "`eco.get_market`") {
-		t.Errorf("the receipt was truncated away:\n%q", noReference)
+	if !strings.Contains(sent, "`eco.get_market`") {
+		t.Errorf("the receipt was truncated away:\n%q", sent)
 	}
 }

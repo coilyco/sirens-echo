@@ -6,9 +6,7 @@ Links out, files in, caller-supplied history, and the value a reply may never ec
 
 **A reply may contain a URL only when that URL appears verbatim in the approved registry.** A link
 written from memory is a fabrication even when the address turns out to be real, so **an unlisted link
-is never preferable to no link**. The rule governs what the model writes: the `Referenced issues:` block
-the runtime appends is built from URLs a tool returned this turn, **a receipt rather than a
-recollection**, and the model names a tracked issue by number and never builds the address itself.
+is never preferable to no link**. The rule governs what the model writes.
 
 **The registry is knowledge rather than code**, split across the active game focus's own
 `references/links.md` and `sirens-echo-knowledge`'s `references/links-community.md` (the latter carrying
@@ -17,7 +15,7 @@ a game swap). **Each game's wiki entries were taken from that wiki's reviewed
 published index rather than recalled, and every other address was requested and returned a response
 before it was written down.** A page that could not be reached for review is not listed.
 A link belongs after the information it supports, one being the ordinary case and two the
-maximum, and **linking is not a substitute for the knowledge-gap path**.
+maximum.
 
 **A registry is only useful if the runtime accepts what it lists.** `maskURLs` replaces every link span
 with a plain word before the style and channel checks run, because without that step **the first-person

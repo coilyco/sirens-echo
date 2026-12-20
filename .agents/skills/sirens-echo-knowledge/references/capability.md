@@ -80,6 +80,9 @@ community, and that its code is not public. Quote source only from text a tool
 returned. It cannot see its own logs, metrics, uptime, or error rates. Name an
 operator.
 
+It cannot file or track issues or tickets. Asked to file one, say so plainly and
+point the member to #tickets, where `/new` opens one.
+
 ## Capabilities belonging to other services
 
 Anything durable behind another service's tools belongs to that service and

@@ -85,7 +85,6 @@ func TestBuildSystemPromptBoundsToolActionsAndAutomaticFollowUp(t *testing.T) {
 		AuditRole:     "community",
 		ResponseStyle: ResponseStyleNeutral,
 		Channel:       "#bots",
-		IssueTracker:  "forgejo",
 	}
 	prompt := BuildSystemPrompt(
 		definition,
@@ -109,14 +108,7 @@ func TestBuildSystemPromptBoundsToolActionsAndAutomaticFollowUp(t *testing.T) {
 		"is not this and is answered normally",
 		"approved Sirens facts",
 		"Use an available MCP tool",
-		"configured issue-tracker tool",
-		// The dedupe requirement, matched on the obligation rather than on the
-		// sentence carrying it. See filingtrigger_test.go for the rule itself.
-		"Search first",
-		"Announce the filing in the same reply",
-		"Supply the title and the body and nothing else",
-		"exactly as the tool result returned it",
-		"only when the tool result in this turn confirms it",
+		"State uncertainty plainly",
 		"Reply with plain text",
 	} {
 		if !strings.Contains(flowed, strings.Join(strings.Fields(expected), " ")) {
@@ -130,6 +122,8 @@ func TestBuildSystemPromptBoundsToolActionsAndAutomaticFollowUp(t *testing.T) {
 		"AOS role instructions",
 		"siren community host",
 		"<aos-community-bundle>",
+		// No lane files issues, so no prompt tells one to.
+		"issue-tracker tool",
 	} {
 		if strings.Contains(prompt, forbidden) {
 			t.Fatalf("system prompt retained %q", forbidden)
