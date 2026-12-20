@@ -100,3 +100,22 @@ func TestTheRosterIsCountedNotNamed(t *testing.T) {
 		t.Errorf("the capability line carries a server URL: %s", line)
 	}
 }
+
+// A lane on a stale definition read as healthy while nothing counted its roots.
+func TestTheSkillRootsAreCountedNotNamed(t *testing.T) {
+	t.Parallel()
+	agent := &Agent{telemetry: telemetryOrNoop(nil)}
+	agent.cfg.Definition.LocalSkillRoots = []string{
+		".agents/skills/sirens-echo-community",
+		".agents/skills/sirens-game-eco",
+		".agents/skills/sirens-echo-science",
+	}
+
+	line := capabilityLine(t, agent)
+	if !strings.Contains(line, `"skill_roots":3`) {
+		t.Errorf("line does not count three roots: %s", line)
+	}
+	if strings.Contains(line, "sirens-game-eco") {
+		t.Errorf("line names a root: %s", line)
+	}
+}

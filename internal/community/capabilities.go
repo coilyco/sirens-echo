@@ -33,6 +33,8 @@ func (a *Agent) logCapabilities(ctx context.Context) {
 		slog.Bool("scratchpad", a.cfg.ScratchDir != ""),
 		slog.Bool("fetch", len(a.cfg.FetchHosts) > 0),
 		slog.Int("mcp_servers", a.rosterSize()),
+		// Short of what the repository declares, this lane runs a stale definition.
+		slog.Int("skill_roots", len(a.cfg.Definition.LocalSkillRoots)),
 		// Names, never values: a knob's value is already in the reference and
 		// the interesting part is which ones this deployment moved.
 		slog.Any("tuning_applied", a.cfg.TuningApplied),
