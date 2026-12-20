@@ -1578,8 +1578,11 @@ func (a *Agent) runTurn(
 		return a.finishWithSnap(turnCtx, turn, progress, key)
 	}
 	// A confident tool pick answers from the tool's reply template, no model call.
-	if replies, ok := a.directUnlessMemberGame(turnCtx, memberLine, route, current.Content); ok {
-		return a.finishWithDirectCards(turnCtx, turn, replies)
+	// A yes or no question skips it: a template is text and cannot carry a mark.
+	if !route.YesNo() {
+		if replies, ok := a.directUnlessMemberGame(turnCtx, memberLine, route, current.Content); ok {
+			return a.finishWithDirectCards(turnCtx, turn, replies)
+		}
 	}
 
 	progress.Stage(turnCtx, stagePhraseThinking)
@@ -1675,6 +1678,9 @@ func (a *Agent) runTurn(
 		return a.finishSilently(turnCtx, turn, progress, result)
 	}
 
+	if mark, ok := yesNoMark(route, reply); ok {
+		reply = mark
+	}
 	// A mark is the whole answer for a turn that needs no words. See
 	// docs/sirens-echo-phrases.md.
 	if reactInvoked(reply) {

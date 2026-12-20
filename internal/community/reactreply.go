@@ -210,6 +210,26 @@ func withReactionPolicy(prompt string) string {
 	return prompt + "\n" + policy + "\n"
 }
 
+// yesNoOpening matches a reply that opens by saying yes or no, and the word has
+// to end at punctuation so "No problem, ..." is not read as a no.
+var yesNoOpening = regexp.MustCompile(`(?i)^\s*(yes|no)\s*([.,!:;]|$)`)
+
+// yesNoMark turns a Yes or No opening into a mark on a turn Jev shaped yesno,
+// dropping the explanation after it. The shape gate spares an answer that needs words.
+func yesNoMark(route RouteDecision, reply string) (string, bool) {
+	if !route.YesNo() {
+		return "", false
+	}
+	match := yesNoOpening.FindStringSubmatch(reply)
+	if match == nil {
+		return "", false
+	}
+	if strings.EqualFold(match[1], "yes") {
+		return "{{react:agree}}", true
+	}
+	return "{{react:disagree}}", true
+}
+
 // blankReplyReaction is the mark a turn leaves when it chose silence after a tool
 // answered. A blank reply is a failure now. See docs/sirens-echo-worklog.md.
 const blankReplyReaction = "acknowledge"

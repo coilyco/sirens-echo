@@ -201,3 +201,70 @@ func TestAMemberAskingForAThumbsUpGetsOne(t *testing.T) {
 		t.Errorf("marks = %v, want %q and not %q", turn.applied, replyReactions["agree"], replyReactions["acknowledge"])
 	}
 }
+
+func TestAYesOrNoQuestionWithAYesOrNoOpeningBecomesAMark(t *testing.T) {
+	t.Parallel()
+	yes := RouteDecision{Ran: true, Shape: shapeYesNo, ShapeProb: 0.95}
+	cases := []struct {
+		name  string
+		route RouteDecision
+		reply string
+		want  string
+	}{
+		{"yes with a reason", yes, "Yes, 7 is a prime number. It has two divisors.", "{{react:agree}}"},
+		{"no with a reason", yes, "No. The Earth is an oblate spheroid.", "{{react:disagree}}"},
+		{"a bare yes", yes, "yes", "{{react:agree}}"},
+		{"no is not the word of a longer phrase", yes, "No problem, the server is up.", ""},
+		{"an answer that opens in words", yes, "The server is up with 4 players.", ""},
+		{"below the cutoff", RouteDecision{Ran: true, Shape: shapeYesNo, ShapeProb: 0.5}, "Yes, it is.", ""},
+		{"a turn Jev read as an ordinary answer", RouteDecision{Ran: true, Shape: "full", ShapeProb: 0.99}, "No, there are no stores.", ""},
+		{"stage never ran", RouteDecision{Shape: shapeYesNo, ShapeProb: 0.95}, "Yes.", ""},
+	}
+	for _, c := range cases {
+		got, ok := yesNoMark(c.route, c.reply)
+		if got != c.want || ok != (c.want != "") {
+			t.Errorf("%s: yesNoMark = %q, %v, want %q", c.name, got, ok, c.want)
+		}
+	}
+	fell := yes
+	fell.fellBackTo(RouteFamilyShape, jevFallbackMissingAnswer)
+	if _, ok := yesNoMark(fell, "Yes."); ok {
+		t.Error("a fallen-back shape family produced a mark")
+	}
+}
+
+// The whole path: Jev reads the turn as a yes or no question, the model answers
+// in words, and the member gets the mark with no words after it.
+func TestAYesOrNoTurnAnsweredInWordsIsMarkedAgree(t *testing.T) {
+	agent := jevAnsweringAgent(t, map[string]systemone.Answer{
+		"shape": {Key: "shape", Option: shapeYesNo, Probability: 0.95},
+	})
+	agent.completions = answeringClient{reply: "Yes, 7 is a prime number. It has exactly two divisors."}
+	turn := &markableTurn{}
+
+	if err := agent.runTurn(context.Background(), turn, nil); err != nil {
+		t.Fatalf("runTurn: %v", err)
+	}
+	if !marked(turn, replyReactions["agree"]) {
+		t.Errorf("marks = %v, want %q", turn.applied, replyReactions["agree"])
+	}
+	if len(turn.replies) != 0 {
+		t.Errorf("replies = %v, want none beside the mark", turn.replies)
+	}
+}
+
+func TestTheShapeQuestionOffersYesNoAsAShapeNoSnapAnswers(t *testing.T) {
+	t.Parallel()
+	offered := false
+	for _, option := range silentTurnAgent(nil).shapeOptions() {
+		if option.Name == shapeYesNo {
+			offered = true
+		}
+	}
+	if !offered {
+		t.Error("the shape question does not offer yesno")
+	}
+	if snapReactions[shapeYesNo] {
+		t.Error("yesno is a pre-model snap, but it needs a fact first")
+	}
+}
