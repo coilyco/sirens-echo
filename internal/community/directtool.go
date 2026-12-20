@@ -228,12 +228,13 @@ func (a *Agent) directToolReplyCards(ctx context.Context, route RouteDecision, m
 	defer func() { _ = session.Close() }()
 	// The first template whose arguments all resolve decides the call's arguments.
 	specs := toolArgSpecs(tool)
+	misses := literalMisses(templates)
 	var argSets []map[string]any
 	for _, template := range templates {
 		if len(template.WhenUnmatched) > 0 {
 			continue
 		}
-		if resolved, ok := a.resolveToolArgs(ctx, server, specs, template.WhenArgs, message); ok {
+		if resolved, ok := a.resolveToolArgs(ctx, server, specs, template.WhenArgs, message, misses); ok {
 			argSets = resolved
 			break
 		}
@@ -260,6 +261,10 @@ func (a *Agent) directToolReplyCards(ctx context.Context, route RouteDecision, m
 	// turn, since a member answered for one item of two has the partial #8431 names.
 	replies := make([]directReply, 0, len(argSets))
 	for _, args := range argSets {
+		if line, ok := args[missKey].(string); ok {
+			replies = append(replies, directReply{Text: line})
+			continue
+		}
 		result, err := session.Call(ctx, name, args)
 		if err != nil || result.IsError {
 			outcome = directCallFailed

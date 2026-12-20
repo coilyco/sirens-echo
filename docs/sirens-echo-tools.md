@@ -33,6 +33,11 @@ skipped stage, fallback, or missing answer keeps all. `SIRENS_ECHO_JEV_DISABLE=s
 the tool's `_meta` template and vocabulary. On Discord an item answer with no stage also attaches eco-app's card for it (`SIRENS_ECHO_FACT_IMAGE_BASE`, at most `SIRENS_ECHO_REPLY_CARD_LIMIT` per reply, else text alone, never on HTTP or MCP). `SIRENS_ECHO_JEV_DISABLE=tool` disables it. An argument
 marked `"evidence": true` adds the vocabulary names found in the message to the pick (COI-3279).
 
+**A direct answer covers every item a list names** (COI-2477): one call and reply each. A tie lists.
+A unique match lists when only connectors (and, or, vs, plus, with, comma, ampersand) sit between items, so
+"iron bar, gold" answers both and "sell iron bar for gold" one. A short name after a connector that the
+vocabulary lacks gets the tool's not-found line, the rest still answered. Past `SIRENS_ECHO_DIRECT_ITEMS`: model.
+
 **The room is a topic hint** (COI-5400): `SIRENS_ECHO_TOPIC_HINTS` is a comma list of
 `<channel or category id>=<game name>`, so a message in an eco channel leans Eco and one under a seed
 category leans SEED. The most specific mapped place wins, a thread reads as its parent channel, and a
