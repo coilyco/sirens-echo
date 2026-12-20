@@ -3,6 +3,8 @@ package coalesce
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -183,8 +185,8 @@ func TestOneWriterPerTenantAndNoneAcrossThem(t *testing.T) {
 	if got := peak.Load(); got < 2 {
 		t.Fatalf("peak concurrency was %d, so distinct members serialized", got)
 	}
-	if got := pool.locks.tracked(); got != 0 {
-		t.Fatalf("%d tenant locks outlived their batches", got)
+	if got := pool.lanes.tracked(); got != 0 {
+		t.Fatalf("%d tenants stayed held after their batches", got)
 	}
 }
 
@@ -247,3 +249,79 @@ func TestShutdownDoesNotSpendTheLadder(t *testing.T) {
 type runnerFunc func(context.Context, Batch) error
 
 func (f runnerFunc) Run(ctx context.Context, batch Batch) error { return f(ctx, batch) }
+
+// A chatty member's second batch once parked a second worker on their lock, so
+// everyone queued behind it waited out the first turn. COI-655.
+func TestABusyTenantDefersWithoutHoldingAWorker(t *testing.T) {
+	t.Parallel()
+	release := make(chan struct{})
+	served := make(chan string, 4)
+	runner := runnerFunc(func(_ context.Context, batch Batch) error {
+		if batch.Items[0].Covers[0].Seq == 1 {
+			<-release
+		}
+		served <- fmt.Sprintf("%s-%d", batch.Tenant.Author, batch.Items[0].Covers[0].Seq)
+		return nil
+	})
+	policy := DefaultPolicy()
+	policy.Workers = 2
+	pool := NewPool(policy, runner, nil, nil, nil)
+	feed := make(chan Batch, 4)
+	for _, batch := range []Batch{
+		batchFor("ana", 1), batchFor("ana", 2), batchFor("bo", 3), batchFor("cy", 4),
+	} {
+		feed <- batch
+	}
+	close(feed)
+	wait := pool.Start(context.Background(), feed)
+
+	next := func() string {
+		t.Helper()
+		select {
+		case got := <-served:
+			return got
+		case <-time.After(5 * time.Second):
+			t.Fatal("no batch finished, so a worker is parked behind the busy tenant")
+			return ""
+		}
+	}
+	quiet := []string{next(), next()}
+	close(release)
+	got := append(quiet, next(), next())
+	wait()
+
+	if want := []string{"bo-3", "cy-4", "ana-1", "ana-2"}; !slices.Equal(got, want) {
+		t.Fatalf("served %v, want %v", got, want)
+	}
+	if held := pool.lanes.tracked(); held != 0 {
+		t.Fatalf("%d tenants stayed held after their batches", held)
+	}
+}
+
+// The deferred queue is bounded, so one tenant's flood cannot grow without the
+// backpressure reaching the ask queue.
+func TestAFullDeferredQueueStopsTheDispatcher(t *testing.T) {
+	t.Parallel()
+	lanes := newTenantLanes(1)
+	if !lanes.admit(batchFor("ana", 1)) || lanes.admit(batchFor("ana", 2)) {
+		t.Fatal("want the first batch dispatched and the second deferred")
+	}
+	admitted := make(chan struct{})
+	go func() {
+		lanes.admit(batchFor("ana", 3))
+		close(admitted)
+	}()
+	select {
+	case <-admitted:
+		t.Fatal("a third batch was accepted past the limit")
+	case <-time.After(50 * time.Millisecond):
+	}
+	key := batchFor("ana", 1).Tenant.Key()
+	for _, want := range []int64{2, 3} {
+		batch, held := lanes.next(key)
+		if !held || batch.Items[0].Covers[0].Seq != want {
+			t.Fatalf("next = %v %v, want batch %d", batch.Items, held, want)
+		}
+		<-admitted
+	}
+}

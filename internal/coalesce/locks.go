@@ -2,50 +2,65 @@ package coalesce
 
 import "sync"
 
-// tenantLocks gives one writer per tenant without serializing the pool. A
-// global lock would undo the three workers the arithmetic needs.
-type tenantLocks struct {
+// tenantLanes gives one writer per tenant without a worker ever waiting for
+// one. A global lock would undo the workers the arithmetic needs.
+type tenantLanes struct {
 	mu   sync.Mutex
-	held map[string]*tenantLock
+	room *sync.Cond
+	// A key is present while a worker holds that tenant, its value what arrived
+	// meanwhile. Deleted once drained, so the map does not grow with members.
+	held     map[string][]Batch
+	deferred int
+	limit    int
 }
 
-// tenantLock counts its waiters, so the map holds a lock only while a tenant
-// has one. Without the count a long-lived deployment leaks an entry per member.
-type tenantLock struct {
-	mu   sync.Mutex
-	refs int
+func newTenantLanes(limit int) *tenantLanes {
+	lanes := &tenantLanes{held: make(map[string][]Batch), limit: limit}
+	lanes.room = sync.NewCond(&lanes.mu)
+	return lanes
 }
 
-func newTenantLocks() *tenantLocks {
-	return &tenantLocks{held: make(map[string]*tenantLock)}
-}
-
-// Lock blocks until this tenant has no other writer and returns its release.
-func (t *tenantLocks) Lock(key string) func() {
+// admit reports whether this batch needs a worker, queueing it when its tenant
+// is held. At the limit it blocks, so backpressure reaches the ask queue.
+func (t *tenantLanes) admit(batch Batch) bool {
+	key := batch.Tenant.Key()
 	t.mu.Lock()
-	entry, ok := t.held[key]
-	if !ok {
-		entry = &tenantLock{}
-		t.held[key] = entry
-	}
-	entry.refs++
-	t.mu.Unlock()
-
-	entry.mu.Lock()
-	return func() {
-		entry.mu.Unlock()
-		t.mu.Lock()
-		entry.refs--
-		if entry.refs == 0 {
-			delete(t.held, key)
+	defer t.mu.Unlock()
+	for {
+		queued, busy := t.held[key]
+		if !busy {
+			t.held[key] = nil
+			return true
 		}
-		t.mu.Unlock()
+		if t.deferred < t.limit {
+			t.held[key] = append(queued, batch)
+			t.deferred++
+			return false
+		}
+		t.room.Wait()
 	}
 }
 
-// tracked reports how many tenants hold a lock, which is what proves the map
-// does not grow with the membership.
-func (t *tenantLocks) tracked() int {
+// next hands the holder its tenant's oldest queued batch, or releases the
+// tenant when nothing is queued.
+func (t *tenantLanes) next(key string) (Batch, bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	// Only the one dispatcher ever waits.
+	defer t.room.Signal()
+	queued := t.held[key]
+	if len(queued) == 0 {
+		delete(t.held, key)
+		return Batch{}, false
+	}
+	t.held[key] = queued[1:]
+	t.deferred--
+	return queued[0], true
+}
+
+// tracked reports how many tenants are held, which is what proves the map does
+// not grow with the membership.
+func (t *tenantLanes) tracked() int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return len(t.held)

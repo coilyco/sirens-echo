@@ -29,7 +29,7 @@ func (discardLetters) Shelve(context.Context, Batch, error) {}
 type Pool struct {
 	policy   Policy
 	runner   Runner
-	locks    *tenantLocks
+	lanes    *tenantLanes
 	dead     DeadLetter
 	log      Logger
 	observer Observer
@@ -48,10 +48,11 @@ func NewPool(policy Policy, runner Runner, dead DeadLetter, log Logger, observer
 	if observer == nil {
 		observer = discard{}
 	}
+	resolved := policy.withDefaults()
 	return &Pool{
-		policy:   policy.withDefaults(),
+		policy:   resolved,
 		runner:   runner,
-		locks:    newTenantLocks(),
+		lanes:    newTenantLanes(resolved.Workers),
 		dead:     dead,
 		log:      log,
 		observer: observer,
@@ -62,23 +63,43 @@ func NewPool(policy Policy, runner Runner, dead DeadLetter, log Logger, observer
 // finish, which is after the batch channel closes and its last turn ends.
 func (p *Pool) Start(ctx context.Context, batches <-chan Batch) func() {
 	var wg sync.WaitGroup
+	work := make(chan Batch)
+	wg.Add(1)
+	// One dispatcher, so batches are taken in arrival order and a queued batch
+	// is always older than one still waiting for a worker.
+	go func() {
+		defer wg.Done()
+		defer close(work)
+		for batch := range batches {
+			if p.lanes.admit(batch) {
+				work <- batch
+			}
+		}
+	}()
 	for i := 0; i < p.policy.Workers; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for batch := range batches {
-				p.serve(ctx, batch)
+			for batch := range work {
+				p.drain(ctx, batch)
 			}
 		}()
 	}
 	return wg.Wait
 }
 
-// serve runs one batch to a verdict. The tenant lock is held across the whole
+// drain serves a batch and then everything its tenant queued meanwhile, so a
+// tenant never has two writers.
+func (p *Pool) drain(ctx context.Context, batch Batch) {
+	key := batch.Tenant.Key()
+	for held := true; held; batch, held = p.lanes.next(key) {
+		p.serve(ctx, batch)
+	}
+}
+
+// serve runs one batch to a verdict. The tenant stays held across the whole
 // ladder, so a retry cannot interleave with the next batch for that member.
 func (p *Pool) serve(ctx context.Context, batch Batch) {
-	unlock := p.locks.Lock(batch.Tenant.Key())
-	defer unlock()
 	p.observer.Batch(ctx, batch.Size())
 	var cause error
 	for attempt := 1; attempt <= MaxAttempts; attempt++ {
