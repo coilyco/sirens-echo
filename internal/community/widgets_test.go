@@ -23,6 +23,8 @@ type fakeWidgetDiscord struct {
 	historyErr error
 	sends      int
 	edits      int
+	pins       int
+	pinErr     error
 	deleted    []string
 	// failAfter fails every history read past that many served pages, 0 never.
 	failAfter, pagesServed int
@@ -90,7 +92,7 @@ func (f *fakeWidgetDiscord) ChannelMessages(_ string, limit int, before, _, _ st
 
 func (f *fakeWidgetDiscord) ChannelMessageSendComplex(_ string, data *discordgo.MessageSend, _ ...discordgo.RequestOption) (*discordgo.Message, error) {
 	f.sends++
-	message := &discordgo.Message{ID: "sent-" + strconv.Itoa(f.sends), Author: &discordgo.User{ID: "self"}, Embeds: data.Embeds}
+	message := &discordgo.Message{ID: "sent-" + strconv.Itoa(f.sends), Author: &discordgo.User{ID: "self"}, Embeds: data.Embeds, Components: data.Components}
 	f.messages = append([]*discordgo.Message{message}, f.messages...)
 	return message, nil
 }
@@ -103,8 +105,25 @@ func (f *fakeWidgetDiscord) ChannelMessageEditComplex(edit *discordgo.MessageEdi
 	message, err := f.ChannelMessage(edit.Channel, edit.ID)
 	if err == nil {
 		message.Embeds = *edit.Embeds
+		if edit.Components != nil {
+			message.Components = *edit.Components
+		}
 	}
 	return message, err
+}
+
+func (f *fakeWidgetDiscord) ChannelMessagePin(_, id string, _ ...discordgo.RequestOption) error {
+	if f.pinErr != nil {
+		return f.pinErr
+	}
+	for _, message := range f.messages {
+		if message.ID == id {
+			message.Pinned = true
+			f.pins++
+			return nil
+		}
+	}
+	return unknown(discordgo.ErrCodeUnknownMessage)
 }
 
 func (f *fakeWidgetDiscord) ChannelMessageDelete(_, id string, _ ...discordgo.RequestOption) error {

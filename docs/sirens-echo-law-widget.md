@@ -3,7 +3,7 @@ doc_goal: Specify the laws widget, the first player-authored content type, from 
 ---
 # Laws widget
 
-Part of [content widgets](sirens-echo-content-widgets.md) (COI-5181). Laws are type 1 (Kai,
+Part of [content widgets](sirens-echo-content-widgets.md) (COI-5181), with a [pinned search board](sirens-echo-law-board.md). Laws are type 1 (Kai,
 2026-12-15). Players want their hand held finding a law, so search on plain words is the widget, and
 `/law add` is how the collection grows. Seed data, from the director's brief and not read by me:
 about 100 screenshots from six years of the main Eco Discord's `#law-examples`, a law catalog in

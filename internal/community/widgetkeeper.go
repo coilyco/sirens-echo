@@ -31,6 +31,7 @@ type widgetDiscord interface {
 	ChannelMessageSendComplex(channelID string, data *discordgo.MessageSend, options ...discordgo.RequestOption) (*discordgo.Message, error)
 	ChannelMessageEditComplex(edit *discordgo.MessageEdit, options ...discordgo.RequestOption) (*discordgo.Message, error)
 	ChannelMessageDelete(channelID, messageID string, options ...discordgo.RequestOption) error
+	ChannelMessagePin(channelID, messageID string, options ...discordgo.RequestOption) error
 }
 
 type widgetOutcome string
@@ -67,6 +68,8 @@ type widgetKeeper struct {
 	scan widgetScan
 	// swept counts messages deleted since runWidget last read it.
 	swept int
+	// pinned and pinWarned keep a pin to one try per start, and a refusal to one log line.
+	pinned, pinWarned bool
 }
 
 // refresh brings the message up to date. Source and image are read first, so a
@@ -96,30 +99,54 @@ func (k *widgetKeeper) refresh(ctx context.Context) (widgetOutcome, error) {
 	// The stamp is when the content last changed, so it is set only on a write.
 	embed.Timestamp = time.Now().UTC().Format(time.RFC3339)
 	embeds := []*discordgo.MessageEmbed{embed}
+	components := widgetComponents(k.widget)
 	silent := &discordgo.MessageAllowedMentions{Parse: []discordgo.AllowedMentionType{}}
 	if held == nil {
 		sent, err := k.discord.ChannelMessageSendComplex(k.channelID, &discordgo.MessageSend{
-			Embeds: embeds, AllowedMentions: silent,
+			Embeds: embeds, Components: components, AllowedMentions: silent,
 			Flags: discordgo.MessageFlagsSuppressNotifications,
 		}, discordgo.WithContext(ctx))
 		if err != nil {
 			return widgetFailed, k.forgetGone(err)
 		}
 		k.messageID = sent.ID
+		k.pin(ctx, sent)
 		k.sweep(ctx)
 		return widgetPosted, nil
 	}
-	if widgetUnchanged(held.Embeds[0], embed) {
+	if widgetUnchanged(held.Embeds[0], embed) && widgetComponentsUnchanged(held.Components, components) {
+		k.pin(ctx, held)
 		k.sweep(ctx)
 		return widgetUnmoved, nil
 	}
-	if _, err := k.discord.ChannelMessageEditComplex(&discordgo.MessageEdit{
-		ID: held.ID, Channel: k.channelID, Embeds: &embeds, AllowedMentions: silent,
-	}, discordgo.WithContext(ctx)); err != nil {
+	edit := &discordgo.MessageEdit{ID: held.ID, Channel: k.channelID, Embeds: &embeds, AllowedMentions: silent}
+	if components != nil {
+		edit.Components = &components
+	}
+	if _, err := k.discord.ChannelMessageEditComplex(edit, discordgo.WithContext(ctx)); err != nil {
 		return widgetFailed, k.forgetGone(err)
 	}
+	k.pin(ctx, held)
 	k.sweep(ctx)
 	return widgetEdited, nil
+}
+
+// pin pins the message once per start, so a person who unpins it is not fought.
+// A refusal never fails the refresh. It is retried and logged once.
+func (k *widgetKeeper) pin(ctx context.Context, message *discordgo.Message) {
+	if !k.widget.Pin || k.pinned {
+		return
+	}
+	if !message.Pinned {
+		if err := k.discord.ChannelMessagePin(k.channelID, message.ID, discordgo.WithContext(ctx)); err != nil {
+			if !k.pinWarned {
+				k.pinWarned = true
+				slog.Warn("widget pin refused", slog.String("widget", k.widget.Name), slog.String("error", err.Error()))
+			}
+			return
+		}
+	}
+	k.pinned = true
 }
 
 // fetchWidget reads a widget's payload and image version, so any layer that

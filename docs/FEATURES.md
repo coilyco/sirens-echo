@@ -50,7 +50,7 @@ What ships today, and where each capability is documented.
   automatic issue tracking, or default write surface**.
 - `/poll`, a native Discord poll, gated like any summon.
 - [Widgets](sirens-echo-seed.md#widgets): messages edited in place.
-- [Player-authored content in Discord](sirens-echo-content-widgets.md): `/law add`, `find`, `mine`, edit, delete, and staff restore, **entirely inside Discord, off until `SIRENS_ECHO_CONTENT_WIDGETS` is set and the Postgres is backed up**. Laws search plain words over a seeded catalog.
+- [Player-authored content in Discord](sirens-echo-content-widgets.md): `/law add`, `find`, `mine`, edit, delete, and staff restore, **entirely inside Discord, off until `SIRENS_ECHO_CONTENT_WIDGETS` is set and the Postgres is backed up**. Laws search plain words over a seeded catalog, and a [pinned board](sirens-echo-law-board.md) in a channel opens that search for any member.
 - [SEED forum sync](sirens-echo-seed.md): forum category tags into Notion, off unless wired.
 
 ## Observability

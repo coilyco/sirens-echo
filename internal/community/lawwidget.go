@@ -139,17 +139,24 @@ func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply
 	if reply, handled := f.staffNotes(ctx, request); handled {
 		return reply, true
 	}
+	if reply, handled := f.board(ctx, request); handled {
+		return reply, true
+	}
 	if request.Kind != discordgo.InteractionApplicationCommand || request.Step != "find" {
 		return widgetReply{}, false
 	}
-	query := strings.TrimSpace(request.Arguments["describe"])
+	return f.answer(ctx, strings.TrimSpace(request.Arguments["describe"])), true
+}
+
+// answer is the one path from a player's words to a reply, for the command and the board.
+func (f lawFind) answer(ctx context.Context, query string) widgetReply {
 	if f.expander == nil {
-		return f.find(ctx, query), true
+		return f.find(ctx, query)
 	}
 	// A chat call can outlast Discord's three seconds, so acknowledge first.
 	return widgetReply{Ephemeral: true, Deferred: func(ctx context.Context) widgetReply {
 		return f.find(ctx, query)
-	}}, true
+	}}
 }
 
 // find runs the search. A failed expansion searches the raw words and says so.
