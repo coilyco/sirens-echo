@@ -67,6 +67,11 @@ func summaryReason(err error) string {
 			return reason.label
 		}
 	}
+	// After the sentinels, so a send that ran out of budget still says so.
+	var undelivered *undeliveredReply
+	if errors.As(err, &undelivered) {
+		return "reply_undelivered"
+	}
 	if rejectedByModel(err) {
 		return "model_rejected"
 	}
