@@ -422,6 +422,21 @@ func TestAFixedBodyWithNoSourceRendersAsWritten(t *testing.T) {
 	refreshed(t, keeper, widgetUnmoved)
 }
 
+func TestLinesFilterPutsAListOneItemPerLineAndPlainStaysCommaJoined(t *testing.T) {
+	payload := map[string]any{"people": []any{map[string]any{"line": "[Admin]ann - 01:25"}, map[string]any{"line": "bo - 00:05"}}, "none": []any{}}
+	got, err := fillWidgetTemplate("{{people.line|lines}}\n{{people.line}}\n{{none.line|lines}}", payload, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "\\[Admin\\]ann - 01:25\nbo - 00:05\n\\[Admin\\]ann - 01:25, bo - 00:05\nnone"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if _, err := fillWidgetTemplate("{{people.line|lines}}", map[string]any{"people": []any{map[string]any{"line": nil}}}, nil); err == nil {
+		t.Fatal("a null line did not keep the last message")
+	}
+}
+
 func TestWidgetURLSourceRejectsWhatItCannotRead(t *testing.T) {
 	big := widgetSourceBytes
 	t.Cleanup(func() { widgetSourceBytes = big })
