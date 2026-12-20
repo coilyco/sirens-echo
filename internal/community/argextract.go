@@ -147,17 +147,6 @@ func matchVocabWords(words []string, entries []VocabEntry, ignore map[string]boo
 	return best, bestForm, vocabMatched
 }
 
-// withoutForm drops form's first whole-word occurrence, so the words one
-// argument used cannot fill the next one ("iron at au3", eco-app#8425).
-func withoutForm(words, form []string) []string {
-	for start := 0; start+len(form) <= len(words); start++ {
-		if containsWords(words[start:start+len(form)], form) {
-			return append(append([]string{}, words[:start]...), words[start+len(form):]...)
-		}
-	}
-	return words
-}
-
 func vocabWords(text string) []string {
 	return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
@@ -259,16 +248,17 @@ func longestVocabHits(words []string, entries []VocabEntry, ignore map[string]bo
 }
 
 // resolveToolArgs fills every name in whenArgs from its vocabulary, or fails. A
-// tied argument yields one set per item (COI-2112), at most one such argument.
+// tied or listed argument yields one set per item (COI-2112, COI-2477), at most one.
 func (a *Agent) resolveToolArgs(
 	ctx context.Context,
 	server string,
 	specs map[string]toolArgSpec,
 	whenArgs []string,
 	message string,
+	misses map[string]string,
 ) ([]map[string]any, bool) {
 	args := map[string]any{}
-	words := vocabWords(message)
+	words, seps := listWords(message)
 	several, values := "", []any(nil)
 	for _, name := range whenArgs {
 		spec, ok := specs[name]
@@ -280,21 +270,21 @@ func (a *Agent) resolveToolArgs(
 			return nil, false
 		}
 		match, form, found := matchVocabWords(words, entries, spec.Ignore)
-		if found == vocabTied && several == "" {
-			hits, ok := matchVocabAll(words, entries, spec.Ignore)
-			if !ok || len(hits) < 2 || len(hits) > maxDirectItems {
+		if (found == vocabTied || found == vocabMatched) && several == "" {
+			items, listed, ok := namedItems(words, seps, entries, spec, found == vocabTied, misses[name])
+			if !ok {
 				return nil, false
 			}
-			several = name
-			for _, hit := range hits {
-				value := vocabValue(hit.entry, spec)
-				if value == "" {
-					return nil, false
+			if listed {
+				several = name
+				for _, item := range items {
+					values = append(values, item.value)
+					if item.hit != nil {
+						words, seps = withoutFormSeps(words, seps, item.hit.form)
+					}
 				}
-				values = append(values, value)
-				words = withoutForm(words, hit.form)
+				continue
 			}
-			continue
 		}
 		if found == vocabNone && spec.Evidence {
 			if bare, ok := wholeMessageName(words, entries); ok {
@@ -305,7 +295,7 @@ func (a *Agent) resolveToolArgs(
 		if found != vocabMatched {
 			return nil, false
 		}
-		words = withoutForm(words, form)
+		words, seps = withoutFormSeps(words, seps, form)
 		value := vocabValue(match, spec)
 		if value == "" {
 			return nil, false
@@ -317,6 +307,10 @@ func (a *Agent) resolveToolArgs(
 	}
 	sets := make([]map[string]any, 0, len(values))
 	for _, value := range values {
+		if miss, ok := value.(missLine); ok {
+			sets = append(sets, map[string]any{missKey: string(miss)})
+			continue
+		}
 		set := map[string]any{several: value}
 		for name, fixed := range args {
 			set[name] = fixed
@@ -324,6 +318,53 @@ func (a *Agent) resolveToolArgs(
 		sets = append(sets, set)
 	}
 	return sets, true
+}
+
+// missLine is a not-found reply standing among an argument's values.
+type missLine string
+
+// listedItem is one item in message order: a hit, or a not-found line.
+type listedItem struct {
+	hit   *vocabHit
+	value any
+	at    int
+}
+
+// namedItems reads the items a message lists. A tie always lists, a unique match only
+// with connectors between hits or an unknown name joined. ok false sends it to the model.
+func namedItems(
+	words []string, seps []bool, entries []VocabEntry, spec toolArgSpec, tied bool, miss string,
+) ([]listedItem, bool, bool) {
+	hits, ok := matchVocabAll(words, entries, spec.Ignore)
+	if !ok || len(hits) == 0 {
+		return nil, false, !tied
+	}
+	if !tied && !hitsFormList(words, hits) {
+		return nil, false, true
+	}
+	var runs []unknownRun
+	if miss != "" {
+		runs = unknownBeside(words, seps, hits)
+	}
+	if len(hits)+len(runs) < 2 {
+		return nil, false, !tied
+	}
+	if len(hits)+len(runs) > maxDirectItems {
+		return nil, false, false
+	}
+	items := make([]listedItem, 0, len(hits)+len(runs))
+	for i := range hits {
+		value := vocabValue(hits[i].entry, spec)
+		if value == "" {
+			return nil, false, false
+		}
+		items = append(items, listedItem{hit: &hits[i], value: value, at: hits[i].at})
+	}
+	for _, run := range runs {
+		items = append(items, listedItem{value: missLine(run.Text + ": " + miss), at: run.At})
+	}
+	sort.SliceStable(items, func(i, j int) bool { return items[i].at < items[j].at })
+	return items, true, true
 }
 
 func vocabValue(entry VocabEntry, spec toolArgSpec) string {
