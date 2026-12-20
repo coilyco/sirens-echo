@@ -584,3 +584,70 @@ func TestLoadWidgetsDirectoryNamesTheFileThatFailed(t *testing.T) {
 		t.Fatalf("parse error does not name its file: %v", err)
 	}
 }
+
+func TestLoadWidgetSweepsMergesFilesInNameOrderWithoutRepeats(t *testing.T) {
+	dir := t.TempDir()
+	writeWidgetFile(t, filepath.Join(dir, "b.yaml"), widgetFileHeader+widgetEntry("beta")+"sweep_channels: [eco-crafts, \"#eco-old\"]\n")
+	writeWidgetFile(t, filepath.Join(dir, "a.yaml"), widgetFileHeader+widgetEntry("alpha")+"sweep_channels: [eco-old]\n")
+	sweeps, err := LoadWidgetSweeps(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(sweeps, ","); got != "eco-old,eco-crafts" {
+		t.Fatalf("sweeps %q, want eco-old,eco-crafts", got)
+	}
+	widgets, err := LoadWidgets(dir)
+	if err != nil || len(widgets) != 2 {
+		t.Fatalf("a file with sweep_channels stopped the widget loader: %v, %d widgets", err, len(widgets))
+	}
+}
+
+func TestLoadWidgetSweepsRefusesAnEmptyEntry(t *testing.T) {
+	dir := t.TempDir()
+	writeWidgetFile(t, filepath.Join(dir, "a.yaml"), widgetFileHeader+widgetEntry("alpha")+"sweep_channels: [\"#\"]\n")
+	if _, err := LoadWidgetSweeps(dir); err == nil || !strings.Contains(err.Error(), "a.yaml") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func sweepKeeper(discord *fakeWidgetDiscord, channel string, known map[string]bool) *widgetKeeper {
+	return &widgetKeeper{widget: Widget{Channel: channel}, discord: discord, guilds: []string{"guild"}, known: known}
+}
+
+func TestSweepOnlyDeletesARetiredWidgetsMessageInAListedChannel(t *testing.T) {
+	discord := &fakeWidgetDiscord{
+		channels: []*discordgo.Channel{textChannel("c1", "eco-crafts")},
+		messages: []*discordgo.Message{
+			{ID: "chat"}, widgetMessage("retired", "eco-net-negative"), widgetMessage("current", "eco-map"),
+		},
+	}
+	keeper := sweepKeeper(discord, "eco-crafts", map[string]bool{"eco-map": true})
+	deleted, err := keeper.sweepOnly(context.Background())
+	if err != nil || deleted != 1 || len(discord.deleted) != 1 || discord.deleted[0] != "retired" {
+		t.Fatalf("deleted %d %v, err %v", deleted, discord.deleted, err)
+	}
+}
+
+func TestSweepOnlyWaitsForAChannelThatDoesNotExistYet(t *testing.T) {
+	discord := &fakeWidgetDiscord{
+		channels: []*discordgo.Channel{textChannel("c1", "eco-map")},
+		messages: []*discordgo.Message{widgetMessage("retired", "eco-net-negative")},
+	}
+	keeper := sweepKeeper(discord, "eco-crafts", map[string]bool{"eco-map": true})
+	if deleted, err := keeper.sweepOnly(context.Background()); err != nil || deleted != 0 || keeper.channelID != "" {
+		t.Fatalf("deleted %d, channel %q, err %v", deleted, keeper.channelID, err)
+	}
+	if len(discord.deleted) != 0 {
+		t.Fatalf("deleted %v from a channel that did not resolve", discord.deleted)
+	}
+}
+
+func TestSweepOnlyDeletesNothingWhenNoWidgetIsKnown(t *testing.T) {
+	discord := &fakeWidgetDiscord{
+		channels: []*discordgo.Channel{textChannel("c1", "eco-crafts")},
+		messages: []*discordgo.Message{widgetMessage("retired", "eco-net-negative")},
+	}
+	if _, err := sweepKeeper(discord, "eco-crafts", nil).sweepOnly(context.Background()); err != nil || len(discord.deleted) != 0 {
+		t.Fatalf("deleted %v, err %v", discord.deleted, err)
+	}
+}

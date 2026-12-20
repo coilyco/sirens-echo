@@ -391,6 +391,17 @@ func (a *Agent) keepWidgets(ctx context.Context) func() {
 	}
 	running, cancel := context.WithCancel(ctx)
 	var group sync.WaitGroup
+	for _, channel := range a.cfg.WidgetSweeps {
+		keeper := &widgetKeeper{
+			widget: Widget{Channel: channel}, discord: a.session, guilds: guilds, known: known,
+		}
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			defer RecoverCrash()
+			a.sweepChannel(running, keeper)
+		}()
+	}
 	for _, widget := range a.cfg.Widgets {
 		keeper := &widgetKeeper{
 			widget: widget, discord: a.session, guilds: guilds, known: known,
@@ -410,6 +421,51 @@ func (a *Agent) keepWidgets(ctx context.Context) func() {
 		cancel()
 		group.Wait()
 	}
+}
+
+// sweepChannel cleans one listed channel once, retrying hourly until its name
+// resolves and its history reads. A keeper with no widget name owns no message,
+// so the first scan marks only retired widgets' messages for deletion.
+func (a *Agent) sweepChannel(ctx context.Context, keeper *widgetKeeper) {
+	for {
+		swept, err := keeper.sweepOnly(ctx)
+		if swept > 0 {
+			a.telemetry.Info(ctx, "widget.swept",
+				slog.String("channel", keeper.widget.Channel), slog.Int("deleted", swept))
+		}
+		if err == nil && keeper.channelID != "" {
+			return
+		}
+		if err != nil {
+			a.telemetry.Warn(ctx, "widget.sweep_failed",
+				slog.String("channel", keeper.widget.Channel), slog.String("error", err.Error()))
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(widgetEditCooldown):
+		}
+	}
+}
+
+// sweepOnly runs the first scan and the sweep on a channel no widget posts to.
+// It leaves channelID empty, and deletes nothing, while the name matches no channel.
+func (k *widgetKeeper) sweepOnly(ctx context.Context) (int, error) {
+	timeout, cancel := context.WithTimeout(ctx, widgetTimeout)
+	defer cancel()
+	if err := k.resolveChannel(timeout); err != nil || k.channelID == "" {
+		return 0, err
+	}
+	if _, err := k.locate(timeout); err != nil {
+		return 0, err
+	}
+	k.sweep(timeout)
+	deleted := k.swept
+	k.swept = 0
+	if len(k.stale) > 0 {
+		return deleted, fmt.Errorf("%d messages could not be deleted", len(k.stale))
+	}
+	return deleted, nil
 }
 
 // runWidget logs every write, and any other outcome only when it changes.
