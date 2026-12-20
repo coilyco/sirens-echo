@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -284,5 +285,31 @@ func TestMessageChannelsFromEnvStopsTheBootOnANonChannelValue(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "#gaming-arpgs") {
 		t.Errorf("the error carries the value: %v", err)
+	}
+}
+
+func TestALoopingCallerStopsAtTheChannelBucketAndLeavesTurnsAlone(t *testing.T) {
+	agent, seen := messageAgent(t, http.StatusOK, `{"id":"1"}`)
+	agent.cfg.MessageChannels["OTHER"] = "100000000000000009"
+	agent.messageLimiter = newRateLimiter(
+		RateLimitPolicy{PerContext: RateLimit{Burst: 2, Every: time.Hour}}, 8)
+	body := `{"channel":"gaming-arpgs","content":"again"}`
+	for range 2 {
+		if got := postMessage(agent, body).Code; got != http.StatusOK {
+			t.Fatalf("inside the burst: status = %d", got)
+		}
+	}
+	refused := postMessage(agent, body)
+	if refused.Code != http.StatusTooManyRequests || refused.Header().Get("Retry-After") != "3600" {
+		t.Fatalf("status = %d, Retry-After = %q", refused.Code, refused.Header().Get("Retry-After"))
+	}
+	if got := postMessage(agent, `{"channel":"other","content":"alert"}`).Code; got != http.StatusOK {
+		t.Fatalf("another channel: status = %d", got)
+	}
+	if seen.count() != 3 {
+		t.Fatalf("Discord sends = %d, want 3", seen.count())
+	}
+	if len(agent.limiter.buckets) != 0 {
+		t.Fatalf("posting charged the turn limiter: %d buckets", len(agent.limiter.buckets))
 	}
 }

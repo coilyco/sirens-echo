@@ -74,6 +74,19 @@ func (a *Agent) writeMessageHTTPError(
 	a.refuseHTTP(writer, request, "http.message.refused", status, code, message)
 }
 
+// admitPost charges the destination channel's own bucket. See
+// docs/sirens-echo-message-post.md.
+func (a *Agent) admitPost(writer http.ResponseWriter, request *http.Request, channelID string) bool {
+	decision := a.messageLimiter.Admit(admissionRequest{ContextKey: channelID})
+	if !decision.Outcome.denied() {
+		return true
+	}
+	setRetryAfter(writer, decision)
+	a.writeMessageHTTPError(writer, request, http.StatusTooManyRequests,
+		exceptionHTTPTurnRateLimited, "rate limit reached")
+	return false
+}
+
 // handleHTTPMessage posts the content verbatim, so the allowlist and the mention
 // policy are the whole boundary. See docs/sirens-echo-message-post.md.
 func (a *Agent) handleHTTPMessage(writer http.ResponseWriter, request *http.Request) {
@@ -123,6 +136,9 @@ func (a *Agent) handleHTTPMessage(writer http.ResponseWriter, request *http.Requ
 	if a.session == nil {
 		a.writeMessageHTTPError(writer, request, http.StatusServiceUnavailable,
 			exceptionDiscordReplyFailed, "discord is not enabled")
+		return
+	}
+	if !a.admitPost(writer, request, channelID) {
 		return
 	}
 	sent, err := a.session.ChannelMessageSendComplex(channelID, &discordgo.MessageSend{

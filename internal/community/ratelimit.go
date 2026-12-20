@@ -47,6 +47,8 @@ type RateLimitPolicy struct {
 	PerContext RateLimit
 	// Global bounds the process across every context it serves.
 	Global RateLimit
+	// Message bounds posts and forwards into one channel, apart from turns.
+	Message RateLimit
 	// MaxPending bounds admitted turns, the pool plus the queue behind it.
 	// Beyond it the runtime sheds. See docs/sirens-echo-admission.md.
 	MaxPending int

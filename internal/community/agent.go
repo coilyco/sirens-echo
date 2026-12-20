@@ -65,6 +65,8 @@ type Agent struct {
 	// lookups bounds Discord REST calls forced during gate evaluation, so an
 	// unscoped channel cannot make the process call the API per message.
 	lookups *rateLimiter
+	// messageLimiter is separate, so a looping post cannot spend a member's turn.
+	messageLimiter *rateLimiter
 	// jobs is nil when the deployment enables no job kinds.
 	jobs *JobRunner
 	// events is the Discord event queue, set only under SIRENS_ECHO_DISCORD_QUEUE.
@@ -351,6 +353,10 @@ func (a *Agent) ensureRuntimeDefaults() {
 	}
 	if a.lookups == nil {
 		a.lookups = newRateLimiter(defaultLookupPolicy, 512)
+	}
+	if a.messageLimiter == nil {
+		a.messageLimiter = newRateLimiter(
+			RateLimitPolicy{PerContext: a.cfg.RateLimit.Message}, defaultRateLimiterCapacity)
 	}
 	if a.scope == nil {
 		a.scope = newChannelScope(256)
