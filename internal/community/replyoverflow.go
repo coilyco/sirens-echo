@@ -28,6 +28,11 @@ type overflowCarrier interface {
 // deliverWithOverflow attaches the whole reply where the transport can carry
 // it, and falls back to the cut message where it cannot.
 func deliverWithOverflow(ctx context.Context, turn turnIO, content, whole string) error {
+	if cards := replyCardsFrom(ctx); len(cards) > 0 {
+		if carrier, ok := turn.(cardCarrier); ok {
+			return carrier.ReplyWithCards(ctx, content, cards)
+		}
+	}
 	carrier, ok := turn.(overflowCarrier)
 	if !ok || whole == nothingWithheld {
 		return turn.Reply(ctx, content)

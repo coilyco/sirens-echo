@@ -209,28 +209,12 @@ func widgetImageVersion(ctx context.Context, widget Widget, client *http.Client)
 	if widget.Image == "" {
 		return "", nil
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, widget.Image, nil)
+	body, err := fetchPreviewImage(ctx, client, widget.Image)
 	if err != nil {
 		return "", err
 	}
-	response, err := client.Do(request)
-	if err != nil {
-		return "", fmt.Errorf("read image: %w", err)
-	}
-	defer func() { _ = response.Body.Close() }()
-	kind := response.Header.Get("Content-Type")
-	if response.StatusCode != http.StatusOK || !strings.HasPrefix(kind, "image/") {
-		return "", fmt.Errorf("read image: status %d, content type %q", response.StatusCode, kind)
-	}
-	digest := sha256.New()
-	read, err := io.Copy(digest, io.LimitReader(response.Body, int64(widgetImageBytes)+1))
-	if err != nil {
-		return "", fmt.Errorf("read image: %w", err)
-	}
-	if read > int64(widgetImageBytes) {
-		return "", fmt.Errorf("image is over %d bytes", widgetImageBytes)
-	}
-	return hex.EncodeToString(digest.Sum(nil)[:8]), nil
+	digest := sha256.Sum256(body)
+	return hex.EncodeToString(digest[:8]), nil
 }
 
 // widgetScan is a first scan paused by a failed or timed-out read.

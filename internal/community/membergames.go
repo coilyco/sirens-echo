@@ -63,11 +63,11 @@ func listed(items []string) string {
 
 // directUnlessMemberGame skips the template shortcut when there is a member-game
 // line, since only a model can act on it.
-func (a *Agent) directUnlessMemberGame(ctx context.Context, line string, route RouteDecision, message string) ([]string, bool) {
+func (a *Agent) directUnlessMemberGame(ctx context.Context, line string, route RouteDecision, message string) ([]directReply, bool) {
 	if line != "" {
 		return nil, false
 	}
-	return a.directToolReply(ctx, route, message)
+	return a.directToolReplyCards(ctx, route, message)
 }
 
 func heldGames(turn turnIO, games []string) []string {
