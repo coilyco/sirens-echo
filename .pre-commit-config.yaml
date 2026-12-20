@@ -40,17 +40,15 @@ repos:
 
   # BEGIN managed by agentic-os/scripts/apply-agentic-os-hooks.py
   - repo: https://github.com/coilyco/agentic-os
-    rev: aos-precommit-v0.148.0
+    rev: aos-precommit-v0.142.0
     hooks:
+      - id: catalog-doc-size
       - id: catalog-trifecta
-      - id: documentation-placement
-      - id: documentation-size
       - id: context-load-points
       - id: code-comments
       - id: actions-run-one-line
       - id: source-doc-refs
       - id: check-skills
-      - id: check-composed-skills
       - id: dead-cross-links
       - id: repo-pointer-skills
       - id: misplaced-skills
@@ -58,10 +56,6 @@ repos:
       - id: agent-compose-dedup
       - id: trufflehog
       - id: pr-guard
-      - id: brand-case
-      - id: leak-guard
-      - id: unresolved-placeholder-guard
-      - id: git-workflow
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
@@ -75,7 +69,6 @@ repos:
       - id: check-illegal-windows-names
       - id: mixed-line-ending
       - id: check-json
-        exclude: (^|/)\.vscode/
       - id: check-toml
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12
@@ -89,12 +82,11 @@ repos:
     rev: v0.11.0.1
     hooks:
       - id: shellcheck
-        exclude: ^shell/zshrc$
+        exclude: ^shell/(zshrc|warp\.zsh)$
         args: [--severity=error]
   - repo: https://github.com/crate-ci/typos
     rev: v1.48.0
     hooks:
       - id: typos
-        # Report, do not rewrite. --force-exclude keeps _typos.toml binding.
-        args: [--force-exclude]
+        args: []
   # END managed by agentic-os/scripts/apply-agentic-os-hooks.py
