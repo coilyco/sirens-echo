@@ -10,6 +10,12 @@ import (
 // through the MCP or HTTP ingress reached the live server's write tools (COI-5410).
 type readOnlyToolsKey struct{}
 
+// probeTransport is the ingress a caller reaches Echo through with no member
+// behind it. Slack summons come from members, so they keep every tool.
+func probeTransport(transport string) bool {
+	return transport == transportHTTP || transport == transportMCP
+}
+
 func withReadOnlyTools(ctx context.Context) context.Context {
 	return context.WithValue(ctx, readOnlyToolsKey{}, true)
 }
