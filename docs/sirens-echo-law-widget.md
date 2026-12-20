@@ -38,7 +38,8 @@ player words as well as editor words.
   ranking candidates (0.02).
 - **Why.** Laws are written in editor terms (event, condition, `Prevent`, `Ignore Auth`, species
   lists) that players do not use. So a model writes a second text once per law at ingest: a
-  300-character summary and up to ten search phrases, which staff correct. Query-time expansion
+  300-character summary and up to ten search phrases, which staff correct with the **Search notes**
+  button on the card. Corrected notes are never rewritten by the model. Query-time expansion
   covers words nobody wrote down.
 - **Not embeddings yet:** the LiteLLM route list has no embedding route, so it needs deploy work. It
   is the planned upgrade, judged by the same recall test. **Not a model ranking:** it is

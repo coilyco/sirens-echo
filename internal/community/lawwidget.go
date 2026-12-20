@@ -50,6 +50,8 @@ func lawContentType(extension contentExtension) contentType {
 		Describe: describeLaw,
 		Feedback: true,
 		Extra:    extension,
+
+		StaffButtons: []contentButton{{Label: "Search notes", Step: lawNotesStep}},
 	}
 }
 
@@ -121,6 +123,7 @@ func describeLaw(entry ContentEntry) *discordgo.MessageEmbed {
 type lawFind struct {
 	store    ContentStore
 	expander lawQueryExpander
+	staff    func(widgetRequest) bool
 }
 
 func (lawFind) Subcommands() []widgetSubcommand {
@@ -133,6 +136,9 @@ func (lawFind) Subcommands() []widgetSubcommand {
 }
 
 func (f lawFind) Handle(ctx context.Context, request widgetRequest) (widgetReply, bool) {
+	if reply, handled := f.staffNotes(ctx, request); handled {
+		return reply, true
+	}
 	if request.Kind != discordgo.InteractionApplicationCommand || request.Step != "find" {
 		return widgetReply{}, false
 	}
@@ -196,7 +202,7 @@ func newLawWidget(store ContentStore, expander lawQueryExpander, staff func(widg
 // newLawWidgetNoted also writes notes for each saved law through run, a goroutine
 // in the bot, so the reply never waits on the chat route. A nil chat writes none.
 func newLawWidgetNoted(store ContentStore, expander lawQueryExpander, chat lawChat, run func(func()), staff func(widgetRequest) bool) (*contentWidget, error) {
-	typ := lawContentType(lawFind{store: store, expander: expander})
+	typ := lawContentType(lawFind{store: store, expander: expander, staff: staff})
 	if chat != nil && run != nil {
 		typ.AfterSave = func(entry ContentEntry) {
 			run(func() {

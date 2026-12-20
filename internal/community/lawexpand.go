@@ -140,6 +140,9 @@ func lawNotesKey(entry ContentEntry) string {
 // lawNotesStale reports a law whose notes are missing or were written from
 // other text.
 func lawNotesStale(entry ContentEntry) bool {
+	if entry.Fields[lawNotesByStaff] == "true" {
+		return false
+	}
 	return entry.Fields["ai_notes_for"] != lawNotesKey(entry)
 }
 
@@ -155,22 +158,31 @@ func writeLawNotes(ctx context.Context, chat lawChat, entry ContentEntry) (lawNo
 		return lawNotes{}, fmt.Errorf("the notes were not a JSON object: %w", err)
 	}
 	notes.Summary = truncateRunes(strings.TrimSpace(notes.Summary), 300)
-	phrases := make([]string, 0, len(notes.Phrases))
-	for _, phrase := range notes.Phrases {
-		if phrase = strings.TrimSpace(phrase); phrase != "" && len(phrases) < 10 {
-			phrases = append(phrases, truncateRunes(phrase, 60))
-		}
-	}
-	notes.Phrases = phrases
-	if notes.Summary == "" && len(phrases) == 0 {
+	notes.Phrases = capPhrases(notes.Phrases)
+	if notes.Summary == "" && len(notes.Phrases) == 0 {
 		return lawNotes{}, errors.New("the notes were empty")
 	}
 	return notes, nil
 }
 
+// capPhrases trims, drops blanks, and bounds a phrase list.
+func capPhrases(raw []string) []string {
+	phrases := make([]string, 0, len(raw))
+	for _, phrase := range raw {
+		if phrase = strings.TrimSpace(phrase); phrase != "" && len(phrases) < 10 {
+			phrases = append(phrases, truncateRunes(phrase, 60))
+		}
+	}
+	return phrases
+}
+
 // setLawNotes stores notes beside the catalog's own phrases and summary, which
 // a re-seed keeps replacing while it leaves these alone.
 func setLawNotes(entry *ContentEntry, notes lawNotes) {
+	// Checked at write time too: staff can save while the model call is in flight.
+	if entry.Fields[lawNotesByStaff] == "true" {
+		return
+	}
 	if entry.Fields == nil {
 		entry.Fields = map[string]string{}
 	}
