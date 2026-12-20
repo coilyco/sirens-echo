@@ -15,7 +15,7 @@ a game swap). **Each game's wiki entries were taken from that wiki's reviewed
 published index rather than recalled, and every other address was requested and returned a response
 before it was written down.** A page that could not be reached for review is not listed.
 A link belongs after the information it supports, one being the ordinary case and two the
-maximum, and **linking is not a substitute for the knowledge-gap path**.
+maximum.
 
 **A registry is only useful if the runtime accepts what it lists.** `maskURLs` replaces every link span
 with a plain word before the style and channel checks run, because without that step **the first-person
