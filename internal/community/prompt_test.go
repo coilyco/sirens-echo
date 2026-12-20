@@ -423,3 +423,30 @@ func TestThePrincipalUserIDNeverReachesThePrompt(t *testing.T) {
 		}
 	}
 }
+
+// A snapshot cannot prove what a model does. This pins the instruction against
+// posting a ticket for a member (COI-5404) and the wording that invited the post.
+func TestEchoIsToldNotToPostATicketForAMember(t *testing.T) {
+	t.Parallel()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "agents", "echo", "rendered", "prompt.txt"))
+	if err != nil {
+		t.Fatalf("read rendered echo prompt: %v", err)
+	}
+	flowed := strings.Join(strings.Fields(string(raw)), " ")
+	for _, expected := range []string{
+		"never posts in #tickets, and never says it filed one",
+		"tell the member to type `/new` in #tickets themselves",
+	} {
+		if !strings.Contains(flowed, expected) {
+			t.Errorf("rendered echo prompt missing %q", expected)
+		}
+	}
+	for _, forbidden := range []string{
+		"point the member to #tickets",
+		"where `/new` opens one",
+	} {
+		if strings.Contains(flowed, forbidden) {
+			t.Errorf("rendered echo prompt still carries %q, which sent Echo to post there", forbidden)
+		}
+	}
+}
