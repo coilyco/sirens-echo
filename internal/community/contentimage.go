@@ -139,7 +139,7 @@ func attachPictures(ctx context.Context, store ContentStore, entries []ContentEn
 	var files []*discordgo.File
 	seen := map[string]bool{}
 	for i, entry := range entries {
-		if len(entry.Images) == 0 || i >= len(embeds) {
+		if len(entry.Images) == 0 || i >= len(embeds) || embeds[i].Image != nil {
 			continue
 		}
 		blob, err := store.GetBlob(ctx, entry.Images[0].Sha256)

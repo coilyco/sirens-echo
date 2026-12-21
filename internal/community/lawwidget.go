@@ -124,6 +124,8 @@ type lawFind struct {
 	store    ContentStore
 	expander lawQueryExpander
 	staff    func(widgetRequest) bool
+	// cardURL is the card picture template, empty for none.
+	cardURL string
 }
 
 func (lawFind) Subcommands() []widgetSubcommand {
@@ -181,7 +183,7 @@ func (f lawFind) find(ctx context.Context, query string) widgetReply {
 	options := make([]discordgo.SelectMenuOption, 0, len(hits))
 	for _, hit := range hits {
 		entries = append(entries, hit.Entry)
-		embeds = append(embeds, describeLaw(hit.Entry))
+		embeds = append(embeds, lawDescriber(f.cardURL)(hit.Entry))
 		options = append(options, discordgo.SelectMenuOption{
 			Label: truncateRunes(hit.Entry.Title, 100), Value: hit.Entry.ID, Description: truncateRunes(lawVerdict(hit.Entry), 100)})
 	}
@@ -209,7 +211,13 @@ func newLawWidget(store ContentStore, expander lawQueryExpander, staff func(widg
 // newLawWidgetNoted also writes notes for each saved law through run, a goroutine
 // in the bot, so the reply never waits on the chat route. A nil chat writes none.
 func newLawWidgetNoted(store ContentStore, expander lawQueryExpander, chat lawChat, run func(func()), staff func(widgetRequest) bool) (*contentWidget, error) {
-	typ := lawContentType(lawFind{store: store, expander: expander, staff: staff})
+	return newLawWidgetCarded(store, expander, chat, run, "", staff)
+}
+
+// newLawWidgetCarded also shows each catalog law's card picture from cardURL.
+func newLawWidgetCarded(store ContentStore, expander lawQueryExpander, chat lawChat, run func(func()), cardURL string, staff func(widgetRequest) bool) (*contentWidget, error) {
+	typ := lawContentType(lawFind{store: store, expander: expander, staff: staff, cardURL: cardURL})
+	typ.Describe = lawDescriber(cardURL)
 	if chat != nil && run != nil {
 		typ.AfterSave = func(entry ContentEntry) {
 			run(func() {

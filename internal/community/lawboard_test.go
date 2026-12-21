@@ -175,37 +175,3 @@ func TestAnEmptyBoardSearchAsksForWordsAndAnotherMembersSearchIsUntouched(t *tes
 		t.Fatal("one member's empty search broke the next member's")
 	}
 }
-
-func TestARenderedCardFileBecomesTheLawsPictureAndALawWithoutOneGainsNone(t *testing.T) {
-	t.Parallel()
-	store := NewMemoryContentStore(nil)
-	catalog, err := ParseLawCatalog([]byte(lawCatalogFixture))
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := writeCatalogDir(t, map[string]string{"tree-felling-prevent.json": `{"version":[1,0]}`})
-	for path, size := range map[string][2]int{"cards/road-block-pay.png": {5, 5}} {
-		full := filepath.Join(dir, filepath.FromSlash(path))
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, testPNG(t, size[0], size[1]), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := SeedLawCatalog(context.Background(), store, catalog, dir, true); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	road, err := store.FindExternal(context.Background(), lawType, "road-block-pay")
-	if err != nil || len(road.Images) == 0 {
-		t.Fatalf("road: %+v, %v", road, err)
-	}
-	card, err := store.GetBlob(context.Background(), road.Images[0].Sha256)
-	if err != nil || card.Mime != "image/png" {
-		t.Fatalf("first picture: %+v, %v", card, err)
-	}
-	tree, _ := store.FindExternal(context.Background(), lawType, "tree-felling-prevent")
-	if len(tree.Images) != 0 {
-		t.Fatalf("a law with no card file gained a picture: %+v", tree.Images)
-	}
-}

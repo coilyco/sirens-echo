@@ -1128,6 +1128,9 @@ type Config struct {
 	// FactImageBase is the card service a price reply attaches a picture from.
 	// Empty sends text alone.
 	FactImageBase string
+	// LawCardURL is where a catalog law's card picture is, with {key} for the
+	// law's key. Empty shows a law's stored screenshot, if it has one.
+	LawCardURL string
 	// ContentWidgets serves the content commands. Off by default until the
 	// Postgres they write to is backed up.
 	ContentWidgets bool
@@ -1224,6 +1227,10 @@ func LoadConfig() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	lawCardURL, err := parseLawCardURL(os.Getenv("SIRENS_ECHO_LAW_CARD_URL"))
+	if err != nil {
+		return Config{}, err
+	}
 	seed, err := LoadSeedConfig(os.Getenv)
 	if err != nil {
 		return Config{}, err
@@ -1232,6 +1239,7 @@ func LoadConfig() (Config, error) {
 		Seed:           seed,
 		Widgets:        widgets,
 		FactImageBase:  strings.TrimSpace(os.Getenv("SIRENS_ECHO_FACT_IMAGE_BASE")),
+		LawCardURL:     lawCardURL,
 		RetireMessages: retired,
 		Definition:     definition,
 		DefinitionPath: definitionPath,
