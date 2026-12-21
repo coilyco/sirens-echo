@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -38,6 +39,12 @@ var (
 	pollutionEvent  = regexp.MustCompile(`^(?:Pollute Air|Produce Garbage)$`)
 	claimEvent      = regexp.MustCompile(`^(?:Pollute Air|Produce Garbage|Claim Or Unclaim Property)$`)
 	harvestEvent    = regexp.MustCompile(`^Harvest Or Hunt$`)
+	eventHeader     = regexp.MustCompile(`(?i)^\s*(?:on|or) event\b`)
+	ifLine          = regexp.MustCompile(`(?i)^\s*if\s+(.+)$`)
+	ifTail          = regexp.MustCompile(`(?i)\sif\s+(.+)$`)
+	andLine         = regexp.MustCompile(`(?i)^\s*and\s+(.+)$`)
+	thenLine        = regexp.MustCompile(`(?i)^\s*then\b`)
+	claimRequired   = regexp.MustCompile(`(?i)^(?:claiming land|on unowned land)\.?$`)
 	elseLine        = regexp.MustCompile(`(?mi)^\s*(?:(?:if|then)\s+)?else\b`)
 	speciesCeiling  = regexp.MustCompile(
 		`(?i)\bpopulation of (?:\S+\s+)*?species\s+(?:is\s+)?(?:<=?|less than(?:\s+or equal to)?)\s+(\d+(?:\.\d+)?)\b`)
@@ -271,12 +278,72 @@ func onlyEvents(text string, allowed *regexp.Regexp) bool {
 }
 
 // exemptSection leaves a section out of the rule-broken list. The newer exemptions
-// wait on the flag, and a claim section is skipped whatever its condition (COI-5350).
+// wait on the flag, and a claim section needs a land line (COI-5203).
 func exemptSection(text string, exemptions bool) bool {
 	if onlyPollution(text) {
 		return true
 	}
-	return exemptions && (onlyEvents(text, claimEvent) || endangeredSpecies(text))
+	return exemptions && (onlyEvents(text, claimEvent) && claimLandRequired(text) || endangeredSpecies(text))
+}
+
+// claimLandRequired mirrors the mod's claim exemption: every Prevent sits in a then
+// branch whose If has Claiming Land or On Unowned Land as a line of its own.
+func claimLandRequired(text string) bool {
+	type block struct {
+		conds         []string
+		then, prevent bool
+	}
+	var blocks []*block
+	var cur *block
+	open := func() {
+		if cur == nil || cur.then {
+			cur = &block{}
+			blocks = append(blocks, cur)
+		}
+	}
+	inElse := false
+	for _, line := range strings.Split(text, "\n") {
+		if elseLine.MatchString(line) {
+			inElse = true
+		}
+		if inElse {
+			if preventEffect.MatchString(line) {
+				return false
+			}
+			continue
+		}
+		switch {
+		case eventHeader.MatchString(line):
+			open()
+			if m := ifTail.FindStringSubmatch(line); m != nil {
+				cur.conds = append(cur.conds, m[1])
+			}
+		case ifLine.MatchString(line):
+			open()
+			cur.conds = append(cur.conds, ifLine.FindStringSubmatch(line)[1])
+		case cur != nil && !cur.then && andLine.MatchString(line):
+			cur.conds = append(cur.conds, andLine.FindStringSubmatch(line)[1])
+		case thenLine.MatchString(line):
+			if cur == nil {
+				open()
+			}
+			cur.then = true
+			cur.prevent = cur.prevent || preventEffect.MatchString(line)
+		case cur != nil && cur.then && preventEffect.MatchString(line):
+			cur.prevent = true
+		}
+	}
+	found := false
+	for _, b := range blocks {
+		if !b.prevent {
+			continue
+		}
+		found = true
+		if !slices.ContainsFunc(b.conds, func(c string) bool { return claimRequired.MatchString(strings.TrimSpace(c)) }) {
+			return false
+		}
+	}
+	return found
 }
 
 // endangeredSpecies mirrors the mod's species exemption: Harvest Or Hunt alone, a
@@ -307,7 +374,8 @@ func howToFix(alert repealAlert, exemptions bool) string {
 		"Pollute Air or Produce Garbage needs none."
 	if exemptions {
 		text += " A section triggered only by Claim Or Unclaim Property needs none when its Prevent also " +
-			"requires Claiming Land or On Unowned Land. A section triggered only by Harvest Or Hunt needs none " +
+			"requires Claiming Land or On Unowned Land, alone or in an All set. A district check beside it " +
+			"is fine, but a district alone does not count. A section triggered only by Harvest Or Hunt needs none " +
 			fmt.Sprintf("when its Prevent only fires while Population of Species is less than or equal to %d or "+
 				"fewer, alone or in an All set, so protecting the last of a species reaches private land.", speciesCeilingCap)
 	}

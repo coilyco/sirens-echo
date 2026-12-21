@@ -286,6 +286,40 @@ func TestASpeciesCeilingExemptsOnlyUpToTheModsCap(t *testing.T) {
 	}
 }
 
+func TestAClaimSectionIsExemptOnlyWithClaimingLandOrUnownedLand(t *testing.T) {
+	t.Parallel()
+	const head = "On event Claim Or Unclaim Property"
+	cases := []struct {
+		name, text string
+		want       bool
+	}{
+		{"claiming land alone", head + " if Claiming Land\n then Prevent", true},
+		{"unowned land alone", head + " if On Unowned Land\n then Prevent.", true},
+		{"road claim, land and district", rivertonRoads, true},
+		{"land on a later and line", head + "\n if Action Location inside Roads\n and On Unowned Land\n then Prevent (x)", true},
+		{"land beside a pollution trigger", "On event Pollute Air\n" + head + " if Claiming Land\n then Prevent", true},
+		{"district alone", raodTestText, false},
+		{"bare", head + "\n then Prevent", false},
+		{"unclaiming", head + " if Unclaiming Land\n then Prevent", false},
+		{"claiming or unclaiming", head + " if Claiming Land or Unclaiming Land\n then Prevent", false},
+		{"negated", head + " if not Claiming Land\n then Prevent", false},
+		{"else branch", head + " if Claiming Land\n then Prevent\n else Prevent", false},
+		{"else if branch", head + " if Claiming Land\n then Ignore Auth\n else if On Unowned Land\n then Prevent", false},
+		{"a second block with no land", head + " if Claiming Land\n then Prevent\n if Action Location inside Roads\n then Prevent", false},
+		{"no prevent", head + " if Claiming Land\n then Pay Citizen 1", false},
+	}
+	for _, tc := range cases {
+		if got := claimLandRequired(tc.text); got != tc.want {
+			t.Errorf("%s: claimLandRequired = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	alert, _ := parseRepealAlert(repealLineRuleTwo)
+	named := ruleBroken(alert, []lawSection{{Title: "Roads", Text: raodTestText}}, true)
+	if !strings.Contains(named, `"Roads" has a Prevent`) {
+		t.Errorf("a district-only claim section is named with the flag on: %s", named)
+	}
+}
+
 func TestAClaimBesideAnOrdinaryTriggerIsStillNamed(t *testing.T) {
 	t.Parallel()
 	alert, _ := parseRepealAlert(repealLineRuleTwo)
