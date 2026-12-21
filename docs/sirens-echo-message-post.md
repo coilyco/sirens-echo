@@ -46,6 +46,9 @@ rule it broke (COI-5150). Any other content still posts verbatim and alone.
   Turn it on in the restart that loads them in the mod, because earlier it tells players to write laws that
   live still repeals. A species section is read from rendered text, so a `Not` or an `Any` set around the
   population condition is not told apart and leaves that section unnamed rather than misnamed.
+* **A claim section is left out only with `Claiming Land` or `On Unowned Land`** (COI-5203), as a line of its own in
+  every Prevent block's If, none in an else branch. A district alone is named. `not Claiming Land` and
+  `Claiming Land or Unclaiming Land` do not match, and `On Unowned Land` is matched as that exact text, unconfirmed on a live render.
 * **A failed read** still posts `Law text unavailable` with the reason, then the rule and the fix, which come
   from the alert's reason string alone.
 
