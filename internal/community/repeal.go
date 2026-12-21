@@ -43,6 +43,7 @@ var (
 	ifLine          = regexp.MustCompile(`(?i)^\s*if\s+(.+)$`)
 	ifTail          = regexp.MustCompile(`(?i)\sif\s+(.+)$`)
 	andLine         = regexp.MustCompile(`(?i)^\s*and\s+(.+)$`)
+	orLine          = regexp.MustCompile(`(?i)^\s*or\s+(.+)$`)
 	thenLine        = regexp.MustCompile(`(?i)^\s*then\b`)
 	claimRequired   = regexp.MustCompile(`(?i)^(?:claiming land|on unowned land)\.?$`)
 	elseLine        = regexp.MustCompile(`(?mi)^\s*(?:(?:if|then)\s+)?else\b`)
@@ -290,8 +291,8 @@ func exemptSection(text string, exemptions bool) bool {
 // branch whose If has Claiming Land or On Unowned Land as a line of its own.
 func claimLandRequired(text string) bool {
 	type block struct {
-		conds         []string
-		then, prevent bool
+		conds                []string
+		then, prevent, anyOf bool
 	}
 	var blocks []*block
 	var cur *block
@@ -321,6 +322,8 @@ func claimLandRequired(text string) bool {
 		case ifLine.MatchString(line):
 			open()
 			cur.conds = append(cur.conds, ifLine.FindStringSubmatch(line)[1])
+		case cur != nil && !cur.then && orLine.MatchString(line):
+			cur.anyOf = true
 		case cur != nil && !cur.then && andLine.MatchString(line):
 			cur.conds = append(cur.conds, andLine.FindStringSubmatch(line)[1])
 		case thenLine.MatchString(line):
@@ -339,7 +342,7 @@ func claimLandRequired(text string) bool {
 			continue
 		}
 		found = true
-		if !slices.ContainsFunc(b.conds, func(c string) bool { return claimRequired.MatchString(strings.TrimSpace(c)) }) {
+		if b.anyOf || !slices.ContainsFunc(b.conds, func(c string) bool { return claimRequired.MatchString(strings.TrimSpace(c)) }) {
 			return false
 		}
 	}
