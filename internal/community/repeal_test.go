@@ -307,6 +307,12 @@ func TestAClaimSectionIsExemptOnlyWithClaimingLandOrUnownedLand(t *testing.T) {
 		{"else if branch", head + " if Claiming Land\n then Ignore Auth\n else if On Unowned Land\n then Prevent", false},
 		{"a second block with no land", head + " if Claiming Land\n then Prevent\n if Action Location inside Roads\n then Prevent", false},
 		{"no prevent", head + " if Claiming Land\n then Pay Citizen 1", false},
+		// The next five are Eco 14.3.2's own render, read from /api/v1/laws on ser8 (COI-5203).
+		{"render: unowned land, lowercase", head + " if on unowned land\n and Action Location inside Catalog District\n then Prevent.", true},
+		{"render: an Any set", head + " if Claiming Land\n or Action Location inside Catalog District\n then Prevent.", false},
+		{"render: a second block is an else", head + " if Claiming Land\n and Action Location inside Catalog District\n then Prevent.\r\n\n else Prevent.", false},
+		{"render: outside the district", head + " if Action Location outside Catalog District\n then Prevent.", false},
+		{"render: an empty If", head + " if \n then Prevent.", false},
 	}
 	for _, tc := range cases {
 		if got := claimLandRequired(tc.text); got != tc.want {
