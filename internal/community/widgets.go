@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bwmarrin/discordgo"
 	"gopkg.in/yaml.v3"
 )
 
@@ -34,6 +35,10 @@ type Widget struct {
 	Source  *WidgetSource `yaml:"source"`
 	Body    string        `yaml:"body"`
 	Rows    *WidgetRows   `yaml:"rows"`
+	// Action names a control the message carries: law-search.
+	Action string `yaml:"action"`
+	// Pin keeps the message pinned in its channel.
+	Pin bool `yaml:"pin"`
 
 	interval time.Duration
 }
@@ -52,6 +57,14 @@ type WidgetRows struct {
 	Path  string `yaml:"path"`
 	Limit int    `yaml:"limit"`
 	Line  string `yaml:"line"`
+}
+
+// widgetComponents is the controls under the message, none for most widgets.
+func widgetComponents(w Widget) []discordgo.MessageComponent {
+	if build, known := widgetActions[w.Action]; known {
+		return build()
+	}
+	return nil
 }
 
 // Interval is how often the widget is refreshed.
@@ -232,6 +245,9 @@ func (w *Widget) validate() error {
 	}
 	if w.Source != nil && !templated {
 		return fmt.Errorf("a source needs a body or rows")
+	}
+	if _, known := widgetActions[w.Action]; w.Action != "" && !known {
+		return fmt.Errorf("action %q is not one of: %s", w.Action, lawBoardAction)
 	}
 	if w.Source != nil {
 		if err := w.Source.validate(); err != nil {

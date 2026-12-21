@@ -206,6 +206,28 @@ func joinWithinRunes(lines []string, limit int) string {
 	return strings.TrimSpace(strings.Join(lines[:kept], "\n"))
 }
 
+// widgetComponentsUnchanged compares the buttons by label and custom ID.
+func widgetComponentsUnchanged(held, next []discordgo.MessageComponent) bool {
+	return strings.Join(componentKeys(held), ",") == strings.Join(componentKeys(next), ",")
+}
+
+func componentKeys(components []discordgo.MessageComponent) []string {
+	var keys []string
+	for _, component := range components {
+		switch c := component.(type) {
+		case discordgo.ActionsRow:
+			keys = append(keys, componentKeys(c.Components)...)
+		case *discordgo.ActionsRow:
+			keys = append(keys, componentKeys(c.Components)...)
+		case discordgo.Button:
+			keys = append(keys, c.CustomID+"|"+c.Label)
+		case *discordgo.Button:
+			keys = append(keys, c.CustomID+"|"+c.Label)
+		}
+	}
+	return keys
+}
+
 // widgetUnchanged compares what Discord holds with what would be written.
 func widgetUnchanged(held, next *discordgo.MessageEmbed) bool {
 	image := func(embed *discordgo.MessageEmbed) string {

@@ -294,7 +294,7 @@ func SeedLawCatalog(ctx context.Context, store ContentStore, catalog LawCatalog,
 			return report, err
 		}
 		entry := variant.LawEntry(civics)
-		entry.Images = catalogImages(ctx, store, catalogDir, variant.imagePaths(), write, &report)
+		entry.Images = catalogImages(ctx, store, catalogDir, variant.cardAndImagePaths(catalogDir), write, &report)
 		if err := upsert(entry); err != nil {
 			return report, fmt.Errorf("seed %s: %w", variant.Key, err)
 		}
@@ -327,6 +327,16 @@ func readCivicsFile(catalogDir string, v catalogVariant) ([]byte, error) {
 		return nil, fmt.Errorf("variant %s: %s is not valid JSON", v.Key, v.Civics.File)
 	}
 	return raw, nil
+}
+
+// cardAndImagePaths puts the rendered card first, because a card shows its
+// entry's first picture. A variant with no cards/<key>.png keeps its screenshots alone.
+func (v catalogVariant) cardAndImagePaths(catalogDir string) []string {
+	card := "cards/" + v.Key + ".png"
+	if info, err := os.Stat(filepath.Join(catalogDir, filepath.FromSlash(card))); err != nil || !info.Mode().IsRegular() {
+		return v.imagePaths()
+	}
+	return append([]string{card}, v.imagePaths()...)
 }
 
 func (v catalogVariant) imagePaths() []string {

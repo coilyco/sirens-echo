@@ -95,7 +95,7 @@ Messages, Embed Links, and Read Message History there. Give widgets a quiet chan
   `arguments`) or a GET of a JSON document (`url`), never both. The URL comes from this file only.
   A non-200 answer, non-JSON, or a document over `SIRENS_ECHO_WIDGET_SOURCE_BYTES` is a failed
   read. **`body`** and **`rows`** fill `{{dotted.path}}` placeholders from the result's
-  `structuredContent` or the document, and `{{path|lines}}` puts a list one item per line. A text-only tool cannot fill a widget. A `body` with no placeholders and no `source` is fixed text.
+  `structuredContent` or the document, and `{{path|lines}}` puts a list one item per line. A text-only tool cannot fill a widget. A `body` with no placeholders and no `source` is fixed text. `action: law-search` adds the [law board](sirens-echo-law-board.md)'s button, and `pin: true` pins the message.
 * **A list of objects** reads one field of each element, so `{{topItems.pretty}}` joins every
   item's `pretty` from a store's `topItems`, and an empty list prints `none`. One element without
   the field leaves the last message standing. A numeric segment still picks one element.
