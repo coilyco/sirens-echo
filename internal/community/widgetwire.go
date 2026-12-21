@@ -40,7 +40,7 @@ func (a *Agent) openWidgets() {
 			}()
 		}
 	}
-	laws, err := newLawWidgetNoted(store, expander, notes, run, a.widgetStaff)
+	laws, err := newLawWidgetCarded(store, expander, notes, run, a.cfg.LawCardURL, a.widgetStaff)
 	if err == nil {
 		a.widgets, err = newWidgetRouter(laws)
 	}
