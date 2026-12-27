@@ -87,3 +87,24 @@ func TestParseReplyWithinKeepsRoomForAnAnswerUnderALongReceipt(t *testing.T) {
 		t.Fatalf("the floor left no room for an answer: %v", err)
 	}
 }
+
+// COI-5971: live replies wrap the name in prose punctuation or markdown, which
+// the neighbour match used to treat as part of the name.
+func TestNeutralStyleAllowsAQuotedNameWithProseDecoration(t *testing.T) {
+	t.Parallel()
+	call := tradeCall(`{"stores":[{"name":"food? where?!","owner":"Vaenna"}]}`)
+	for _, reply := range []string{
+		"The store is called Vaenna's food? where?!, owned by Vaenna.",
+		"Sold at **food? where?!** for 0.10 Credit.",
+		"Sold at (food? where?!) for 0.10 Credit.",
+		"The store is food? where?!.",
+		"Sold at _food? where?!_: corn.",
+	} {
+		if err := validateNeutralStyleWithin(reply, []ExecutedTool{call}); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+	if err := validateNeutralStyleWithin("Great find!, said the store.", []ExecutedTool{call}); err == nil {
+		t.Error("the model's own exclamation passed")
+	}
+}

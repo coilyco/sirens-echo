@@ -30,16 +30,25 @@ func exclamationOutsideToolData(reply string, executed []ExecutedTool) bool {
 	return false
 }
 
+// toolDataDecoration is what a reply wraps around a quoted name: quotes, markdown
+// emphasis, sentence punctuation and brackets. A '!' is never in it.
+const toolDataDecoration = "\"'`*_.,;:()[]{}<>"
+
 // quotedFromTool matches the '!' word plus a neighbour against the results, so
-// "Great find!" does not pass on a lone "find!". One word needs quotes.
+// "Great find!" does not pass on a lone "find!". The decoration comes off first.
 func quotedFromTool(words []string, index int, executed []ExecutedTool) bool {
 	word := words[index]
-	candidates := []string{`"` + strings.Trim(word, "\"'`,.;:") + `"`}
+	candidates := []string{`"` + strings.Trim(word, toolDataDecoration) + `"`}
+	pair := func(a, b string) {
+		joined := a + " " + b
+		candidates = append(candidates,
+			strings.Trim(joined, "\"'`"), strings.Trim(joined, toolDataDecoration))
+	}
 	if index > 0 {
-		candidates = append(candidates, strings.Trim(words[index-1]+" "+word, "\"'`"))
+		pair(words[index-1], word)
 	}
 	if index+1 < len(words) {
-		candidates = append(candidates, strings.Trim(word+" "+words[index+1], "\"'`"))
+		pair(word, words[index+1])
 	}
 	for _, call := range executed {
 		for _, candidate := range candidates {
