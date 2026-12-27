@@ -32,9 +32,11 @@ type Agent struct {
 	background sync.WaitGroup
 	tools      *MCPProvider
 	// reexport caches the roster advertised over /mcp. Zero value is ready.
-	reexport        reexportCache
-	completions     CompletionClient
-	systemPrompt    string
+	reexport     reexportCache
+	completions  CompletionClient
+	systemPrompt string
+	// transportPrompt is the render for every transport that is not Discord.
+	transportPrompt string
 	telemetry       *Telemetry
 	readinessClient *http.Client
 	// proxyHTTP is the traced client backend calls share. Nil in a bare test agent.
@@ -130,6 +132,13 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	if err := ValidateSystemPrompt(cfg.Definition, cfg.Principal, systemPrompt); err != nil {
 		return nil, err
 	}
+	transportPrompt := withReactionPolicy(withPhrasePolicy(
+		BuildTransportPrompt(transportHTTP, cfg.Definition, cfg.Principal, composed, localSkillpack),
+		phrases,
+	))
+	if err := ValidateSystemPrompt(cfg.Definition, cfg.Principal, transportPrompt); err != nil {
+		return nil, err
+	}
 	var session *discordgo.Session
 	if cfg.DiscordEnabled {
 		session, err = discordgo.New("Bot " + cfg.DiscordToken)
@@ -220,6 +229,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		tools:             tools,
 		completions:       proxy,
 		systemPrompt:      systemPrompt,
+		transportPrompt:   transportPrompt,
 		phrases:           phrases,
 		telemetry:         telemetry,
 		readinessClient:   newReadinessHTTPClient(defaultReadinessTimeout),
@@ -298,6 +308,15 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 // percentiles. Its lifetime is not a latency.
 func mcpSessionSpanName(_ string, request *http.Request) string {
 	return "mcp.session " + request.Method
+}
+
+// promptFor is the system prompt a turn on this transport reads. A bare agent
+// with no transport render reads the Discord one.
+func (a *Agent) promptFor(transport string) string {
+	if transport == transportDiscord || a.transportPrompt == "" {
+		return a.systemPrompt
+	}
+	return a.transportPrompt
 }
 
 // sessionHTTPClient serves the MCP transport, with no whole-request timeout
@@ -1505,7 +1524,7 @@ func (a *Agent) runTurn(
 	historySpan.End()
 
 	contextCtx, contextSpan := a.telemetry.StartSpan(turnCtx, "context.assemble")
-	prompt := BuildTurnPrompt(a.systemPrompt, history, current)
+	prompt := BuildTurnPrompt(a.promptFor(turn.Transport()), history, current)
 	prompt.Context = withTurnLocation(prompt.Context, turn)
 	held := heldGames(turn, a.cfg.GameRoles)
 	memberLine := memberGameLine(a.cfg.GameRoles, held)
