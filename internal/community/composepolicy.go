@@ -46,13 +46,13 @@ func deniedReason(name string) (string, bool) {
 
 // PrivateRepositories must never be globalized. A public repository is fine.
 var PrivateRepositories = map[string]string{
-	"coilysiren/lore":                    "private durable context",
-	"coilysiren/inbox":                   "private work intake",
-	"coilysiren/voice-corpus":            "private dataset",
-	"coilyco-bridge/agentic-os-xxx":      "private harness",
-	"coilyco-bridge/agentic-os-kai":      "private personal catalogue",
-	"coilyco-flight-deck/infrastructure": "host and cluster operations",
-	"coilyco-bridge/deploy":              "cluster deployment surface",
+	"coilysiren/lore":               "private durable context",
+	"coilysiren/inbox":              "private work intake",
+	"coilysiren/voice-corpus":       "private dataset",
+	"coilyco-bridge/agentic-os-xxx": "private harness",
+	"coilyco-bridge/agentic-os-kai": "private personal catalogue",
+	"coilyco/infrastructure":        "host and cluster operations",
+	"coilyco-bridge/deploy":         "cluster deployment surface",
 }
 
 // RoleGraph is the parsed allowlist: per-role composed-skill patterns plus the
