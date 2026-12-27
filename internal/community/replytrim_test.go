@@ -78,13 +78,31 @@ func TestAnOverCapReplyFixedByRepairShipsTheRepairUntouched(t *testing.T) {
 	}
 }
 
-func TestAnOverCapReplyWithNoWholeBlockUnderTheCapIsStillRefused(t *testing.T) {
+// COI-6095, 541aa17f: a lone block over the cap trims at a word rather than refusing.
+func TestALoneBlockOverTheCapIsCutAtAWordWithTheNotice(t *testing.T) {
 	t.Parallel()
 	one := "- " + strings.Repeat("corn ", 500)
 	server, _ := requestsSeen(t, answerBody(t, one), answerBody(t, one))
 
-	if _, err := completeOnce(server); !errors.Is(err, ErrResponseRepairExhausted) {
-		t.Fatalf("err = %v, want ErrResponseRepairExhausted: one item longer than the cap is never cut", err)
+	got, err := completeOnce(server)
+	if err != nil {
+		t.Fatalf("a lone oversize block was refused: %v", err)
+	}
+	if runeLen(got.Content) > 1800 || !strings.HasSuffix(got.Content, noticeTrimmed) {
+		t.Errorf("reply = %d runes, want under the cap with the notice", runeLen(got.Content))
+	}
+	body := strings.TrimSuffix(got.Content, "\n\n"+noticeTrimmed)
+	if !strings.HasSuffix(body, "corn") {
+		t.Errorf("the cut landed inside a word: ...%q", body[len(body)-8:])
+	}
+}
+
+func TestALoneBlockCutPrefersTheLastSentenceEnd(t *testing.T) {
+	t.Parallel()
+	text := strings.Repeat("Corn sells at the mill. ", 120)
+	got, ok := trimOverLong(text, replyTooLongError{got: runeLen(text), limit: 400})
+	if !ok || !strings.HasPrefix(got, "Corn sells at the mill.") || !strings.Contains(got, "mill.\n\n") {
+		t.Errorf("trim = %q, %v, want a cut at a sentence end", got, ok)
 	}
 }
 
@@ -97,13 +115,18 @@ func TestANonLengthGateFailureIsStillRefusedAfterRepair(t *testing.T) {
 	}
 }
 
-func TestATrimmedReplyIsHeldToTheStyleRules(t *testing.T) {
+// COI-6095, d0af9630: a style miss ships on a short reply, so it must not veto a trim.
+func TestAStyleMissDoesNotVetoATrim(t *testing.T) {
 	t.Parallel()
 	loud := "Great find!\n" + longList(40)
 	server, _ := requestsSeen(t, answerBody(t, loud), answerBody(t, loud))
 
-	if _, err := completeOnce(server); !errors.Is(err, ErrResponseRepairExhausted) {
-		t.Fatalf("err = %v, want a refusal: the trimmed text still carries an exclamation mark", err)
+	got, err := completeOnce(server)
+	if err != nil {
+		t.Fatalf("a style miss refused the trim: %v", err)
+	}
+	if !strings.HasSuffix(got.Content, noticeTrimmed) {
+		t.Error("the trimmed reply carries no notice")
 	}
 }
 

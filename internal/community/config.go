@@ -79,6 +79,8 @@ func parseKnob[T knobValue](raw string) (T, bool) {
 var (
 	maxToolRounds      int
 	maxResponseRepairs int
+	// maxCallsPerTool caps one tool's calls in a turn, so a fan-out cannot fill the context.
+	maxCallsPerTool int
 	// maxStuckRounds withdraws tools after this many rounds in a row where no
 	// call ran because each was a repeat or invalid.
 	maxStuckRounds int
@@ -557,6 +559,7 @@ func knobs() []knob {
 		overridable(&lawStaleAfter, "SIRENS_ECHO_LAW_STALE_AFTER", 365*24*time.Hour),
 		overridable(&lawFindResults, "SIRENS_ECHO_LAW_FIND_RESULTS", 5),
 		overridable(&maxToolRounds, "SIRENS_ECHO_TOOL_ROUNDS", 6),
+		overridable(&maxCallsPerTool, "SIRENS_ECHO_TOOL_CALLS_PER_TOOL", 12),
 		overridable(&turnModelCalls, "SIRENS_ECHO_TURN_MODEL_CALLS", 24),
 		overridable(&maxResponseRepairs, "SIRENS_ECHO_RESPONSE_REPAIRS", 1),
 		overridable(&maxStuckRounds, "SIRENS_ECHO_STUCK_ROUNDS", 2),

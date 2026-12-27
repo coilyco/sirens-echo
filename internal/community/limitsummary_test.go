@@ -194,6 +194,7 @@ func TestOnlyATimeoutOrToolLimitIsALimitCause(t *testing.T) {
 	}{
 		"timeout":      {context.DeadlineExceeded, true},
 		"tool rounds":  {ErrToolRoundsExhausted, true},
+		"room spent":   {ErrBudgetExhausted, true},
 		"silent model": {errors.Join(ErrModelSilent, context.DeadlineExceeded), false},
 		"restart":      {errors.Join(errShuttingDown, context.DeadlineExceeded), false},
 		"tool failure": {ToolFailure{Server: "s", Tool: "t", Err: errors.New("hang")}, false},
@@ -278,5 +279,12 @@ func TestACauseWithNoHeldStateKeepsTheFixedNotice(t *testing.T) {
 
 	if turn.reply != noticeTimedOut {
 		t.Errorf("reply = %q, want the fixed notice", turn.reply)
+	}
+}
+
+func TestTheRoomSpentSummaryNamesWhatHappened(t *testing.T) {
+	t.Parallel()
+	if notice := limitSummaryNotice(ErrBudgetExhausted); !strings.Contains(notice, "ran out of room") {
+		t.Errorf("notice = %q", notice)
 	}
 }
