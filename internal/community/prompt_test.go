@@ -449,3 +449,44 @@ func TestEchoIsToldNotToPostATicketForAMember(t *testing.T) {
 		}
 	}
 }
+
+// The Discord boundary names a channel only a Discord turn arrived through, so
+// an MCP or HTTP turn must not read it. COI-667.
+func TestTransportPromptCarriesNoDiscordBoundaryOffDiscord(t *testing.T) {
+	t.Parallel()
+	definition := Definition{
+		Identity:      "Sirens Echo",
+		AuditRole:     "community",
+		ResponseStyle: ResponseStyleNeutral,
+		Channel:       "#bots",
+	}
+	discord := BuildTransportPrompt(transportDiscord, definition, PlaceholderPrincipal, "", "policy")
+	if !strings.Contains(discord, "Discord boundary") || !strings.Contains(discord, "#bots") {
+		t.Fatal("the Discord prompt lost its boundary")
+	}
+	for _, transport := range []string{transportMCP, transportHTTP, "slack"} {
+		prompt := BuildTransportPrompt(transport, definition, PlaceholderPrincipal, "", "policy")
+		for _, forbidden := range []string{"Discord boundary", "Discord ingress", "#bots"} {
+			if strings.Contains(prompt, forbidden) {
+				t.Fatalf("%s prompt carries Discord-only text %q", transport, forbidden)
+			}
+		}
+		if err := ValidateSystemPrompt(definition, PlaceholderPrincipal, prompt); err != nil {
+			t.Fatalf("%s prompt fails validation: %v", transport, err)
+		}
+	}
+}
+
+func TestPromptForPicksTheRenderByTransport(t *testing.T) {
+	t.Parallel()
+	agent := &Agent{systemPrompt: "discord render", transportPrompt: "neutral render"}
+	if got := agent.promptFor(transportDiscord); got != "discord render" {
+		t.Fatalf("Discord turn read %q", got)
+	}
+	if got := agent.promptFor(transportMCP); got != "neutral render" {
+		t.Fatalf("MCP turn read %q", got)
+	}
+	if got := (&Agent{systemPrompt: "only"}).promptFor(transportMCP); got != "only" {
+		t.Fatalf("a bare agent read %q instead of its one prompt", got)
+	}
+}
