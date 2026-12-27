@@ -51,7 +51,7 @@ still reaches SEED tools. Unset adds no hint, and an HTTP turn has no room.
 Almost every tool Echo offers comes from a rostered MCP server. **A harness tool is the exception: the
 harness itself answers the call.** A tool listing is held for an hour, so
 `harness__refresh_tools` lets a model missing an expected tool say so. It marks every rostered
-server for re-reading and dials nothing.
+server for re-reading and dials nothing. `schedule__weekend_spread`: [spread](sirens-echo-weekend-spread.md).
 
 ## The read_skill tool
 
@@ -60,8 +60,7 @@ and **a reference is fetchable unless it declares `inline: always`**, which the 
 
 ## The calculate tool
 
-**Every number Echo produced herself was predicted rather than calculated** (#916), fine for "roughly a
-third" and not for a total or a unit price. `calculate` evaluates `+ - * / ^`, parentheses and a
+**Every number Echo produced herself was predicted rather than calculated** (#916). `calculate` evaluates `+ - * / ^`, parentheses and a
 trailing `%`, and **nothing else**: the grammar has no identifiers and no calls, so no expression
 reaches anything. **Exact rather than floating point**, so `0.1 + 0.2` is `0.3`, and a result that is
 not a decimal is rounded **and says so**, the exact fraction beside it. The expression is echoed with
