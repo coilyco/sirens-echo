@@ -4,38 +4,57 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 )
 
 // Buy against craft, computed in one unit so the model restates it (COI-5873).
 // A recipe cost is per craft and a shop price per unit, which misread as a win.
 
-// craftOption is one priced recipe for an item.
+// craftOption is one priced recipe for an item. A derived one was priced here from
+// ingredient prices, so it holds no labor.
 type craftOption struct {
 	recipe      string
 	yield       float64
 	total       float64
 	ingredients float64
 	labor       float64
+	derived     bool
+}
+
+// buyOffer is what one unit costs to buy. A shop's asking price is exact, and a band
+// is the price_by_stage fallback with the range it runs over.
+type buyOffer struct {
+	price float64
+	band  *stageBand
 }
 
 func (o craftOption) perUnit() float64 { return o.total / o.yield }
 
-// buyVsCraftNotices returns one notice for each item the executed calls priced
-// both ways that is not already in announced, and records the items it names.
+// buyVsCraftNotices returns one notice for each item priced both ways and not yet in
+// announced, and records it. Sources and precedence: docs/sirens-echo-price-compare.md.
 func buyVsCraftNotices(executed []ExecutedTool, announced map[string]bool) []string {
 	crafts := map[string]craftOption{}
+	raws := map[string][]rawRecipe{}
 	names := map[string]string{}
 	buys := map[string]float64{}
+	bands := map[string]stageBand{}
 	currencies := map[string]string{}
 	// Recipes first, since they name the currency a shop price must be in.
 	for _, call := range executed {
-		if call.Original == "price_recipe" {
+		if call.Original == "price_recipe" || call.Original == "get_recipes" {
 			for _, doc := range resultDocuments(call.Result) {
 				collectCraftOptions(doc, crafts, names, currencies)
+				collectRawRecipes(doc, raws, names)
+			}
+		}
+		if call.Original == "price_by_stage" {
+			for _, doc := range resultDocuments(call.Result) {
+				collectStageBands(doc, bands, names)
 			}
 		}
 	}
+	deriveCrafts(raws, bands, crafts, currencies)
 	for _, call := range executed {
 		if call.Original == "find_trade" {
 			for _, doc := range resultDocuments(call.Result) {
@@ -43,22 +62,34 @@ func buyVsCraftNotices(executed []ExecutedTool, announced map[string]bool) []str
 			}
 		}
 	}
+	items := make([]string, 0, len(crafts))
+	for item := range crafts {
+		items = append(items, item)
+	}
+	sort.Strings(items)
 	var notices []string
-	for item, craft := range crafts {
-		price, bought := buys[item]
+	for _, item := range items {
+		offer, bought := buyOffer{}, false
+		if price, ok := buys[item]; ok {
+			offer, bought = buyOffer{price: price}, true
+		} else if band, ok := bands[item]; ok && sameCurrency(band.currency, currencies["recipe"]) {
+			offer, bought = buyOffer{price: band.typical, band: &band}, true
+		}
 		if !bought || announced[item] {
 			continue
 		}
 		announced[item] = true
-		notices = append(notices, compareBuyCraft(names[item], craft, price))
+		notices = append(notices, compareBuyCraft(names[item], crafts[item], offer))
 	}
 	return notices
 }
 
+func sameCurrency(have, want string) bool { return have == "" || want == "" || have == want }
+
 // compareBuyCraft words one comparison from the same counts and the same unit.
-func compareBuyCraft(name string, craft craftOption, price float64) string {
+func compareBuyCraft(name string, craft craftOption, offer buyOffer) string {
 	count := craft.yield
-	buyTotal := price * count
+	price := offer.price
 	each := craft.perUnit()
 	verdict := "Buying and crafting cost the same at these prices."
 	if cents(price) != cents(each) {
@@ -70,15 +101,43 @@ func compareBuyCraft(name string, craft craftOption, price float64) string {
 			cheaper, math.Abs(price-each), 100*math.Abs(price-each)/dearer)
 	}
 	parts := ""
-	if craft.ingredients > 0 || craft.labor > 0 {
+	switch {
+	case craft.derived:
+		parts = " in ingredients at typical trade prices, with labor not priced"
+	case craft.ingredients > 0 || craft.labor > 0:
 		parts = fmt.Sprintf(" (ingredients %.2f, labor %.2f)", craft.ingredients, craft.labor)
 	}
 	return fmt.Sprintf(
-		"%s, computed in code for the same count. Buying %s at the cheapest sell offer, %.2f each, "+
-			"is %.2f for %s. Crafting %s with the %s recipe costs %.2f%s, which is %.2f each. %s "+
+		"%s, computed in code for the same count. Buying %s %s, %.2f each, "+
+			"is %.2f for %s. Crafting %s with the %s recipe costs %.2f%s, which is %.2f each. %s%s "+
 			"Quote these totals and compare totals for the same count, never a per-unit price with a per-craft cost.",
-		name, wholeOrFraction(count), price, buyTotal, wholeOrFraction(count),
-		wholeOrFraction(count), craft.recipe, craft.total, parts, each, verdict)
+		name, wholeOrFraction(count), offerWording(offer), price, price*count, wholeOrFraction(count),
+		wholeOrFraction(count), craft.recipe, craft.total, parts, each, verdict, stageSpread(offer, each))
+}
+
+// offerWording says where the buy price came from.
+func offerWording(offer buyOffer) string {
+	switch {
+	case offer.band == nil:
+		return "at the cheapest sell offer"
+	case offer.band.stage != "":
+		return "at the " + offer.band.stage + " median trade price"
+	}
+	return fmt.Sprintf("at the typical trade price, the middle of the stage medians (%.2f to %.2f)", offer.band.low, offer.band.high)
+}
+
+// stageSpread says whether the stage medians settle the answer at every stage.
+func stageSpread(offer buyOffer, each float64) string {
+	if offer.band == nil || offer.band.stage != "" || cents(offer.band.low) == cents(offer.band.high) {
+		return ""
+	}
+	switch {
+	case cents(each) < cents(offer.band.low):
+		return " Crafting is cheaper at every stage median."
+	case cents(each) > cents(offer.band.high):
+		return " Buying is cheaper at every stage median."
+	}
+	return " The stage medians straddle the crafted cost, so the answer depends on the upgrade stage."
 }
 
 func cents(value float64) int64 { return int64(math.Round(value * 100)) }
