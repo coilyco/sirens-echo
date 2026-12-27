@@ -445,6 +445,8 @@ def desktop_loop():
 HANDHELD = ((720, 1280), (1440, 2560))
 HANDHELD_BARS = (48.0, 96.0)
 GIF_PX, GIF_FPS = (720, 1280), 12
+# Wider breath, taller drift: the calm cut's own swing read as too subtle here (COI-4143).
+HANDHELD_MOTION = {"breath": 0.07, "drift": 16.0}
 
 
 def handheld_place(text_on, font=None):
@@ -497,10 +499,10 @@ def handheld_loop():
     box = (m.PLANET_C[0] - cx / s, m.PLANET_C[1] - cy / s, 720 / s, 1280 / s)
     outs = {}
     stem = ROOT / "animation" / "sirens-seed-handheld-loop-dark-720x1280"
-    for p in anim.render(calm.calm_loop(box=box), stem, 720, fps=30, gif=False):
+    for p in anim.render(calm.calm_loop(box=box, **HANDHELD_MOTION), stem, 720, fps=30, gif=False):
         outs[p.name] = p
     gif_stem = ROOT / "animation" / f"sirens-seed-handheld-loop-dark-{GIF_PX[0]}x{GIF_PX[1]}"
-    gif, = anim.render(calm.calm_loop(box=box, fps=GIF_FPS), gif_stem, GIF_PX[0], fps=GIF_FPS, mp4=False,
+    gif, = anim.render(calm.calm_loop(box=box, fps=GIF_FPS, **HANDHELD_MOTION), gif_stem, GIF_PX[0], fps=GIF_FPS, mp4=False,
                        gif_colors=64)
     if gif.stat().st_size >= 10_000_000:
         raise SystemExit(f"{gif.name} is {gif.stat().st_size} bytes, over Discord's 10 MB upload cap")
