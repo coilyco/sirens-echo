@@ -108,6 +108,34 @@ func claimsCompletedTrackerAction(reply string) bool {
 	return false
 }
 
+// replyTooLongError carries both sizes so the repair prompt can name the cut.
+type replyTooLongError struct {
+	got, limit int
+	receipt    bool
+}
+
+func (e replyTooLongError) Error() string {
+	if !e.receipt {
+		return "model reply exceeds 1800 characters"
+	}
+	return fmt.Sprintf(
+		"model reply exceeds %d characters, which leaves room for the tool receipt", e.limit)
+}
+
+// cut names a target one overshoot under the limit, because a rewrite that is
+// only told the limit lands just past it (COI-3373: 2024 then 1981 against 1712).
+func (e replyTooLongError) cut() string {
+	target := e.limit - (e.got - e.limit)
+	text := fmt.Sprintf(" The reply was %d characters", e.got)
+	if target > 0 {
+		text += fmt.Sprintf(". Rewrite it in at most %d characters", target)
+	} else {
+		text += ". Rewrite it far shorter"
+	}
+	return text + ": keep the items that answer the question first, drop the rest, " +
+		"and say a narrower question gets the remainder."
+}
+
 // ErrReplySilent reports a model that returned no final text.
 var ErrReplySilent = errors.New("model reply is empty")
 
@@ -122,13 +150,8 @@ func ParseReply(raw string) (string, error) {
 func ParseReplyWithin(raw string, executed []ExecutedTool) (string, error) {
 	reply := strings.TrimSpace(raw)
 	limit := max(1800-receiptRunes(executed), 400)
-	if len([]rune(reply)) > limit {
-		if limit == 1800 {
-			return "", fmt.Errorf("model reply exceeds 1800 characters")
-		}
-		return "", fmt.Errorf(
-			"model reply exceeds %d characters, which leaves room for the tool receipt", limit,
-		)
+	if got := len([]rune(reply)); got > limit {
+		return "", replyTooLongError{got: got, limit: limit, receipt: limit != 1800}
 	}
 	return reply, nil
 }
