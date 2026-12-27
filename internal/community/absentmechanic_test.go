@@ -21,6 +21,10 @@ func TestValidateGroundingRefusesAnAbsentMechanicNoToolNamed(t *testing.T) {
 		"There is no built-in wage system in Eco.",
 		"Eco doesn't have wages. Stores set their own prices.",
 		"The game lacks a native payroll feature.",
+		// COI-2064, live on bd53aaef: no tool ran and the negation sits after the subject.
+		"If referring to a salary or wage system tied to professions, that is not a standard Eco mechanic.",
+		"A wage system is not a standard Eco mechanic or feature.",
+		"Paying wages isn't a built-in game feature.",
 	} {
 		err := ValidateGrounding(reply, "", ecoGameTools()...)
 		var refusal checkRefusal
@@ -64,6 +68,36 @@ func TestValidateGroundingLeavesOrdinaryAbsentAndPresentWordingAlone(t *testing.
 		"There is no open vote right now.",
 		"Eco has contracts that pay for work.",
 		"The Fern Mill store has no iron in stock.",
+	} {
+		if err := ValidateGrounding(reply, "", ecoGameTools()...); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
+func TestValidateGroundingNegatedAbsenceNeedsATermTheToolNamed(t *testing.T) {
+	t.Parallel()
+	reply := "A wage system is not a standard Eco mechanic."
+	if err := ValidateGrounding(reply, ""); err == nil {
+		t.Error("a negated absence with no tool call was accepted")
+	}
+	if err := ValidateGrounding(reply, "", ecoGameTools()...); err == nil {
+		t.Error("tool results that never mention wages supported the absence")
+	}
+	named := append(ecoGameTools(), ExecutedTool{
+		Name: "eco-game__get_economy", Outcome: ToolOutcomeOK, Result: `{"wages":"none configured"}`,
+	})
+	if err := ValidateGrounding(reply, "", named...); err != nil {
+		t.Errorf("an absence the tool result names was refused: %v", err)
+	}
+}
+
+func TestValidateGroundingLeavesNegatedWordingThatIsNotAnAbsenceAlone(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"Fern Mill is not a standard store.",
+		"That is not a game you can join from here.",
+		"Contracts are a standard Eco mechanic.",
 	} {
 		if err := ValidateGrounding(reply, "", ecoGameTools()...); err != nil {
 			t.Errorf("%q was refused: %v", reply, err)
