@@ -810,6 +810,9 @@ func (c ProxyClient) Complete(
 				})
 				continue
 			}
+			if dropUnboundedLimit(arguments) {
+				telemetry.Info(ctx, "mcp.tool.limit.unbounded.dropped", slog.String("tool", definition.Original))
+			}
 			attempt := callKey(call.Function.Name, arguments)
 			if attempt == lastAttempt {
 				telemetry.Info(ctx, "mcp.tool.call.repeated", slog.String("tool", call.Function.Name))

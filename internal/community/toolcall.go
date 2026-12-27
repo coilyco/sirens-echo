@@ -83,3 +83,14 @@ func toolLimitArg(arguments map[string]any) any {
 	}
 	return nil
 }
+
+// dropUnboundedLimit removes a numeric limit of 0, which server tools read as
+// every row, so the tool answers with its own top rows. COI-3373.
+func dropUnboundedLimit(arguments map[string]any) bool {
+	limit, ok := toolLimitArg(arguments).(float64)
+	if !ok || limit != 0 {
+		return false
+	}
+	delete(arguments, "limit")
+	return true
+}
