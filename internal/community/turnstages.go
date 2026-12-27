@@ -29,7 +29,7 @@ var qualityChecks = map[string]bool{
 // a new rule fails closed rather than shipping.
 func checkGates(check string) bool { return !qualityChecks[check] }
 
-// The grounding rules. The family covers seven independent checks, so its slug
+// The grounding rules. The family covers eight independent checks, so its slug
 // narrowed nothing. See docs/sirens-echo-grounding.md.
 const (
 	replyCheckInventedChannel = replyCheckGrounding + ".invented_channel"
@@ -38,6 +38,7 @@ const (
 	replyCheckTrackerAction   = replyCheckGrounding + ".tracker_action"
 	replyCheckContinuingWork  = replyCheckGrounding + ".continuing_work"
 	replyCheckAbsentMechanic  = replyCheckGrounding + ".absent_mechanic"
+	replyCheckCategoryAbsence = replyCheckGrounding + ".category_absence"
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
 )
 
@@ -114,18 +115,32 @@ func (a *Agent) runReplyChecks(
 	return reply, replyCheckNone, nil
 }
 
-// mechanicGroundingRefusal is the pair of rules a tool result can still cure.
-func mechanicGroundingRefusal(err error) bool {
+// groundingRetryRefusal is a refusal a tool result can still cure. A mechanic
+// claim is retried only before any tool ran, a category claim after one filter.
+func groundingRetryRefusal(err error, executed []ExecutedTool) bool {
 	var refusal checkRefusal
 	if !errors.As(err, &refusal) {
 		return false
 	}
-	return refusal.rule == replyCheckAbsentMechanic || refusal.rule == replyCheckPresentMechanic
+	switch refusal.rule {
+	case replyCheckAbsentMechanic, replyCheckPresentMechanic:
+		return len(executed) == 0
+	case replyCheckCategoryAbsence:
+		return true
+	}
+	return false
 }
 
 // groundingRetryPrompt asks for a tool result before the claim, because a
 // repair round carries no tools and could only reword it.
 func groundingRetryPrompt(refused error) string {
+	var refusal checkRefusal
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckCategoryAbsence {
+		return "The reply says a category is absent or complete, but the only stock read was one " +
+			"find_trade filtered by an item name, which matches names and not categories. Call " +
+			"find_trade for concrete item names, or with store set to a store from the results, " +
+			"then answer from those. If you cannot, say what the one filter could not show."
+	}
 	return "No tool result backs the claim about a game mechanic (" + refused.Error() +
 		"). Call a tool that could confirm it, then answer from the result. " +
 		"If no tool can, say that it could not be checked and state no mechanic."

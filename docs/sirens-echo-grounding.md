@@ -32,7 +32,7 @@ artifact directly, so `Filed issues are listed in the tracker` stays silent.
 
 `ValidateGrounding` is one function and **seven independent rules**, so a refusal reports the rule rather
 than the family: `grounding.invented_channel`, `grounding.claimed_action`, `grounding.tracker_action`,
-`grounding.continuing_work`, `grounding.invented_version`, `grounding.absent_mechanic`, and `grounding.present_mechanic`.
+`grounding.continuing_work`, `grounding.invented_version`, `grounding.absent_mechanic`, `grounding.present_mechanic`, and `grounding.category_absence`.
 
 `absent_mechanic` backs the prompt rule never to say the game lacks a mechanic. It reads `Eco has no X`,
 `Eco does not have X`, `there is no built-in X` and `X is not a standard Eco mechanic`, and refuses unless a successful tool result names a
@@ -40,9 +40,11 @@ word of X. That proves a tool looked, not that X is absent, so a result that men
 
 `present_mechanic` is the mirror: `Eco has X`, `the game includes X` and `X is a core|standard|built-in mechanic`
 refuse unless a successful tool result names a word of X (`Eco has no X` and `Eco has been X` are left alone).
-Refusing the absence only moved the failure to a confident presence with no tool behind it. A true presence is
-redacted unless a tool named it. A repair round offers no tools, so a mechanic claim made before any tool ran
-gets one retry with tools offered (`model.response.grounding_retry`) before repair (COI-2064).
+A repair round offers no tools, so a mechanic claim made before any tool ran gets one retry with tools
+offered (`model.response.grounding_retry`) before repair, and a true presence no tool named is redacted (COI-2064).
+
+`category_absence` refuses "not listed" or "that is all" after one `find_trade` item filter matching several
+items: `food` matches Spoiled Food, never meat. A second filter or a `store` read lifts it (COI-6095).
 
 ## Grounding a channel name
 
