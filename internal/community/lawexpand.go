@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 )
@@ -33,12 +32,12 @@ type proxyLawChat struct{ client ProxyClient }
 // verb. A bot reads the same three variables through its Config.
 func NewLawChat() (lawChat, error) {
 	cfg := Config{
-		ChatURL:    valueOrDefault(os.Getenv("AGENT_PROXY_URL"), DefaultChatURL),
-		ChatAPIKey: strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
-		ChatModel:  strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
+		ChatURL:    valueOrDefault(ChatEnv("URL"), DefaultChatURL),
+		ChatAPIKey: ChatEnv("API_KEY"),
+		ChatModel:  ChatEnv("MODEL"),
 	}
 	if cfg.ChatModel == "" {
-		return nil, errors.New("AGENT_PROXY_MODEL names no chat route")
+		return nil, errors.New("CHAT_MODEL (or AGENT_PROXY_MODEL) names no chat route")
 	}
 	return newProxyLawChat(cfg, nil, nil), nil
 }

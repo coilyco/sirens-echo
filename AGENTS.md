@@ -133,7 +133,7 @@ The split is load on `kai-tower-3026`, not confidence. Echo's route
 puts `default_server` on that tower, so every Echo case pins a 35B model on the
 daily driver and a run takes minutes.
 
-Both need `AGENT_PROXY_URL`, `AGENT_PROXY_MODEL` naming the profile's route, and
+Both need `CHAT_URL`, `CHAT_MODEL` naming the profile's route, and
 `OTEL_EXPORTER_OTLP_ENDPOINT` pointed at the deployment's receiver. Supply
 `SIRENS_ECHO_MCP_ROSTER` when a case requires a tool; without one the roster is
 empty and a tool case fails for a reason that is not the agent's.

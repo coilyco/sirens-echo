@@ -45,7 +45,7 @@ SigNoz counts the first sparse event**, while gauges stay non-delta.
 Echo separates process liveness, structural route readiness, and evidence of successful inference. `GET
 /healthz` returns `{"ok":true}`, plus `gateway_beat_age_seconds` when a gateway runs, inspecting no
 dependency, **so a downstream outage cannot make Kubernetes restart a healthy Echo process**. `GET
-/readyz` checks the exact `<namespace>/<alias>` route configured in `AGENT_PROXY_MODEL` by calling the
+/readyz` checks the exact `<namespace>/<alias>` route configured in `CHAT_MODEL` by calling the
 backend's corresponding endpoint with an uninstrumented client and a five-second ceiling, returning only
 `{"status":"ready"}` or `{"status":"not_ready"}` with `503` and **relaying no downstream body, error,
 URL, host, credential, check name, or physical model**. Unknown routes, timeouts, malformed replies,

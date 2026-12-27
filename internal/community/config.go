@@ -816,7 +816,7 @@ var defaultRateLimitPolicy = RateLimitPolicy{
 }
 
 // DefaultChatURL is a neutral fallback. Deployment owns the real
-// endpoint and sets AGENT_PROXY_URL.
+// endpoint and sets CHAT_URL.
 const DefaultChatURL = "http://agent-proxy:8080"
 
 // DefaultOTLPEndpoint is the existing in-cluster SigNoZ collector.
@@ -1214,9 +1214,9 @@ func LoadConfig() (Config, error) {
 		SlackAccessPolicyPath: strings.TrimSpace(os.Getenv("SIRENS_ECHO_SLACK_ACCESS_POLICY")),
 		DiscordChannelIDs:     splitList(os.Getenv("DISCORD_CHANNEL_ID")),
 		DiscordGuildIDs:       splitList(os.Getenv("DISCORD_GUILD_IDS")),
-		ChatURL:               valueOrDefault(os.Getenv("AGENT_PROXY_URL"), DefaultChatURL),
-		ChatModel:             strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
-		ChatAPIKey:            strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
+		ChatURL:               valueOrDefault(ChatEnv("URL"), DefaultChatURL),
+		ChatModel:             ChatEnv("MODEL"),
+		ChatAPIKey:            ChatEnv("API_KEY"),
 		OTLPEndpoint:          valueOrDefault(os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"), DefaultOTLPEndpoint),
 		HTTPListenAddr:        valueOrDefault(os.Getenv("SIRENS_ECHO_HTTP_ADDR"), defaultHTTPListenAddr),
 		MCPRosterPath:         strings.TrimSpace(os.Getenv("SIRENS_ECHO_MCP_ROSTER")),
@@ -1297,7 +1297,7 @@ func LoadConfig() (Config, error) {
 		missing = append(missing, missingSlackConfig(cfg)...)
 	}
 	if cfg.ChatModel == "" {
-		missing = append(missing, "AGENT_PROXY_MODEL")
+		missing = append(missing, "CHAT_MODEL (or AGENT_PROXY_MODEL)")
 	}
 	if cfg.DiscordQueue && cfg.JobStoreDSN == "" {
 		missing = append(missing, "SIRENS_ECHO_JOB_STORE_DSN")
