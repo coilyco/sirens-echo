@@ -20,7 +20,7 @@ import (
 // is a different fact from the turn running out of budget while work continued.
 var ErrModelSilent = errors.New("no bytes from the model backend")
 
-// streamHeartbeat is Agent Proxy's SSE comment payload. Only State is read
+// streamHeartbeat is the backend's SSE comment payload. Only State is read
 // here; the rest is carried so a log line can say which backend was trying.
 type streamHeartbeat struct {
 	State   string `json:"state"`
@@ -30,7 +30,7 @@ type streamHeartbeat struct {
 	Regime  string `json:"regime"`
 }
 
-// streamChunk is one `data:` frame. Agent Proxy sends OpenAI chunk shape, so
+// streamChunk is one `data:` frame. the backend sends OpenAI chunk shape, so
 // the fields that matter are the delta and the finish reason.
 type streamChunk struct {
 	// Error is LiteLLM's frame for a failure after the 200 is already sent.
@@ -114,7 +114,7 @@ func readModelStream(
 			return chatChoice{}, ctx.Err()
 		case <-timer.C:
 			return chatChoice{}, fmt.Errorf(
-				"Agent Proxy sent nothing for %s: %w", idle, ErrModelSilent,
+				"model backend sent nothing for %s: %w", idle, ErrModelSilent,
 			)
 		case line, ok := <-lines:
 			if !ok {
@@ -122,7 +122,7 @@ func readModelStream(
 				break
 			}
 			if line.err != nil {
-				return chatChoice{}, fmt.Errorf("read Agent Proxy stream: %w", line.err)
+				return chatChoice{}, fmt.Errorf("read model backend stream: %w", line.err)
 			}
 			// Reset before the work, so a slow parse is not counted as idle.
 			if !timer.Stop() {
@@ -134,9 +134,9 @@ func readModelStream(
 			timer.Reset(idle)
 
 			bytesSeen += len(line.text)
-			if bytesSeen > maxAgentProxyResponseBytes {
+			if bytesSeen > maxChatResponseBytes {
 				return chatChoice{}, fmt.Errorf(
-					"%w: stream of %d bytes", ErrResponseTooLarge, maxAgentProxyResponseBytes,
+					"%w: stream of %d bytes", ErrResponseTooLarge, maxChatResponseBytes,
 				)
 			}
 			text := strings.TrimRight(line.text, "\r")
@@ -165,7 +165,7 @@ func readModelStream(
 			}
 			var chunk streamChunk
 			if err := json.Unmarshal([]byte(payload), &chunk); err != nil {
-				return chatChoice{}, fmt.Errorf("decode Agent Proxy chunk: %w", err)
+				return chatChoice{}, fmt.Errorf("decode model backend chunk: %w", err)
 			}
 			if chunk.Error != nil {
 				// Whatever arrived first is a fragment, never a reply.
@@ -257,7 +257,7 @@ func collectToolCalls(order []*assembledToolCall) []chatToolCall {
 func scanStream(ctx context.Context, body io.Reader, lines chan<- streamLine) {
 	defer close(lines)
 	scanner := bufio.NewScanner(body)
-	scanner.Buffer(make([]byte, 0, 64*1024), maxAgentProxyResponseBytes)
+	scanner.Buffer(make([]byte, 0, 64*1024), maxChatResponseBytes)
 	for scanner.Scan() {
 		select {
 		case lines <- streamLine{text: scanner.Text()}:

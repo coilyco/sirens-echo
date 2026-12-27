@@ -66,11 +66,11 @@ var ErrBudgetExhausted = errors.New("completion budget exhausted")
 
 // ErrResponseTooLarge marks an answer past the read bound. The backend answered
 // 200, so it must never read as an outage.
-var ErrResponseTooLarge = errors.New("Agent Proxy response exceeded the read bound")
+var ErrResponseTooLarge = errors.New("model backend response exceeded the read bound")
 
 // ErrResponseUnreadable marks a 200 whose body was not a completion this
 // service could parse. Also not an outage.
-var ErrResponseUnreadable = errors.New("Agent Proxy response could not be read")
+var ErrResponseUnreadable = errors.New("model backend response could not be read")
 
 // isToolFailure reports a cause that reached the turn from an MCP surface.
 func isToolFailure(cause error) bool {
@@ -175,7 +175,7 @@ type CompletionClient interface {
 	) (CompletionResult, error)
 }
 
-// ProxyClient calls Agent Proxy's OpenAI-compatible chat surface and owns the
+// ProxyClient calls LiteLLM's OpenAI-compatible chat surface and owns the
 // model-to-MCP continuation loop.
 type ProxyClient struct {
 	BaseURL string
@@ -332,7 +332,7 @@ func (c chatChoice) truncated() bool {
 // A byte count separates a model that thought from one that said nothing.
 func formatBudgetExhausted(tokens, retries, reasoningBytes int) error {
 	return fmt.Errorf(
-		"Agent Proxy truncated the completion at %d tokens with empty content "+
+		"model backend truncated the completion at %d tokens with empty content "+
 			"after %d lowered-reasoning retries, %d bytes of reasoning: %w",
 		tokens, retries, reasoningBytes, ErrBudgetExhausted,
 	)
@@ -392,11 +392,11 @@ func (c *chatContent) UnmarshalJSON(raw []byte) error {
 		c.Text = object.Text
 		return nil
 	}
-	return fmt.Errorf("unsupported Agent Proxy message content")
+	return fmt.Errorf("unsupported model backend message content")
 }
 
 // Complete submits a non-streaming request, executes requested MCP tools, and
-// continues until Agent Proxy returns member-facing content.
+// continues until the backend returns member-facing content.
 func (c ProxyClient) Complete(
 	ctx context.Context,
 	prompt TurnPrompt,
@@ -627,7 +627,7 @@ func (c ProxyClient) Complete(
 		message := choice.Message
 		if repairAttempts > 0 && len(message.ToolCalls) > 0 {
 			return CompletionResult{}, fmt.Errorf(
-				"Agent Proxy returned a tool call during response repair: %w",
+				"model backend returned a tool call during response repair: %w",
 				ErrRepairToolCall,
 			)
 		}
@@ -673,7 +673,7 @@ func (c ProxyClient) Complete(
 						slog.String("refused", contractErr.Error()),
 					)
 					return CompletionResult{}, fmt.Errorf(
-						"Agent Proxy returned invalid response after %d repair attempt: %w: %w",
+						"model backend returned invalid response after %d repair attempt: %w: %w",
 						repairAttempts,
 						ErrResponseRepairExhausted,
 						contractErr,
@@ -724,7 +724,7 @@ func (c ProxyClient) Complete(
 		if toolsSpent {
 			if withdrawnAsks >= maxWithdrawnAsks {
 				return CompletionResult{}, fmt.Errorf(
-					"Agent Proxy exceeded %d MCP tool rounds: %w",
+					"model backend exceeded %d MCP tool rounds: %w",
 					budget.ToolRounds, ErrToolRoundsExhausted,
 				)
 			}
@@ -735,7 +735,7 @@ func (c ProxyClient) Complete(
 		}
 		toolRounds++
 		if toolSession == nil {
-			return CompletionResult{}, fmt.Errorf("Agent Proxy requested a tool with no MCP roster: %w", ErrNoToolRoster)
+			return CompletionResult{}, fmt.Errorf("model backend requested a tool with no MCP roster: %w", ErrNoToolRoster)
 		}
 		assistantContent := any(nil)
 		if message.Content.Text != "" {
@@ -944,7 +944,7 @@ func (c ProxyClient) Complete(
 	// The outer budget spans tool rounds, repairs, and raises together, so
 	// spending it is running out of steps rather than a backend failure.
 	return CompletionResult{}, fmt.Errorf(
-		"Agent Proxy spent %d model calls: %w", maxModelCalls, ErrToolRoundsExhausted,
+		"model backend spent %d model calls: %w", maxModelCalls, ErrToolRoundsExhausted,
 	)
 }
 
@@ -1106,7 +1106,7 @@ func responseRepairPrompt(style string, refused error) string {
 type modelHTTPError struct{ Status int }
 
 func (e modelHTTPError) Error() string {
-	return fmt.Sprintf("Agent Proxy returned HTTP %d", e.Status)
+	return fmt.Sprintf("model backend returned HTTP %d", e.Status)
 }
 
 // rejectedByModel reports a request the backend refused as malformed. Retrying
@@ -1195,7 +1195,7 @@ func (c ProxyClient) completeOnce(
 	if err != nil {
 		telemetry.MarkSpanError(modelSpan, exceptionModelRequestMarshalFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("marshal Agent Proxy request: %w", err)
+		return chatChoice{}, fmt.Errorf("marshal model backend request: %w", err)
 	}
 	telemetry.Info(
 		modelCtx,
@@ -1211,7 +1211,7 @@ func (c ProxyClient) completeOnce(
 	if err != nil {
 		telemetry.MarkSpanError(modelSpan, exceptionModelRequestBuildFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("build Agent Proxy request: %w", err)
+		return chatChoice{}, fmt.Errorf("build model backend request: %w", err)
 	}
 	request.Header.Set("Content-Type", "application/json")
 	if c.APIKey != "" {
@@ -1227,13 +1227,13 @@ func (c ProxyClient) completeOnce(
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelTransportFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("Agent Proxy request: %w: %w", ErrModelTransport, err)
+		return chatChoice{}, fmt.Errorf("model backend request: %w: %w", ErrModelTransport, err)
 	}
 	defer response.Body.Close()
 	// Read before the status check, because an error body is small and a
 	// streamed success must not be pulled into memory whole.
 	if response.StatusCode != http.StatusOK {
-		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, int64(maxAgentProxyResponseBytes)))
+		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, int64(maxChatResponseBytes)))
 		err := modelHTTPError{Status: response.StatusCode}
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseHTTPError)
@@ -1293,12 +1293,12 @@ func (c ProxyClient) wholeCompletion(
 	response *http.Response,
 	round int,
 ) (chatChoice, error) {
-	responseRaw, err := io.ReadAll(io.LimitReader(response.Body, int64(maxAgentProxyResponseBytes)+1))
+	responseRaw, err := io.ReadAll(io.LimitReader(response.Body, int64(maxChatResponseBytes)+1))
 	if err != nil {
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseReadFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("read Agent Proxy response: %w", err)
+		return chatChoice{}, fmt.Errorf("read model backend response: %w", err)
 	}
 	telemetry.Info(
 		modelCtx,
@@ -1307,8 +1307,8 @@ func (c ProxyClient) wholeCompletion(
 		slog.Int("status", response.StatusCode),
 		slog.Int("response_bytes", len(responseRaw)),
 	)
-	if len(responseRaw) > maxAgentProxyResponseBytes {
-		err := fmt.Errorf("%w of %d bytes", ErrResponseTooLarge, maxAgentProxyResponseBytes)
+	if len(responseRaw) > maxChatResponseBytes {
+		err := fmt.Errorf("%w of %d bytes", ErrResponseTooLarge, maxChatResponseBytes)
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseTooLarge)
 		modelSpan.End()
@@ -1322,7 +1322,7 @@ func (c ProxyClient) wholeCompletion(
 		return chatChoice{}, fmt.Errorf("%w: decode: %w", ErrResponseUnreadable, err)
 	}
 	if len(completion.Choices) == 0 {
-		err := fmt.Errorf("Agent Proxy response contained no choices: %w", ErrNoChoices)
+		err := fmt.Errorf("model backend response contained no choices: %w", ErrNoChoices)
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseMissingChoice)
 		modelSpan.End()

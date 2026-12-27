@@ -81,7 +81,7 @@ func TestCooldownNoticeNamesTheWaitWhenItIsKnown(t *testing.T) {
 // was told the backend was down, which sent an operator to the wrong system.
 func TestExhaustedRoundsDoNotReadAsAnOutage(t *testing.T) {
 	t.Parallel()
-	cause := fmt.Errorf("Agent Proxy exceeded 6 MCP tool rounds: %w", ErrToolRoundsExhausted)
+	cause := fmt.Errorf("model backend exceeded 6 MCP tool rounds: %w", ErrToolRoundsExhausted)
 	got := turnFailureNotice(stageModel, cause)
 	if got == noticeModelFailed {
 		t.Fatal("an exhausted budget still claims the backend is unavailable")
@@ -103,7 +103,7 @@ func TestExhaustedRoundsDoNotReadAsAnOutage(t *testing.T) {
 // 200 and the member was told the backend was down.
 func TestSpentBudgetIsNotReportedAsABackendOutage(t *testing.T) {
 	t.Parallel()
-	spent := fmt.Errorf("Agent Proxy spent 10 model calls: %w", ErrToolRoundsExhausted)
+	spent := fmt.Errorf("model backend spent 10 model calls: %w", ErrToolRoundsExhausted)
 	got := turnFailureNotice(stageModel, spent)
 	if got == noticeModelFailed {
 		t.Fatal("a spent budget was reported as a backend outage")

@@ -28,9 +28,8 @@ Discord delivery starts with `discord.receive`; private HTTP delivery starts wit
 server span that **extracts an incoming W3C `traceparent`**. Both parent the same `community.turn` span,
 which joins `community.input` and `community.history`, `context.assemble`, `community.complete` over
 `mcp.tools.list`, each `mcp.tool.call` and one `model.chat` per round, `response.validate`, and
-`community.reply` plus `discord.reply`. The Agent Proxy and MCP HTTP transports inherit the active trace
-context, and **Agent Proxy installs its FastAPI server instrumentation before startup, so its request
-span and the LiteLLM spans remain in this same trace**.
+`community.reply` plus `discord.reply`. The model backend and MCP HTTP transports carry the active trace
+context, **so the backend's request span and the LiteLLM spans remain in this same trace**.
 
 The Discord boundary spans carry permalink-safe correlation attributes **without message content**:
 `messaging.system`, operation name and type, and string-valued `discord.guild.id` and
@@ -46,8 +45,8 @@ SigNoz counts the first sparse event**, while gauges stay non-delta.
 Echo separates process liveness, structural route readiness, and evidence of successful inference. `GET
 /healthz` returns `{"ok":true}`, plus `gateway_beat_age_seconds` when a gateway runs, inspecting no
 dependency, **so a downstream outage cannot make Kubernetes restart a healthy Echo process**. `GET
-/readyz` checks the exact `<namespace>/<alias>` route configured in `AGENT_PROXY_MODEL` by calling Agent
-Proxy's corresponding endpoint with an uninstrumented client and a five-second ceiling, returning only
+/readyz` checks the exact `<namespace>/<alias>` route configured in `AGENT_PROXY_MODEL` by calling the
+backend's corresponding endpoint with an uninstrumented client and a five-second ceiling, returning only
 `{"status":"ready"}` or `{"status":"not_ready"}` with `503` and **relaying no downstream body, error,
 URL, host, credential, check name, or physical model**. Unknown routes, timeouts, malformed replies,
 dependency failures, and route-not-ready replies **all fail closed**.

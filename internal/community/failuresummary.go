@@ -12,8 +12,8 @@ import (
 var (
 	ErrRepairToolCall = errors.New("tool call during response repair")
 	ErrNoToolRoster   = errors.New("tool requested with no MCP roster")
-	ErrNoChoices      = errors.New("Agent Proxy response contained no choices")
-	ErrModelTransport = errors.New("Agent Proxy request failed in transport")
+	ErrNoChoices      = errors.New("model backend response contained no choices")
+	ErrModelTransport = errors.New("model backend request failed in transport")
 )
 
 // summaryReasons is the closed set a summary may name. Error text is never

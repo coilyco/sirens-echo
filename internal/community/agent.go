@@ -37,7 +37,7 @@ type Agent struct {
 	systemPrompt    string
 	telemetry       *Telemetry
 	readinessClient *http.Client
-	// proxyHTTP is the traced client Agent Proxy calls share. Nil in a bare test agent.
+	// proxyHTTP is the traced client backend calls share. Nil in a bare test agent.
 	proxyHTTP         *http.Client
 	readinessEndpoint string
 	readinessRoute    string
@@ -96,9 +96,9 @@ type Agent struct {
 // NewAgent builds the independently deployable Sirens Echo runtime.
 func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	readinessEndpoint, err := chatReadinessEndpoint(
-		cfg.AgentProxyURL,
-		cfg.AgentProxyModel,
-		cfg.AgentProxyAPIKey,
+		cfg.ChatURL,
+		cfg.ChatModel,
+		cfg.ChatAPIKey,
 	)
 	if err != nil {
 		return nil, err
@@ -201,9 +201,9 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		modelTools = &CompositeProvider{Providers: append([]ToolProvider{tools}, extras...)}
 	}
 	proxy := ProxyClient{
-		BaseURL:       cfg.AgentProxyURL,
-		APIKey:        cfg.AgentProxyAPIKey,
-		Model:         cfg.AgentProxyModel,
+		BaseURL:       cfg.ChatURL,
+		APIKey:        cfg.ChatAPIKey,
+		Model:         cfg.ChatModel,
 		AuditRole:     cfg.Definition.AuditRole,
 		Attribution:   cfg.Definition.Identity,
 		ResponseStyle: cfg.Definition.ResponseStyle,
@@ -225,8 +225,8 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		readinessClient:   newReadinessHTTPClient(defaultReadinessTimeout),
 		proxyHTTP:         httpClient,
 		readinessEndpoint: readinessEndpoint,
-		readinessRoute:    cfg.AgentProxyModel,
-		readinessKey:      cfg.AgentProxyAPIKey,
+		readinessRoute:    cfg.ChatModel,
+		readinessKey:      cfg.ChatAPIKey,
 		readinessTimeout:  defaultReadinessTimeout,
 		seen:              newSeenMessages(1024),
 		scope:             newChannelScope(256),

@@ -140,13 +140,13 @@ func TestTheAgentServesTheBundleReferencesItsPromptAdvertises(t *testing.T) {
 				filepath.Join("..", "..", ".agents", "skills", "coilyco-org"),
 			},
 		},
-		BundlePath:      writeBundleWithReference(t),
-		InstanceName:    "sirens-fixture",
-		DiscordEnabled:  false,
-		AgentProxyURL:   "http://agent-proxy:8080",
-		AgentProxyModel: "sirens-echo/deepseek",
-		HTTPListenAddr:  "127.0.0.1:0",
-		RequestTimeout:  time.Second,
+		BundlePath:     writeBundleWithReference(t),
+		InstanceName:   "sirens-fixture",
+		DiscordEnabled: false,
+		ChatURL:        "http://model-backend:8080",
+		ChatModel:      "sirens-echo/deepseek",
+		HTTPListenAddr: "127.0.0.1:0",
+		RequestTimeout: time.Second,
 	}, nil)
 	if err != nil {
 		t.Fatalf("NewAgent: %v", err)

@@ -4,7 +4,7 @@ The same `runTurn` path Discord uses is available through `POST /v1/turn` on the
 listener, and a deployment can disable Discord and use this as its only ingress. The endpoint accepts a
 JSON object with `author`, `content`, an optional `request_id`, and optional bounded `history`, and
 returns the validated reply without sending a Discord message. **It bypasses only Discord's channel,
-mention, and duplicate gates**: admission, Agent Proxy, MCP tool calls, response validation, grounding,
+mention, and duplicate gates**: admission, the model call, MCP tool calls, response validation, grounding,
 and guarded issue handling are unchanged. The listener also serves `POST /v1/message`, a
 verbatim post to an allowlisted channel, and `POST /v1/forward`, a Discord forward between two. See
 [transports](sirens-echo-message-post.md).
@@ -38,7 +38,7 @@ curl -sS http://kai-server:30120/v1/turn -H 'Content-Type: application/json' \
 ```
 
 `GET /healthz` checks local listener liveness and `GET /readyz` checks the configured route through
-Agent Proxy without inference. Both emit bounded metrics and no logs or spans. `POST /v1/turn` remains
+the model backend without inference. Both emit bounded metrics and no logs or spans. `POST /v1/turn` remains
 traced, and its server span extracts W3C context and parents the shared Community turn.
 
 ## The rejection contract

@@ -22,7 +22,7 @@ What ships today, and where each capability is documented.
   **one swappable `sirens-game-*` focus, so a swap is one line**. Serialized turns
   bounded Discord-history continuity, and whole-thread prefill inside a thread **dropping oldest first
   with the loss stated in the reply**.
-- Agent Proxy loop for MCP schemas, tool calls, results, and continuation over a deploy-owned roster
+- Model backend loop for MCP schemas, tool calls, results, and continuation over a deploy-owned roster
   **this repository names no server in**. **No tracker token in the Echo pod.** A harness adapter offers
   issue verbs over the tracker's record verbs and **reads every write back**. Arithmetic in process.
 - Impersonal response contract rejecting greetings, emotive emoji, banter, sign-offs, and open-ended
@@ -69,7 +69,7 @@ What ships today, and where each capability is documented.
 
 ## Configuration and deployment
 
-- Deploy-selected definition, ingress switch, instance, and Agent Proxy route, with independent
+- Deploy-selected definition, ingress switch, instance, and model route, with independent
   community and general-purpose definitions **in one immutable image**.
 - Deployment-owned tracker MCP URL in Echo, base-scoped token only in the MCP pod, and ExternalSecret
   injection **with no pod AWS permission**.

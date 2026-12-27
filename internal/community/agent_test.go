@@ -35,12 +35,12 @@ func TestNewAgentSupportsHTTPOnlySocialDeployment(t *testing.T) {
 				filepath.Join(repoRoot, ".agents", "skills", "coilyco-org"),
 			},
 		},
-		InstanceName:    "sirens-deep",
-		DiscordEnabled:  false,
-		AgentProxyURL:   "http://agent-proxy:8080",
-		AgentProxyModel: "sirens-echo/deepseek",
-		HTTPListenAddr:  "127.0.0.1:0",
-		RequestTimeout:  time.Second,
+		InstanceName:   "sirens-deep",
+		DiscordEnabled: false,
+		ChatURL:        "http://model-backend:8080",
+		ChatModel:      "sirens-echo/deepseek",
+		HTTPListenAddr: "127.0.0.1:0",
+		RequestTimeout: time.Second,
 	}, nil)
 	if err != nil {
 		t.Fatalf("NewAgent: %v", err)
@@ -700,7 +700,7 @@ func TestRunTurnJoinsHistoryModelToolValidationAndReplyTrace(t *testing.T) {
 		t.Fatalf("trace id = %q", traceID)
 	}
 	if traceParent, _ := proxyTraceParent.Load().(string); !strings.Contains(traceParent, traceID) {
-		t.Fatalf("Agent Proxy traceparent = %q, want trace %s", traceParent, traceID)
+		t.Fatalf("model backend traceparent = %q, want trace %s", traceParent, traceID)
 	}
 
 	logged := logs.String()

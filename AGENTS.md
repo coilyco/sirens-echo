@@ -46,8 +46,8 @@ longer hides it.
 ## Repo boundaries
 
 This service owns its model policies, integration, and local skill roots. Its
-deployment-owned Agent Proxy alias selects inference tuning only and does not
-add model instructions. Agent Proxy owns inference transport. MCP servers own
+deployment-owned model alias selects inference tuning only and does not
+add model instructions. LiteLLM owns inference transport. MCP servers own
 their tool behavior.
 
 Each definition explicitly selects its channel, game focus, and MCP roster.
@@ -163,7 +163,7 @@ telemetry. Follow [the observability guide](docs/sirens-echo-observability.md).
 
 ## Cross-repo contracts
 
-Infrastructure owns k3s. Agent Proxy owns inference. This repository owns model
+Infrastructure owns k3s. LiteLLM owns inference. This repository owns model
 policy. Each MCP server owns its tools. Deploy owns rollout.
 
 ## Release
