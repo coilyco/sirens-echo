@@ -96,6 +96,7 @@ What bounds it:
 - [untrusted input](docs/sirens-echo-untrusted-input.md) - links out, files in, and the values a reply may never echo.
 - [grounding](docs/sirens-echo-grounding.md) - the four rules a filing claim has to clear.
 - [admission](docs/sirens-echo-admission.md) - what bounds the spend.
+- [blast radius](docs/sirens-echo-blast-radius.md) - the line a capability must stay behind, and what sits past it.
 
 How it runs:
 
