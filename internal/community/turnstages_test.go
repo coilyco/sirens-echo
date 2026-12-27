@@ -153,6 +153,7 @@ func TestEachGroundingRuleNamesItself(t *testing.T) {
 		{"I filed a correction for review.", replyCheckClaimedAction},
 		{"A correction has been filed for review.", replyCheckTrackerAction},
 		{"The service is now monitoring the queue.", replyCheckContinuingWork},
+		{"Eco has no built-in wage mechanic.", replyCheckAbsentMechanic},
 	} {
 		t.Run(probe.want, func(t *testing.T) {
 			t.Parallel()

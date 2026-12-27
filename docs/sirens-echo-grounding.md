@@ -30,9 +30,13 @@ was producing false positives on `created in June` and `closed last week`**. The
 correction for review` **is** caught, requiring the sentence to open on the participle and name the
 artifact directly, so `Filed issues are listed in the tracker` stays silent.
 
-`ValidateGrounding` is one function and **five independent rules**, so a refusal reports the rule rather
+`ValidateGrounding` is one function and **six independent rules**, so a refusal reports the rule rather
 than the family: `grounding.invented_channel`, `grounding.claimed_action`, `grounding.tracker_action`,
-`grounding.continuing_work`, and `grounding.invented_version`.
+`grounding.continuing_work`, `grounding.invented_version`, and `grounding.absent_mechanic`.
+
+`absent_mechanic` backs the prompt rule never to say the game lacks a mechanic. It reads `Eco has no X`,
+`Eco does not have X` and `there is no built-in X`, and refuses unless a successful tool result names a
+word of X. That proves a tool looked, not that X is absent, so a result that mentions it passes (COI-2064).
 
 ## Grounding a channel name
 

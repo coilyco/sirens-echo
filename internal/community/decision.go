@@ -167,8 +167,8 @@ func boundInvented(token string) string {
 	return string(runes[:inventedChannelRunes]) + "..."
 }
 
-// ValidateGrounding rejects invented channels, invented release numbers, and
-// action claims that no completed tool call supports.
+// ValidateGrounding rejects invented channels, invented release numbers,
+// action claims no completed tool call supports, and unsupported absences.
 func ValidateGrounding(reply string, suppliedContext string, executed ...ExecutedTool) error {
 	masked := maskURLs(reply)
 	allowedChannels := make(map[string]struct{})
@@ -216,7 +216,7 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 			reason: "model claimed work continuing past the end of this turn",
 		}
 	}
-	return nil
+	return absentMechanicRefusal(masked, executed)
 }
 
 // channelToolName captures the channel a guardfile fixed into one message
