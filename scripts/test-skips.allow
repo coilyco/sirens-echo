@@ -6,7 +6,7 @@
 # because a stale entry reads as a known exception forever.
 #
 # Checked by `just test-skips`. See docs/sirens-echo-test-skips.md
-# and https://forgejo.coilysiren.me/coilyco-gaming/sirens-echo/issues/291.
+# and coilyco-gaming/sirens-echo#291.
 
 # Retires itself. It checks a claim capability.md no longer makes, which is a
 # guard reporting that its subject is gone rather than a guard going quiet.
