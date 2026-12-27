@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -108,6 +109,10 @@ func TestATruncatedCompletionRetriesOnceAtTheSameBudgetWithLowReasoning(t *testi
 	if requests[1]["reasoning_effort"] != reasoningEffortLow {
 		t.Errorf("the retry carries reasoning_effort = %v, want %q",
 			requests[1]["reasoning_effort"], reasoningEffortLow)
+	}
+	// COI-5973: the effort setting did not shorten a 10 KB deliberation twice.
+	if raw, _ := json.Marshal(requests[1]["messages"]); !strings.Contains(string(raw), reasoningLoweredNotice) {
+		t.Error("the retry carries no brevity notice")
 	}
 	// Same budget is the point: doubling it is what fed the reasoning.
 	if requests[0]["max_tokens"] != requests[1]["max_tokens"] {
