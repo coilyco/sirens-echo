@@ -561,7 +561,9 @@ func (c ProxyClient) Complete(
 	budget := c.budget()
 	completionTokens := budget.BaseCompletionTokens
 	// The first of the pair is the one lowered-reasoning retry a turn may spend.
-	maxModelCalls := budget.ToolRounds + maxResponseRepairs + 1 + 1 + maxWithdrawnAsks
+	maxModelCalls := budget.ToolRounds + maxResponseRepairs + 1 + 1 + maxWithdrawnAsks + 1
+	// One retry with tools still offered, for a mechanic claim made before any tool ran.
+	groundingRetried := false
 	withdrawnAsks := 0
 	kind := roundKindInitial
 	// Shared with every other completion this turn makes, so a turn cannot
@@ -681,6 +683,17 @@ func (c ProxyClient) Complete(
 					)
 					content, contractErr = trimmed, nil
 				}
+			}
+			if contractErr != nil && !groundingRetried && !toolsSpent && len(executed) == 0 &&
+				mechanicGroundingRefusal(contractErr) {
+				groundingRetried = true
+				telemetry.Info(ctx, "model.response.grounding_retry", slog.String("refused", contractErr.Error()))
+				messages = append(
+					messages,
+					chatMessage{Role: "assistant", Content: content, ReasoningContent: message.ReasoningContent},
+					chatMessage{Role: "user", Content: groundingRetryPrompt(contractErr)},
+				)
+				continue
 			}
 			if contractErr != nil {
 				if repairAttempts >= maxResponseRepairs {
@@ -1338,6 +1351,10 @@ func (c ProxyClient) completeOnce(
 		slog.String("finish_reason", choice.FinishReason),
 		slog.Int("content_length", len(choice.Message.Content.Text)),
 		slog.Int("reasoning_bytes", len(reasoningText(choice.Message.ReasoningContent))),
+		// A length finish with little reasoning and no content is told apart by
+		// these two: a cut-off tool call, or a fallback model with a smaller window.
+		slog.Int("tool_call_bytes", toolCallBytes(choice.Message.ToolCalls)),
+		slog.String("served_model", choice.ServedModel),
 	)
 	if err != nil {
 		telemetry.RecordModelCall(modelCtx, "error")
@@ -1427,4 +1444,14 @@ func streamException(err error) exceptionCode {
 		return exceptionModelResponseDecodeFailed
 	}
 	return exceptionModelResponseReadFailed
+}
+
+// toolCallBytes is the argument text the model streamed, which content_length
+// does not count.
+func toolCallBytes(calls []chatToolCall) int {
+	total := 0
+	for _, call := range calls {
+		total += len(call.Function.Arguments)
+	}
+	return total
 }
