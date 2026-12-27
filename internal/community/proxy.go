@@ -1125,7 +1125,12 @@ func responseRepairPrompt(style string, refused error) string {
 	if refused == nil {
 		return prompt
 	}
-	return prompt + "\n\nThe check that refused it: " + refused.Error() + "."
+	prompt += "\n\nThe check that refused it: " + refused.Error() + "."
+	var tooLong replyTooLongError
+	if errors.As(refused, &tooLong) {
+		prompt += tooLong.cut()
+	}
+	return prompt
 }
 
 // modelHTTPError carries the status so availability can be told from a
