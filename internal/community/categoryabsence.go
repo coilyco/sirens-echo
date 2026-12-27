@@ -13,6 +13,11 @@ var categoryAbsenceClaim = regexp.MustCompile(
 		`\b(?:listed|for sale|stocked|in stock|available|sold|on the shel(?:f|ves)|on offer|offered)\b` +
 		`|\bno other\b[^.!?\n]{0,40}\b(?:food|items?|offers?|listings?|goods)\b` +
 		`|\bnothing else\b` +
+		`|\bthe only (?:one|item|food|thing|option|choice)s?\b` +
+		`|\bonly (?:\w+ ){0,3}(?:one|two|three|four|[1-4])\b` +
+		`|\bthere (?:are|is) (?:only |just )?(?:one|two|three|four|[1-4]) (?:\w+ ){0,3}(?:items?|offers?|listings?|options?)\b` +
+		`|\b(?:one|two|three|four|[1-4]) (?:\w+ ){0,2}(?:items?|offers?|listings?)\b[^.!?\n]{0,30}` +
+		`\b(?:for sale|stocked|listed|available|in stock|on offer)\b` +
 		`|\bthat(?:['’]s| is) (?:all|everything|the (?:full|whole|only))\b` +
 		`|\bthe only\b[^.!?\n]{0,50}\b(?:for sale|listed|stocked|available|in stock|on offer)\b` +
 		`|\bonly\b[^.!?\n]{0,60}\b(?:are|is)\s+(?:currently\s+)?(?:for sale|listed|stocked|available|in stock|on offer)\b`,

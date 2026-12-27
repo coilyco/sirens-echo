@@ -643,6 +643,10 @@ func (c ProxyClient) Complete(
 		}
 		if len(message.ToolCalls) == 0 {
 			content := strings.TrimSpace(message.Content.Text)
+			if choice.FinishReason == finishReasonLength && content != "" {
+				content = cutAtOutputLimit(content)
+				telemetry.Info(ctx, "model.response.cut", slog.Int("reply_bytes", len(content)))
+			}
 			reply, contractErr := ParseReplyWithin(content, executed)
 			refused := replyCheckParse
 			// A turn that produced nothing at all is what repair exists for, and

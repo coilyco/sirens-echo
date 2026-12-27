@@ -1,11 +1,15 @@
 package community
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func answerBody(t *testing.T, content string) []byte {
@@ -116,5 +120,43 @@ func TestTheTrimNoticePassesTheReplyChecks(t *testing.T) {
 		if err != nil {
 			t.Errorf("%s refused the trim notice: %v", name, err)
 		}
+	}
+}
+
+// COI-3373, 64dbb6de: a length finish with content shipped cut mid-list, unmarked.
+func TestAReplyTheOutputLimitEndedIsCutAtTheLastWholeBlockWithANotice(t *testing.T) {
+	t.Parallel()
+	partial := "- Fish Egg - 0.04 Credit\n- Fish Stick - 0.16 Credit\n- Raw F"
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		body, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{
+			"finish_reason": "length", "message": map[string]any{"content": partial},
+		}}})
+		_, _ = writer.Write(body)
+	}))
+	defer server.Close()
+	client := ProxyClient{
+		BaseURL: server.URL, Model: "selected-model", AuditRole: "community",
+		HTTPClient: &http.Client{Timeout: 5 * time.Second},
+	}
+	result, err := client.Complete(context.Background(), TurnPrompt{System: "s", Message: "u"}, "request")
+	if err != nil {
+		t.Fatalf("Complete: %v", err)
+	}
+	if strings.Contains(result.Content, "Raw F") {
+		t.Errorf("the half-written item shipped: %q", result.Content)
+	}
+	if !strings.HasSuffix(result.Content, noticeCut) || !strings.Contains(result.Content, "Fish Stick") {
+		t.Errorf("reply = %q, want the whole items and the cut notice", result.Content)
+	}
+}
+
+func TestTheCutNoticePassesTheReplyChecks(t *testing.T) {
+	t.Parallel()
+	if err := ValidateNeutralStyle(noticeCut); err != nil {
+		t.Errorf("style refused the cut notice: %v", err)
+	}
+	if err := ValidateGrounding(noticeCut, ""); err != nil {
+		t.Errorf("grounding refused the cut notice: %v", err)
 	}
 }
