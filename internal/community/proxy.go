@@ -684,8 +684,8 @@ func (c ProxyClient) Complete(
 					content, contractErr = trimmed, nil
 				}
 			}
-			if contractErr != nil && !groundingRetried && !toolsSpent && len(executed) == 0 &&
-				mechanicGroundingRefusal(contractErr) {
+			if contractErr != nil && !groundingRetried && !toolsSpent &&
+				groundingRetryRefusal(contractErr, executed) {
 				groundingRetried = true
 				telemetry.Info(ctx, "model.response.grounding_retry", slog.String("refused", contractErr.Error()))
 				messages = append(
