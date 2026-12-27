@@ -542,6 +542,7 @@ func (c ProxyClient) Complete(
 		})
 	}
 	executed := make([]ExecutedTool, 0)
+	comparedBuyCraft := map[string]bool{}
 	// The last call run and its result. Only a back-to-back repeat is answered
 	// without running, since any call between could have changed state.
 	lastAttempt := ""
@@ -921,6 +922,15 @@ func (c ProxyClient) Complete(
 				ToolCallID: call.ID,
 				Name:       call.Function.Name,
 			})
+		}
+		if notices := buyVsCraftNotices(executed, comparedBuyCraft); len(notices) > 0 {
+			messages = append(messages, chatMessage{
+				Role: "system",
+				// Item names come from the tool, so the delimiters stay inert.
+				Content: chatControlSequence.ReplaceAllStringFunc(
+					strings.Join(notices, "\n"), inertDelimiters.Replace),
+			})
+			telemetry.Info(ctx, "buy.craft.computed", slog.Int("items", len(notices)))
 		}
 		// The budget is spent and the results are in. Ask for an answer from
 		// them rather than discarding the work. See docs/sirens-echo-tools.md.
