@@ -231,3 +231,36 @@ func TestKeepingEveryBlockRebuildsTheReply(t *testing.T) {
 		})
 	}
 }
+
+// COI-6096, trace 38795582: the block after the removal said "the above".
+func TestABlockThatLeansOnTheRemovedOneGoesWithIt(t *testing.T) {
+	t.Parallel()
+	reply := groundedBlocks + inventedBlock + "\n\n...so the above is from general knowledge."
+	kept, blocks, ok := redact(t, reply)
+
+	if !ok {
+		t.Fatal("the reply was refused whole")
+	}
+	if blocks != 2 {
+		t.Errorf("removed %d blocks, want the invented one and the one leaning on it", blocks)
+	}
+	if strings.Contains(kept, "the above") {
+		t.Errorf("a reference to the removed block survived:\n%s", kept)
+	}
+	if !strings.Contains(kept, "forgejo - answered") {
+		t.Errorf("a grounded block was lost:\n%s", kept)
+	}
+}
+
+func TestABlockThatStandsAloneAfterTheRemovalStays(t *testing.T) {
+	t.Parallel()
+	reply := groundedBlocks + inventedBlock + "\n\nPlaywright needs a restart before the next pass."
+	kept, blocks, ok := redact(t, reply)
+
+	if !ok || blocks != 1 {
+		t.Fatalf("ok = %v, removed = %d, want one block removed", ok, blocks)
+	}
+	if !strings.Contains(kept, "needs a restart") {
+		t.Errorf("an independent block was removed:\n%s", kept)
+	}
+}
