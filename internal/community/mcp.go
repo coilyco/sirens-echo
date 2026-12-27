@@ -25,7 +25,7 @@ import (
 
 var invalidProxyToolName = regexp.MustCompile(`[^A-Za-z0-9_-]`)
 
-// ToolDefinition is one MCP tool translated to Agent Proxy's function schema.
+// ToolDefinition is one MCP tool translated to the model backend's function schema.
 type ToolDefinition struct {
 	Name        string
 	Server      string
@@ -47,6 +47,9 @@ type ToolResult struct {
 	Detail string
 	// Structured is the result's structuredContent, which a reply template reads.
 	Structured any
+	// Withdraw asks the tool loop to take every tool away for the rest of the
+	// turn, for a session that has already refused this same request once.
+	Withdraw bool
 }
 
 // GroundingDocument is one resource a server marked for the assistant, already
@@ -65,7 +68,7 @@ type ServerGuidance struct {
 	Text   string
 }
 
-// ToolSession is the per-turn MCP capability available to Agent Proxy.
+// ToolSession is the per-turn MCP capability available to the model backend.
 type ToolSession interface {
 	Tools() []ToolDefinition
 	Grounding() []GroundingDocument

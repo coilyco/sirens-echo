@@ -8,7 +8,7 @@ What a definition pins, what the deployment supplies, and what the service will 
 response style, optional channel, history budget, local policy roots, and optional MCP roster. **It pins no backend model or loads a behavioral role or seat**, and the
 audit role never reaches the model prompt.
 
-Agent Proxy is the inference transport: deployment reads the selected `<namespace>/<alias>` route from
+The model backend (LiteLLM) is the inference transport: deployment reads the selected `<namespace>/<alias>` route from
 `/sirens-echo/agent-proxy-model` and passes it through **without a source default**, and Echo uses that
 value for inference and route readiness alike. Every model round runs at **temperature zero** over the
 selected policy, bounded history, and the current request, and Echo attempts one same-conversation,
@@ -24,7 +24,7 @@ style-aware repair with tools disabled, **then fails closed before Discord deliv
   renders no identity signals at all.
 * `SIRENS_ECHO_MCP_ROSTER` names the roster file, **so which surfaces exist and where they live is a
   deploy edit rather than a change here** - a definition selects no MCP server.
-* `AGENT_ORIGIN` names the lane in Agent Proxy's `agent.origin`, `sirens-echo/<audit_role>` if unset.
+* `AGENT_ORIGIN` names the lane in the backend's `agent.origin`, `sirens-echo/<audit_role>` if unset.
 * `SIRENS_ECHO_ACCESS_POLICY` names the tracked allowlist file. Without it, `DISCORD_CHANNEL_ID`,
   `DISCORD_GUILD_IDS`, and `SIRENS_ECHO_DISCORD_DM_ENABLED` synthesize the equivalent.
 
@@ -41,7 +41,7 @@ citations on purpose.**
 
 * **Tool rounds per turn** - 6, then the model is told the budget is spent and answers from the results (`maxToolRounds`, `ProxyClient.Complete`).
 * **Tool execution** - sequential. A transport error ends the turn, and a tool's own error goes back to the model (`ProxyClient.Complete`).
-* **Reply size** - 1800 characters (`ParseReply`).
+* **Reply size** - 1800 characters (`ParseReply`), the tool receipt counted in it (`ParseReplyWithin`). A `!` quoted from a tool result is not the voice rule (COI-3373).
 * **History supplied** - 12 messages (`agents/echo/definition.yaml`).
 * **Job kinds** - `echo` only (`JobKinds`).
 

@@ -53,7 +53,7 @@ func TestAnUnreadableAnswerIsNotReportedAsAnOutage(t *testing.T) {
 // only that, so the two stay tellable apart in a channel and in telemetry.
 func TestAGenuineBackendFailureStillSaysUnavailable(t *testing.T) {
 	t.Parallel()
-	transport := fmt.Errorf("Agent Proxy request: %w", errors.New("connection refused"))
+	transport := fmt.Errorf("model backend request: %w", errors.New("connection refused"))
 	if got := turnFailureNotice(stageModel, transport); got != noticeModelFailed {
 		t.Fatalf("an unreachable backend reports as %q, want the outage notice", got)
 	}
@@ -72,7 +72,7 @@ func TestAGenuineBackendFailureStillSaysUnavailable(t *testing.T) {
 // move it: the deadline case sits ahead of both new ones.
 func TestASlowAnswerStillReportsAsATimeout(t *testing.T) {
 	t.Parallel()
-	slow := fmt.Errorf("read Agent Proxy response: %w", context.DeadlineExceeded)
+	slow := fmt.Errorf("read model backend response: %w", context.DeadlineExceeded)
 	if got := turnFailureNotice(stageModel, slow); got != noticeTimedOut {
 		t.Fatalf("a drained-too-slowly answer reports as %q, want the timeout", got)
 	}

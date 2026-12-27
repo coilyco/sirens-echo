@@ -17,8 +17,8 @@ type Sink interface {
 	Done(ctx context.Context, batch coalesce.Batch, summary string) error
 }
 
-// proxyRunner answers one batch in one Agent Proxy completion. Thinking and the
-// wider model are route aliases, since Agent Proxy owns inference tuning.
+// proxyRunner answers one batch in one model completion. Thinking and the
+// wider model are route aliases, since the model backend owns inference tuning.
 type proxyRunner struct {
 	base   community.ProxyClient
 	direct string

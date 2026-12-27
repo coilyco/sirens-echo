@@ -12,8 +12,8 @@ rather than drifting quietly. Same reasoning as the content classifier and the p
 
 **A phrase must survive the notice alphabet unchanged**, and the registry is refused at load rather than
 at reply time if rendering would alter it, because **a phrase that says one thing in git and another in
-the channel is worse than no registry**. Keys are lowercase and hyphenated so they never need quoting
-and never look like prose, and duplicates are refused because a shadowed phrase is one nobody can find.
+the channel is worse than no registry**. Keys are lowercase and hyphenated so they never look like prose,
+and duplicates are refused because a shadowed phrase is one nobody can find.
 
 **An unknown key fails the turn rather than rendering a marker.** `{{phrase:typo}}` reaching a member is
 worse than a failed turn: the failure is recoverable through the repair loop, **and the leaked marker is
@@ -31,8 +31,7 @@ so the snapshot generator and the policy check render what they rendered before.
 
 **The key stays and the text moves under it**, so renaming one is a breaking change and rewording one is
 not. Adding a phrase is a pull request, which is the point: **what members read on a boundary becomes
-reviewable rather than emergent.** It does not force the model to use a key, which is a separate
-question and where the prompt still has a job.
+reviewable rather than emergent.** It does not force the model to use a key, which is a separate question.
 
 ## A reaction instead of a reply
 
@@ -52,7 +51,7 @@ transport that cannot mark, and a refused mark. None loses the answer.
 `response.phrase.invoked` and sets `response.phrase` on the turn span. **The key is safe as a metric
 label because the registry authors it**: every other closed-set rule in the telemetry contract exists to
 keep a member value out of cardinality, **and a phrase key is the opposite of member-supplied**. What it
-answers is which boundaries members actually probe, and how often.
+answers is which boundaries members probe, and how often.
 
 `expect_phrase` asserts which key the reply invoked, failing when the reply invoked nothing, a different
 key, more than one, or the right key beside other text. **This is the replacement for frozen keyword
@@ -89,8 +88,7 @@ exclamation halves read characters. **That is most of the security-relevant set*
 disclosure, a leaked ID, and unparsed tool-call markup were never detected by reading English.
 
 **Lapsing**: every `ValidateGrounding` action claim, so an invented filing is not caught;
-`ValidateSelfAttributedClaim`; `ValidateIdentityClaim`, claiming to be a person or denying being an
-agent; `ValidateNeutralStyle` on first person, social openings, and personality framing; and
+`ValidateNeutralStyle` on first person, social openings, and personality framing; and
 `checkUserIDEcho`'s spelled-digit evasion, which reads English number words. **The grounding row is the
 serious one**, an ungrounded claim of a completed write being the defect behind issues 206, 209, and
 211, **and the whole defence is a list of English verbs**. The neutral-style rows mean the profile's
@@ -104,4 +102,5 @@ is what the surviving column shows - **a check anchored on a value rather than a
 work at all**. `validatorlanguage_test.go` records a reach for every reply validator and fails when a
 new one is added without that decision, the surviving rows **proved by running each validator against a
 French reply carrying the defect** rather than asserted, and the lapsing rows pinned the same way with
-English controls.
+English controls. `ValidateSelfAttributedClaim` and `ValidateIdentityClaim` have no value to anchor on, so
+they read French, Spanish and German (COI-724), and any other language lapses.

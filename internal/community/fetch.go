@@ -2,6 +2,7 @@ package community
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"syscall"
 )
 
@@ -49,6 +51,41 @@ type fetchSession struct {
 	hosts     []string
 	client    *http.Client
 	userAgent string
+	// refused holds the hosts already turned away this turn. A second ask for
+	// one is a model ignoring the refusal, which COI-5973 spent nine rounds on.
+	mu      sync.Mutex
+	refused map[string]struct{}
+}
+
+// hostRefusedError is allowedURL's refusal of a host off the allowlist.
+type hostRefusedError struct{ host string }
+
+func (e hostRefusedError) Error() string {
+	return fmt.Sprintf("%s is not a host this service may reach", e.host)
+}
+
+// refusal gives the plain reason once, then withdraws tools on a repeat of the
+// same host, since another page there is the same refusal.
+func (s *fetchSession) refusal(err error) ToolResult {
+	var refused hostRefusedError
+	if !errors.As(err, &refused) {
+		return ToolResult{Text: err.Error(), IsError: true}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, again := s.refused[refused.host]; again {
+		return ToolResult{
+			Text: refused.host + " was refused already this turn and stays refused. " +
+				"Answer from what the other tools returned and say what could not be checked.",
+			IsError:  true,
+			Withdraw: true,
+		}
+	}
+	if s.refused == nil {
+		s.refused = map[string]struct{}{}
+	}
+	s.refused[refused.host] = struct{}{}
+	return ToolResult{Text: err.Error(), IsError: true}
 }
 
 func (s *fetchSession) Close() error { return nil }
@@ -87,7 +124,7 @@ func (s *fetchSession) Call(
 	}
 	target, err := s.allowedURL(scratchStringArg(arguments, "url"))
 	if err != nil {
-		return ToolResult{Text: err.Error(), IsError: true}, nil
+		return s.refusal(err), nil
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
@@ -257,7 +294,7 @@ func (s *fetchSession) allowedURL(raw string) (string, error) {
 			return parsed.String(), nil
 		}
 	}
-	return "", fmt.Errorf("%s is not a host this service may reach", host)
+	return "", hostRefusedError{host: host}
 }
 
 // hostAllowed matches an entry against a hostname. A leading *. covers

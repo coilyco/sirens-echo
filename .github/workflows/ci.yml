@@ -35,6 +35,10 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/merge-main
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -68,8 +72,16 @@ jobs:
           AGENT_COMPOSE_TOKEN: ${{ steps.read-token.outputs.token }}
         run: bash scripts/install-agent-compose.sh
 
-      - name: every role composes
+      - name: every role composes, pinned on a pull request and at main on push
+        env:
+          ROLE_CHECK_CATALOG: ${{ github.event_name == 'pull_request' && 'pin' || 'main' }}
         run: just role-check
+
+      - name: catalog pin reader
+        run: just catalog-pin-check
+
+      - name: rerun-open-prs script
+        run: bash scripts/rerun-open-prs-test.sh
 
       - name: job store SQL
         env:
@@ -87,6 +99,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/merge-main
 
       - id: read-token
         uses: ./.github/actions/agent-compose-read-token
@@ -110,6 +126,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/merge-main
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -132,10 +152,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      - uses: ./.github/actions/merge-main
       - uses: coilyco/.github/actions/setup-ci@b975f9dbb2a7c7dd7315f4b53dd3212c9b1e2685
         with:
-          tools: just uv pre-commit trufflehog
+          tools: just uv pre-commit
 
       - name: pre-commit
         run: just pre-commit-all

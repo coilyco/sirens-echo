@@ -66,11 +66,11 @@ var ErrBudgetExhausted = errors.New("completion budget exhausted")
 
 // ErrResponseTooLarge marks an answer past the read bound. The backend answered
 // 200, so it must never read as an outage.
-var ErrResponseTooLarge = errors.New("Agent Proxy response exceeded the read bound")
+var ErrResponseTooLarge = errors.New("model backend response exceeded the read bound")
 
 // ErrResponseUnreadable marks a 200 whose body was not a completion this
 // service could parse. Also not an outage.
-var ErrResponseUnreadable = errors.New("Agent Proxy response could not be read")
+var ErrResponseUnreadable = errors.New("model backend response could not be read")
 
 // isToolFailure reports a cause that reached the turn from an MCP surface.
 func isToolFailure(cause error) bool {
@@ -175,7 +175,7 @@ type CompletionClient interface {
 	) (CompletionResult, error)
 }
 
-// ProxyClient calls Agent Proxy's OpenAI-compatible chat surface and owns the
+// ProxyClient calls LiteLLM's OpenAI-compatible chat surface and owns the
 // model-to-MCP continuation loop.
 type ProxyClient struct {
 	BaseURL string
@@ -332,7 +332,7 @@ func (c chatChoice) truncated() bool {
 // A byte count separates a model that thought from one that said nothing.
 func formatBudgetExhausted(tokens, retries, reasoningBytes int) error {
 	return fmt.Errorf(
-		"Agent Proxy truncated the completion at %d tokens with empty content "+
+		"model backend truncated the completion at %d tokens with empty content "+
 			"after %d lowered-reasoning retries, %d bytes of reasoning: %w",
 		tokens, retries, reasoningBytes, ErrBudgetExhausted,
 	)
@@ -392,11 +392,11 @@ func (c *chatContent) UnmarshalJSON(raw []byte) error {
 		c.Text = object.Text
 		return nil
 	}
-	return fmt.Errorf("unsupported Agent Proxy message content")
+	return fmt.Errorf("unsupported model backend message content")
 }
 
 // Complete submits a non-streaming request, executes requested MCP tools, and
-// continues until Agent Proxy returns member-facing content.
+// continues until the backend returns member-facing content.
 func (c ProxyClient) Complete(
 	ctx context.Context,
 	prompt TurnPrompt,
@@ -563,6 +563,7 @@ func (c ProxyClient) Complete(
 	// The first of the pair is the one lowered-reasoning retry a turn may spend.
 	maxModelCalls := budget.ToolRounds + maxResponseRepairs + 1 + 1 + maxWithdrawnAsks
 	withdrawnAsks := 0
+	kind := roundKindInitial
 	// Shared with every other completion this turn makes, so a turn cannot
 	// restart the ceiling above by asking a second time.
 	turn := turnBudgetFrom(ctx)
@@ -580,7 +581,8 @@ func (c ProxyClient) Complete(
 			requestTools = nil
 		}
 		effort := ""
-		if reasoningLowered {
+		// Tools withdrawn means the answer is a summary of results in hand.
+		if reasoningLowered || toolsSpent {
 			effort = reasoningEffortLow
 		}
 		payload := chatRequest{
@@ -600,7 +602,7 @@ func (c ProxyClient) Complete(
 				Seat:      c.Attribution,
 			},
 		}
-		choice, err := c.completeWithRetry(ctx, payload, requestID, round)
+		choice, err := c.completeWithRetry(withRoundKind(ctx, kind), payload, requestID, round)
 		if err != nil {
 			return CompletionResult{}, err
 		}
@@ -616,6 +618,8 @@ func (c ProxyClient) Complete(
 				)
 			}
 			reasoningLowered = true
+			kind = roundKindReasoningRetry
+			messages = append(messages, chatMessage{Role: "system", Content: reasoningLoweredNotice})
 			telemetry.Info(
 				ctx,
 				"model.reasoning.lowered",
@@ -628,13 +632,13 @@ func (c ProxyClient) Complete(
 		message := choice.Message
 		if repairAttempts > 0 && len(message.ToolCalls) > 0 {
 			return CompletionResult{}, fmt.Errorf(
-				"Agent Proxy returned a tool call during response repair: %w",
+				"model backend returned a tool call during response repair: %w",
 				ErrRepairToolCall,
 			)
 		}
 		if len(message.ToolCalls) == 0 {
 			content := strings.TrimSpace(message.Content.Text)
-			reply, contractErr := ParseReply(content)
+			reply, contractErr := ParseReplyWithin(content, executed)
 			refused := replyCheckParse
 			// A turn that produced nothing at all is what repair exists for, and
 			// it gates rather than ships: parse has nothing to send.
@@ -642,7 +646,7 @@ func (c ProxyClient) Complete(
 				contractErr = ErrReplySilent
 			}
 			if contractErr == nil {
-				if styleErr := ValidateResponseStyle(c.ResponseStyle, reply); styleErr != nil {
+				if styleErr := validateResponseStyleWithin(c.ResponseStyle, reply, executed); styleErr != nil {
 					contractErr, refused = styleErr, replyCheckResponseStyle
 				}
 			}
@@ -674,13 +678,14 @@ func (c ProxyClient) Complete(
 						slog.String("refused", contractErr.Error()),
 					)
 					return CompletionResult{}, fmt.Errorf(
-						"Agent Proxy returned invalid response after %d repair attempt: %w: %w",
+						"model backend returned invalid response after %d repair attempt: %w: %w",
 						repairAttempts,
 						ErrResponseRepairExhausted,
 						contractErr,
 					)
 				}
 				repairAttempts++
+				kind = roundKindRepair
 				telemetry.Info(
 					ctx,
 					"model.response.repair",
@@ -725,18 +730,20 @@ func (c ProxyClient) Complete(
 		if toolsSpent {
 			if withdrawnAsks >= maxWithdrawnAsks {
 				return CompletionResult{}, fmt.Errorf(
-					"Agent Proxy exceeded %d MCP tool rounds: %w",
+					"model backend exceeded %d MCP tool rounds: %w",
 					budget.ToolRounds, ErrToolRoundsExhausted,
 				)
 			}
 			withdrawnAsks++
+			kind = roundKindWithdrawnAsk
 			telemetry.Info(ctx, "mcp.tool.withdrawn.requested", slog.Int("ask", withdrawnAsks))
 			messages = append(messages, chatMessage{Role: "system", Content: toolWithdrawnNotice})
 			continue
 		}
 		toolRounds++
+		kind = roundKindToolFollowup
 		if toolSession == nil {
-			return CompletionResult{}, fmt.Errorf("Agent Proxy requested a tool with no MCP roster: %w", ErrNoToolRoster)
+			return CompletionResult{}, fmt.Errorf("model backend requested a tool with no MCP roster: %w", ErrNoToolRoster)
 		}
 		assistantContent := any(nil)
 		if message.Content.Text != "" {
@@ -756,6 +763,7 @@ func (c ProxyClient) Complete(
 			ToolCalls:        message.ToolCalls,
 		})
 		ranCalls := 0
+		withdrawTools := false
 		for _, call := range message.ToolCalls {
 			// Answered as a failed tool so the model corrects itself, where failing
 			// the turn told members the backend was down.
@@ -789,6 +797,7 @@ func (c ProxyClient) Complete(
 			toolCtx, toolSpan := telemetry.StartSpan(
 				ctx,
 				"mcp.tool.call",
+				attribute.Int("model.round", round),
 				attribute.String("mcp.server.name", definition.Server),
 				attribute.String("mcp.tool.name", definition.Original),
 			)
@@ -914,6 +923,7 @@ func (c ProxyClient) Complete(
 				)
 			}
 			lastAttempt = attempt
+			withdrawTools = withdrawTools || result.Withdraw
 			messages = append(messages, chatMessage{
 				Role: "tool",
 				// Framed here, after the bound and the spill notice, because this is
@@ -934,6 +944,11 @@ func (c ProxyClient) Complete(
 		}
 		// The budget is spent and the results are in. Ask for an answer from
 		// them rather than discarding the work. See docs/sirens-echo-tools.md.
+		if withdrawTools && !toolsSpent {
+			toolsSpent = true
+			telemetry.Info(ctx, "mcp.tool.refused.repeated", slog.Int("rounds", toolRounds))
+			messages = append(messages, chatMessage{Role: "system", Content: toolRefusedNotice})
+		}
 		if ranCalls == 0 {
 			stuckRounds++
 		} else {
@@ -954,7 +969,7 @@ func (c ProxyClient) Complete(
 	// The outer budget spans tool rounds, repairs, and raises together, so
 	// spending it is running out of steps rather than a backend failure.
 	return CompletionResult{}, fmt.Errorf(
-		"Agent Proxy spent %d model calls: %w", maxModelCalls, ErrToolRoundsExhausted,
+		"model backend spent %d model calls: %w", maxModelCalls, ErrToolRoundsExhausted,
 	)
 }
 
@@ -1082,6 +1097,18 @@ const toolStuckNotice = "The same tool call keeps being repeated without running
 	"withdrawn for the rest of this turn. Answer from the tool results already gathered, and " +
 	"say plainly what could not be determined. Do not claim a result no tool returned."
 
+// toolRefusedNotice withdraws tools from a model that asked again for a host
+// already refused. Framed as data, like toolBudgetSpentNotice.
+const toolRefusedNotice = "A source was refused twice, so tools are withdrawn for the rest of " +
+	"this turn. Answer from the tool results already gathered, and say plainly what could not " +
+	"be checked. Do not claim a result no tool returned."
+
+// reasoningLoweredNotice follows a completion that spent its budget thinking,
+// since the effort setting alone did not shorten it (COI-5973).
+const reasoningLoweredNotice = "The last attempt used its whole budget thinking and wrote no " +
+	"answer. Answer now in a few plain sentences from what is gathered, with no further " +
+	"deliberation."
+
 // maxWithdrawnAsks bounds how often a model that still asks for a withdrawn
 // tool is asked for the answer instead. See docs/sirens-echo-tools.md.
 const maxWithdrawnAsks = 2
@@ -1108,7 +1135,12 @@ func responseRepairPrompt(style string, refused error) string {
 	if refused == nil {
 		return prompt
 	}
-	return prompt + "\n\nThe check that refused it: " + refused.Error() + "."
+	prompt += "\n\nThe check that refused it: " + refused.Error() + "."
+	var tooLong replyTooLongError
+	if errors.As(refused, &tooLong) {
+		prompt += tooLong.cut()
+	}
+	return prompt
 }
 
 // modelHTTPError carries the status so availability can be told from a
@@ -1116,7 +1148,7 @@ func responseRepairPrompt(style string, refused error) string {
 type modelHTTPError struct{ Status int }
 
 func (e modelHTTPError) Error() string {
-	return fmt.Sprintf("Agent Proxy returned HTTP %d", e.Status)
+	return fmt.Sprintf("model backend returned HTTP %d", e.Status)
 }
 
 // rejectedByModel reports a request the backend refused as malformed. Retrying
@@ -1189,6 +1221,13 @@ func (c ProxyClient) completeWithRetry(
 	return choice, err
 }
 
+func spanReasoningEffort(effort string) string {
+	if effort == "" {
+		return "default"
+	}
+	return effort
+}
+
 func (c ProxyClient) completeOnce(
 	ctx context.Context,
 	payload chatRequest,
@@ -1200,12 +1239,17 @@ func (c ProxyClient) completeOnce(
 		ctx,
 		"model.chat",
 		attribute.Int("model.round", round),
+		// On the span so a length finish reads against the budget and the
+		// effort it was asked for. Empty effort is the route's own default.
+		attribute.Int("model.max_tokens", payload.MaxTokens),
+		attribute.String("model.reasoning_effort", spanReasoningEffort(payload.ReasoningEffort)),
+		attribute.String("model.round.kind", roundKindFrom(ctx)),
 	)
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		telemetry.MarkSpanError(modelSpan, exceptionModelRequestMarshalFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("marshal Agent Proxy request: %w", err)
+		return chatChoice{}, fmt.Errorf("marshal model backend request: %w", err)
 	}
 	telemetry.Info(
 		modelCtx,
@@ -1221,7 +1265,7 @@ func (c ProxyClient) completeOnce(
 	if err != nil {
 		telemetry.MarkSpanError(modelSpan, exceptionModelRequestBuildFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("build Agent Proxy request: %w", err)
+		return chatChoice{}, fmt.Errorf("build model backend request: %w", err)
 	}
 	request.Header.Set("Content-Type", "application/json")
 	if c.APIKey != "" {
@@ -1237,13 +1281,13 @@ func (c ProxyClient) completeOnce(
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelTransportFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("Agent Proxy request: %w: %w", ErrModelTransport, err)
+		return chatChoice{}, fmt.Errorf("model backend request: %w: %w", ErrModelTransport, err)
 	}
 	defer response.Body.Close()
 	// Read before the status check, because an error body is small and a
 	// streamed success must not be pulled into memory whole.
 	if response.StatusCode != http.StatusOK {
-		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, int64(maxAgentProxyResponseBytes)))
+		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, int64(maxChatResponseBytes)))
 		err := modelHTTPError{Status: response.StatusCode}
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseHTTPError)
@@ -1303,12 +1347,12 @@ func (c ProxyClient) wholeCompletion(
 	response *http.Response,
 	round int,
 ) (chatChoice, error) {
-	responseRaw, err := io.ReadAll(io.LimitReader(response.Body, int64(maxAgentProxyResponseBytes)+1))
+	responseRaw, err := io.ReadAll(io.LimitReader(response.Body, int64(maxChatResponseBytes)+1))
 	if err != nil {
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseReadFailed)
 		modelSpan.End()
-		return chatChoice{}, fmt.Errorf("read Agent Proxy response: %w", err)
+		return chatChoice{}, fmt.Errorf("read model backend response: %w", err)
 	}
 	telemetry.Info(
 		modelCtx,
@@ -1317,8 +1361,8 @@ func (c ProxyClient) wholeCompletion(
 		slog.Int("status", response.StatusCode),
 		slog.Int("response_bytes", len(responseRaw)),
 	)
-	if len(responseRaw) > maxAgentProxyResponseBytes {
-		err := fmt.Errorf("%w of %d bytes", ErrResponseTooLarge, maxAgentProxyResponseBytes)
+	if len(responseRaw) > maxChatResponseBytes {
+		err := fmt.Errorf("%w of %d bytes", ErrResponseTooLarge, maxChatResponseBytes)
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseTooLarge)
 		modelSpan.End()
@@ -1332,7 +1376,7 @@ func (c ProxyClient) wholeCompletion(
 		return chatChoice{}, fmt.Errorf("%w: decode: %w", ErrResponseUnreadable, err)
 	}
 	if len(completion.Choices) == 0 {
-		err := fmt.Errorf("Agent Proxy response contained no choices: %w", ErrNoChoices)
+		err := fmt.Errorf("model backend response contained no choices: %w", ErrNoChoices)
 		telemetry.RecordModelCall(modelCtx, "error")
 		telemetry.MarkSpanError(modelSpan, exceptionModelResponseMissingChoice)
 		modelSpan.End()

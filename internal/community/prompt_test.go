@@ -449,3 +449,69 @@ func TestEchoIsToldNotToPostATicketForAMember(t *testing.T) {
 		}
 	}
 }
+
+// The Discord boundary names a channel only a Discord turn arrived through, so
+// an MCP or HTTP turn must not read it. COI-667.
+func TestTransportPromptCarriesNoDiscordBoundaryOffDiscord(t *testing.T) {
+	t.Parallel()
+	definition := Definition{
+		Identity:      "Sirens Echo",
+		AuditRole:     "community",
+		ResponseStyle: ResponseStyleNeutral,
+		Channel:       "#bots",
+	}
+	discord := BuildTransportPrompt(transportDiscord, definition, PlaceholderPrincipal, "", "policy")
+	if !strings.Contains(discord, "Discord boundary") || !strings.Contains(discord, "#bots") {
+		t.Fatal("the Discord prompt lost its boundary")
+	}
+	for _, transport := range []string{transportMCP, transportHTTP, "slack"} {
+		prompt := BuildTransportPrompt(transport, definition, PlaceholderPrincipal, "", "policy")
+		for _, forbidden := range []string{"Discord boundary", "Discord ingress", "#bots"} {
+			if strings.Contains(prompt, forbidden) {
+				t.Fatalf("%s prompt carries Discord-only text %q", transport, forbidden)
+			}
+		}
+		if err := ValidateTransportPrompt(transport, definition, PlaceholderPrincipal, prompt); err != nil {
+			t.Fatalf("%s prompt fails validation: %v", transport, err)
+		}
+		if !strings.Contains(prompt, "Kai is this deployment's principal.") {
+			t.Fatalf("%s prompt lost the identity line", transport)
+		}
+		for _, forbidden := range []string{PlaceholderPrincipal.Handle, "discord handle", "DM'ing Kai directly"} {
+			if strings.Contains(prompt, forbidden) {
+				t.Fatalf("%s prompt carries Discord-only wording %q", transport, forbidden)
+			}
+		}
+		if err := ValidateSystemPrompt(definition, PlaceholderPrincipal, prompt); err == nil {
+			t.Fatalf("%s prompt passed the Discord validator without the handle line", transport)
+		}
+	}
+}
+
+func TestPromptForPicksTheRenderByTransport(t *testing.T) {
+	t.Parallel()
+	agent := &Agent{systemPrompt: "discord render", transportPrompt: "neutral render"}
+	if got := agent.promptFor(transportDiscord); got != "discord render" {
+		t.Fatalf("Discord turn read %q", got)
+	}
+	if got := agent.promptFor(transportMCP); got != "neutral render" {
+		t.Fatalf("MCP turn read %q", got)
+	}
+	if got := (&Agent{systemPrompt: "only"}).promptFor(transportMCP); got != "only" {
+		t.Fatalf("a bare agent read %q instead of its one prompt", got)
+	}
+}
+
+func TestTransportValidatorHoldsEachTransportsPrincipalLine(t *testing.T) {
+	t.Parallel()
+	definition := Definition{Identity: "Sirens Echo", AuditRole: "community", ResponseStyle: ResponseStyleNeutral}
+	mcp := BuildTransportPrompt(transportMCP, definition, PlaceholderPrincipal, "", "policy")
+	stripped := strings.Replace(mcp, "Kai is this deployment's principal.", "", 1)
+	if err := ValidateTransportPrompt(transportMCP, definition, PlaceholderPrincipal, stripped); err == nil {
+		t.Fatal("an MCP prompt validated without its identity line")
+	}
+	leaked := mcp + "\n" + principalPolicy(transportDiscord, PlaceholderPrincipal)
+	if err := ValidateTransportPrompt(transportMCP, definition, PlaceholderPrincipal, leaked); err == nil {
+		t.Fatal("an MCP prompt validated while carrying the Discord handle")
+	}
+}

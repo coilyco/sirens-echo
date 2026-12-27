@@ -32,12 +32,14 @@ type Agent struct {
 	background sync.WaitGroup
 	tools      *MCPProvider
 	// reexport caches the roster advertised over /mcp. Zero value is ready.
-	reexport        reexportCache
-	completions     CompletionClient
-	systemPrompt    string
+	reexport     reexportCache
+	completions  CompletionClient
+	systemPrompt string
+	// transportPrompt is the render for every transport that is not Discord.
+	transportPrompt string
 	telemetry       *Telemetry
 	readinessClient *http.Client
-	// proxyHTTP is the traced client Agent Proxy calls share. Nil in a bare test agent.
+	// proxyHTTP is the traced client backend calls share. Nil in a bare test agent.
 	proxyHTTP         *http.Client
 	readinessEndpoint string
 	readinessRoute    string
@@ -96,9 +98,9 @@ type Agent struct {
 // NewAgent builds the independently deployable Sirens Echo runtime.
 func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	readinessEndpoint, err := chatReadinessEndpoint(
-		cfg.AgentProxyURL,
-		cfg.AgentProxyModel,
-		cfg.AgentProxyAPIKey,
+		cfg.ChatURL,
+		cfg.ChatModel,
+		cfg.ChatAPIKey,
 	)
 	if err != nil {
 		return nil, err
@@ -128,6 +130,13 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		phrases,
 	))
 	if err := ValidateSystemPrompt(cfg.Definition, cfg.Principal, systemPrompt); err != nil {
+		return nil, err
+	}
+	transportPrompt := withReactionPolicy(withPhrasePolicy(
+		BuildTransportPrompt(transportHTTP, cfg.Definition, cfg.Principal, composed, localSkillpack),
+		phrases,
+	))
+	if err := ValidateTransportPrompt(transportHTTP, cfg.Definition, cfg.Principal, transportPrompt); err != nil {
 		return nil, err
 	}
 	var session *discordgo.Session
@@ -201,9 +210,9 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		modelTools = &CompositeProvider{Providers: append([]ToolProvider{tools}, extras...)}
 	}
 	proxy := ProxyClient{
-		BaseURL:       cfg.AgentProxyURL,
-		APIKey:        cfg.AgentProxyAPIKey,
-		Model:         cfg.AgentProxyModel,
+		BaseURL:       cfg.ChatURL,
+		APIKey:        cfg.ChatAPIKey,
+		Model:         cfg.ChatModel,
 		AuditRole:     cfg.Definition.AuditRole,
 		Attribution:   cfg.Definition.Identity,
 		ResponseStyle: cfg.Definition.ResponseStyle,
@@ -220,13 +229,14 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		tools:             tools,
 		completions:       proxy,
 		systemPrompt:      systemPrompt,
+		transportPrompt:   transportPrompt,
 		phrases:           phrases,
 		telemetry:         telemetry,
 		readinessClient:   newReadinessHTTPClient(defaultReadinessTimeout),
 		proxyHTTP:         httpClient,
 		readinessEndpoint: readinessEndpoint,
-		readinessRoute:    cfg.AgentProxyModel,
-		readinessKey:      cfg.AgentProxyAPIKey,
+		readinessRoute:    cfg.ChatModel,
+		readinessKey:      cfg.ChatAPIKey,
 		readinessTimeout:  defaultReadinessTimeout,
 		seen:              newSeenMessages(1024),
 		scope:             newChannelScope(256),
@@ -298,6 +308,15 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 // percentiles. Its lifetime is not a latency.
 func mcpSessionSpanName(_ string, request *http.Request) string {
 	return "mcp.session " + request.Method
+}
+
+// promptFor is the system prompt a turn on this transport reads. A bare agent
+// with no transport render reads the Discord one.
+func (a *Agent) promptFor(transport string) string {
+	if transport == transportDiscord || a.transportPrompt == "" {
+		return a.systemPrompt
+	}
+	return a.transportPrompt
 }
 
 // sessionHTTPClient serves the MCP transport, with no whole-request timeout
@@ -1505,7 +1524,7 @@ func (a *Agent) runTurn(
 	historySpan.End()
 
 	contextCtx, contextSpan := a.telemetry.StartSpan(turnCtx, "context.assemble")
-	prompt := BuildTurnPrompt(a.systemPrompt, history, current)
+	prompt := BuildTurnPrompt(a.promptFor(turn.Transport()), history, current)
 	prompt.Context = withTurnLocation(prompt.Context, turn)
 	held := heldGames(turn, a.cfg.GameRoles)
 	memberLine := memberGameLine(a.cfg.GameRoles, held)
@@ -1584,7 +1603,7 @@ func (a *Agent) runTurn(
 
 	progress.Stage(turnCtx, stagePhraseChecking)
 	validateCtx, validateSpan := a.telemetry.StartSpan(turnCtx, "response.validate")
-	reply, err := ParseReply(result.Content)
+	reply, err := ParseReplyWithin(result.Content, result.ToolCalls)
 	refused := replyCheckParse
 	// Silence a turn did not earn is the parse failure it always was, so the
 	// stage, the check name, and the notice are unchanged for it.

@@ -1,7 +1,6 @@
-// Package systemone calls Agent Proxy's /v1/systemone shim, which fronts
-// TypeSafe's Jev decision model. See
-// coilyco-flight-deck/agent-proxy/docs/systemone-shim.md for the upstream
-// contract this client follows: one attempt, no client-side retry (the shim
+// Package systemone calls the /v1/systemone shim served through LiteLLM, which
+// fronts TypeSafe's Jev decision model. The retired Agent Proxy shim docs set
+// the contract this client follows: one attempt, no client-side retry (the shim
 // already retries 408/429/5xx and reads Retry-After), state required on every
 // request, and the proxy's own 400/404/502/503/504 mapped onto typed errors
 // here rather than treated as answers.
@@ -18,7 +17,7 @@ import (
 	"time"
 )
 
-// OriginHeader names the caller. Agent Proxy records it as agent.origin, and
+// OriginHeader names the caller. The model backend records it as agent.origin, and
 // "unknown" without it.
 const OriginHeader = "x-agent-origin"
 
@@ -152,10 +151,10 @@ func kindForStatus(status int) FailureKind {
 	}
 }
 
-// Client calls one deployment's /v1/systemone route: Agent Proxy's shim, or a
+// Client calls one deployment's /v1/systemone route: the LiteLLM shim, or a
 // gateway that forwards it unchanged.
 type Client struct {
-	// BaseURL is the origin serving the route, e.g. "http://agent-proxy:8080".
+	// BaseURL is the origin serving the route, e.g. "http://model-backend:8080".
 	BaseURL string
 	// APIKey is sent as a bearer token. Empty sends none.
 	APIKey string

@@ -1,0 +1,27 @@
+# After a push to main, re-run each open pull request's finished ci run. COI-708
+# The merge-main action makes the rerun test the merge with main as it now stands.
+name: rerun-open-prs
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: rerun-open-prs
+  cancel-in-progress: true
+
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Re-run open pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/rerun-open-prs.sh

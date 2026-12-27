@@ -123,9 +123,9 @@ func resolveRunner(o options, out *stream) coalesce.Runner {
 	}
 	return &proxyRunner{
 		base: community.ProxyClient{
-			BaseURL: valueOr(os.Getenv("AGENT_PROXY_URL"), community.DefaultAgentProxyURL),
-			APIKey:  strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
-			Model:   strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
+			BaseURL: valueOr(community.ChatEnv("URL"), community.DefaultChatURL),
+			APIKey:  community.ChatEnv("API_KEY"),
+			Model:   community.ChatEnv("MODEL"),
 			Origin:  valueOr(os.Getenv("AGENT_ORIGIN"), "sirens-echo/bridge"),
 			// Required, not optional: a nil client is dereferenced rather than
 			// defaulted, so leaving it unset panics on the first turn.

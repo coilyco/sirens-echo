@@ -22,7 +22,7 @@ func askedJev(t *testing.T, agent *Agent, message string) systemone.Request {
 	}))
 	t.Cleanup(server.Close)
 	agent.cfg.JevModel = "jev-latest"
-	agent.cfg.AgentProxyURL = server.URL
+	agent.cfg.ChatURL = server.URL
 	agent.routeJev(context.Background(), TranscriptEntry{Content: message}, "req-evidence", false, false)
 	return got
 }
@@ -133,7 +133,7 @@ func routedWithPick(t *testing.T, message, option string, prob float64) RouteDec
 	}))
 	t.Cleanup(server.Close)
 	agent.cfg.JevModel = "jev-latest"
-	agent.cfg.AgentProxyURL = server.URL
+	agent.cfg.ChatURL = server.URL
 	return agent.routeJev(context.Background(), TranscriptEntry{Content: message}, "req-bar", false, false)
 }
 

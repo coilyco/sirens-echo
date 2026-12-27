@@ -586,7 +586,7 @@ func TestProxyClientRejectsNonSuccess(t *testing.T) {
 	}
 }
 
-func TestProxyToolNameRejectsNamesAgentProxyCannotCarry(t *testing.T) {
+func TestProxyToolNameRejectsNamesTheBackendCannotCarry(t *testing.T) {
 	t.Parallel()
 	name := strings.Repeat("x", maxProxyToolNameBytes+1)
 	if _, err := proxyToolName("eco", name); err == nil {

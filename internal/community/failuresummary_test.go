@@ -24,7 +24,7 @@ func TestErrorSummaryNamesTheReasonAndTheTypeNeverTheText(t *testing.T) {
 		{"no choices", fmt.Errorf("%s: %w", summarySecret, ErrNoChoices), []string{"reason=no_choices"}},
 		{
 			"transport",
-			fmt.Errorf("Agent Proxy request: %w: %w", ErrModelTransport, &url.Error{Op: "Post", URL: summarySecret, Err: errors.New(summarySecret)}),
+			fmt.Errorf("model backend request: %w: %w", ErrModelTransport, &url.Error{Op: "Post", URL: summarySecret, Err: errors.New(summarySecret)}),
 			[]string{"reason=model_transport", "*url.Error"},
 		},
 		{"tool surface", ToolFailure{Server: "forgejo", Tool: "list", Err: errors.New(summarySecret)}, []string{"reason=tool_failed", "community.ToolFailure"}},

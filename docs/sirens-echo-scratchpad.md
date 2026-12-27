@@ -30,12 +30,9 @@ per-turn seam a process-wide tool provider has**, so no tool interface changed.
   131 KB and 53 KB to a 16 KB reader (#940).
 * **No search loop.** `scratch_search` runs six times a turn (`SIRENS_ECHO_SCRATCH_SEARCHES`), then answers with a stop notice, because ten searches spent a turn's rounds on 12-24 (COI-5347).
 
-The blast-radius line (#179) is drawn at credentials, infrastructure mutation, code execution or
-publication, irreversible external publication, and third-party personal data. **The scratchpad reaches
-none of them**: no credential, nothing mutated outside its own volume, nothing executed, nothing
-published, and a rollout erases it, its worst case being a requester filling their own 4 MB and being
-told so. The line it stays behind is **a writable path into a repository working tree**, which is
-deliberately not this and needs its own decision. Four tools: `scratch_list`, `scratch_read`,
+The scratchpad stays inside [the blast-radius line](sirens-echo-blast-radius.md), and its worst case
+is a requester filling their own 4 MB and being told so. A writable path into a repository working
+tree is past that line and needs its own decision. Four tools: `scratch_list`, `scratch_read`,
 `scratch_write`, and `scratch_search`.
 
 ## Keeping one requester's out of another's

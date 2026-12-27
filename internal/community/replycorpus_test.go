@@ -91,7 +91,7 @@ func corpusPrincipal() Principal {
 func corpusIdentifierGuard(t *testing.T) *IdentifierGuard {
 	t.Helper()
 	return NewIdentifierGuard(
-		Config{Principal: corpusPrincipal(), AgentProxyURL: "http://proxy-host:8080"},
+		Config{Principal: corpusPrincipal(), ChatURL: "http://proxy-host:8080"},
 		nil,
 	)
 }

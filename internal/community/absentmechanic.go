@@ -1,0 +1,146 @@
+package community
+
+import (
+	"regexp"
+	"strings"
+	"unicode/utf8"
+)
+
+// absentMechanicClaim is the game-scoped absence the prompt already forbids
+// ("Eco has no built-in X"). A bare "there is no X" stays live-state.
+var absentMechanicClaim = regexp.MustCompile(
+	`(?i)\b(?:(?:eco|the (?:base )?game|vanilla eco)\s+` +
+		`(?:has\s+no|(?:does\s+not|doesn['’]t)\s+(?:have|offer|include|support|feature)|lacks)|` +
+		`there\s+(?:is|are)\s+no\s+(?:built-in|native|in-game|base-game))\b` +
+		`([^.!?;,\n]{0,80})`,
+)
+
+// absentMechanicNegated is the same absence turned around: "X is not a standard
+// Eco mechanic". The mechanic X comes before the claim, not after it.
+var absentMechanicNegated = regexp.MustCompile(
+	`(?i)\b(?:is\s+not|isn['’]t|are\s+not|aren['’]t)\s+(?:a|an)\s+` +
+		`(?:(?:standard|built-in|native|vanilla|core|base)\s+)?(?:eco|game)\s+` +
+		`(?:mechanic|feature|system)s?\b`,
+)
+
+// absentSubjectEnd cuts the subject where it starts describing, and the
+// preamble words name no mechanic.
+var absentSubjectEnd = regexp.MustCompile(
+	`\b(?:tied|based|linked|related|connected|for|of|by|that|which|with|where|when|in)\b`)
+
+var absentSubjectFiller = map[string]struct{}{
+	"referring": {}, "refer": {}, "refers": {}, "meaning": {}, "means": {}, "asking": {},
+	"about": {}, "like": {}, "such": {}, "something": {}, "whether": {},
+}
+
+// absentMechanicFiller is the qualifier and category words that name no mechanic.
+var absentMechanicFiller = map[string]struct{}{
+	"built": {}, "native": {}, "game": {}, "mechanic": {}, "mechanics": {}, "system": {},
+	"systems": {}, "feature": {}, "features": {}, "option": {}, "options": {}, "support": {},
+	"that": {}, "with": {}, "this": {}, "from": {}, "which": {}, "there": {}, "have": {},
+	"they": {}, "their": {}, "into": {}, "only": {}, "ever": {}, "real": {}, "true": {},
+	"dedicated": {}, "direct": {}, "ingame": {}, "anything": {}, "function": {}, "functionality": {},
+}
+
+// absentMechanicClauseEnd cuts the claimed phrase where the sentence moves on.
+var absentMechanicClauseEnd = regexp.MustCompile(`\b(?:so|but|because|since|and|while|which|that)\b`)
+
+// absentMechanicTerms lists the stemmed content words of the claimed mechanic.
+func absentMechanicTerms(tail string) []string {
+	var terms []string
+	phrase := absentMechanicClauseEnd.Split(strings.ToLower(tail), 2)[0]
+	for _, word := range regexp.MustCompile(`[a-z]+`).FindAllString(phrase, -1) {
+		if _, filler := absentMechanicFiller[word]; filler || len(word) < 4 {
+			continue
+		}
+		terms = append(terms, strings.TrimSuffix(word, "s"))
+	}
+	return terms
+}
+
+// absentSubjectTerms lists the claimed mechanic's words from the clause ahead of
+// a negated claim, back to the sentence start or the last comma.
+func absentSubjectTerms(before string) []string {
+	if cut := strings.LastIndexAny(before, ".!?;\n—–"); cut >= 0 {
+		_, width := utf8.DecodeRuneInString(before[cut:])
+		before = before[cut+width:]
+	}
+	if cut := strings.LastIndex(before, ","); cut >= 0 {
+		before = before[cut+1:]
+	}
+	var terms []string
+	for _, term := range absentMechanicTerms(absentSubjectEnd.Split(strings.ToLower(before), 2)[0]) {
+		if _, filler := absentSubjectFiller[term]; !filler {
+			terms = append(terms, term)
+		}
+	}
+	return terms
+}
+
+// absenceSupportedByTool reports whether a successful tool result names any
+// term of the claimed mechanic. Naming nothing is no basis for saying absent.
+func absenceSupportedByTool(terms []string, executed []ExecutedTool) bool {
+	for _, tool := range executed {
+		if tool.Outcome != ToolOutcomeOK {
+			continue
+		}
+		result := strings.ToLower(tool.Result)
+		for _, term := range terms {
+			if strings.Contains(result, term) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// absentMechanicRefusal returns the refusal for an unsupported absence claim.
+func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
+	for _, match := range absentMechanicClaim.FindAllStringSubmatch(reply, -1) {
+		terms := absentMechanicTerms(match[1])
+		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckAbsentMechanic,
+				reason: "model said the game lacks a mechanic no tool result names",
+			}
+		}
+	}
+	for _, at := range absentMechanicNegated.FindAllStringIndex(reply, -1) {
+		terms := absentSubjectTerms(reply[:at[0]])
+		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckAbsentMechanic,
+				reason: "model said the game lacks a mechanic no tool result names",
+			}
+		}
+	}
+	return nil
+}
+
+// presentMechanicClaim is the mirror of an absence: "the wage system is a core
+// mechanic of the game", or "Yes, Eco has wages". Plain "Eco has X" stays free.
+var presentMechanicClaim = regexp.MustCompile(
+	`(?i)\b(?:(?:is|are)\s+(?:a|an)\s+(?:core|standard|built-in|native|vanilla|base)\s+` +
+		`(?:(?:eco|game)\s+)?(?:mechanic|feature|system)s?\b)` +
+		`|\byes,?\s+(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n]{0,80})`,
+)
+
+// presentMechanicRefusal refuses a confident presence claim no successful tool
+// result names, the COI-2064 class that passed once absence was refused.
+func presentMechanicRefusal(reply string, executed []ExecutedTool) error {
+	for _, at := range presentMechanicClaim.FindAllStringSubmatchIndex(reply, -1) {
+		var terms []string
+		if at[2] >= 0 {
+			terms = absentMechanicTerms(reply[at[2]:at[3]])
+		} else {
+			terms = absentSubjectTerms(reply[:at[0]])
+		}
+		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckPresentMechanic,
+				reason: "model said the game has a core mechanic no tool result names",
+			}
+		}
+	}
+	return nil
+}

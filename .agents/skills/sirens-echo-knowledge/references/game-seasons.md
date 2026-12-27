@@ -17,7 +17,9 @@ carry away and this is what a swap must leave behind.
   Eco, Satisfactory, Icarus, Prosperous Universe, Factorio, and Vintage Story
   when this was observed on 2026-09-12. A channel is not proof a server is
   running, and the live channel list is the authority.
-* **Enshrouded is running**, on a world from 2026-09-12 that runs no cycle.
+* **Enshrouded is running**, on a world from 2026-09-12 that runs no cycle. Live
+  questions, such as who is online or whether the server is up, answer from the
+  world through the enshrouded tools.
 * **SEED is covered too**, whatever the focus is. Sirens is a player society in
   the life sim SEED, one shared world with no cycles, and the seed tools answer it.
 * **Eco is in season: cycle 15 opened 2026-10-09** on Eco 0.14.2.0, modlist 23 kept,

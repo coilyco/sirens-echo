@@ -88,6 +88,10 @@ func verify(path string) {
 	if err := community.ValidateSystemPrompt(definition, principal, prompt); err != nil {
 		log.Fatalf("response policy %s: %v", path, err)
 	}
+	other := community.BuildTransportPrompt("http", definition, principal, composed, localPolicy)
+	if err := community.ValidateTransportPrompt("http", definition, principal, other); err != nil {
+		log.Fatalf("http response policy %s: %v", path, err)
+	}
 	fmt.Printf(
 		"verified %s response policy with %d bytes and %d local roots\n",
 		definition.ResponseStyle,

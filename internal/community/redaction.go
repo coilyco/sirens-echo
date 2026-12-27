@@ -19,6 +19,8 @@ var redactableRules = map[string]struct{}{
 	replyCheckClaimedAction:   {},
 	replyCheckTrackerAction:   {},
 	replyCheckContinuingWork:  {},
+	replyCheckAbsentMechanic:  {},
+	replyCheckPresentMechanic: {},
 	replyCheckToolCallMarkup:  {},
 	replyCheckSelfAttributed:  {},
 }

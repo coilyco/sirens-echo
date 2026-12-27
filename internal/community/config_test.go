@@ -219,7 +219,7 @@ func TestLoadConfigRejectsInvalidDiscordSwitch(t *testing.T) {
 	}
 }
 
-func TestLoadConfigRequiresSelectedAgentProxyModel(t *testing.T) {
+func TestLoadConfigRequiresSelectedChatModel(t *testing.T) {
 	path := filepath.Join("..", "..", "agents", "echo", "definition.yaml")
 	t.Setenv("SIRENS_ECHO_DEFINITION", path)
 	useFixtureBundles(t, "ops")

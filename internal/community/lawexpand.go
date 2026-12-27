@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 )
@@ -25,7 +24,7 @@ type lawChat interface {
 	Chat(ctx context.Context, system, user string) (string, error)
 }
 
-// proxyLawChat sends the call through the same Agent Proxy route and key the
+// proxyLawChat sends the call through the same model route and key the
 // bot's own turns use, so there is no second route to configure.
 type proxyLawChat struct{ client ProxyClient }
 
@@ -33,21 +32,21 @@ type proxyLawChat struct{ client ProxyClient }
 // verb. A bot reads the same three variables through its Config.
 func NewLawChat() (lawChat, error) {
 	cfg := Config{
-		AgentProxyURL:    valueOrDefault(os.Getenv("AGENT_PROXY_URL"), DefaultAgentProxyURL),
-		AgentProxyAPIKey: strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
-		AgentProxyModel:  strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
+		ChatURL:    valueOrDefault(ChatEnv("URL"), DefaultChatURL),
+		ChatAPIKey: ChatEnv("API_KEY"),
+		ChatModel:  ChatEnv("MODEL"),
 	}
-	if cfg.AgentProxyModel == "" {
-		return nil, errors.New("AGENT_PROXY_MODEL names no chat route")
+	if cfg.ChatModel == "" {
+		return nil, errors.New("CHAT_MODEL (or AGENT_PROXY_MODEL) names no chat route")
 	}
 	return newProxyLawChat(cfg, nil, nil), nil
 }
 
 func newProxyLawChat(cfg Config, httpClient *http.Client, telemetry *Telemetry) proxyLawChat {
 	return proxyLawChat{client: ProxyClient{
-		BaseURL:     cfg.AgentProxyURL,
-		APIKey:      cfg.AgentProxyAPIKey,
-		Model:       cfg.AgentProxyModel,
+		BaseURL:     cfg.ChatURL,
+		APIKey:      cfg.ChatAPIKey,
+		Model:       cfg.ChatModel,
 		AuditRole:   cfg.Definition.AuditRole,
 		Attribution: cfg.Definition.Identity,
 		Origin:      cfg.AgentOrigin,

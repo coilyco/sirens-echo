@@ -30,17 +30,9 @@ repos:
         types: [go]
         pass_filenames: false
 
-      - id: trufflehog
-        name: trufflehog (secret scan, offline)
-        description: Detect secrets in staged changes via local trufflehog binary (no API verification).
-        entry: trufflehog git file://. --since-commit HEAD --no-verification --no-update --fail
-        language: system
-        pass_filenames: false
-        stages: [pre-commit, pre-push]
-
   # BEGIN managed by agentic-os/scripts/apply-agentic-os-hooks.py
   - repo: https://github.com/coilyco/agentic-os
-    rev: aos-precommit-v0.157.0
+    rev: aos-precommit-v0.170.0
     hooks:
       - id: catalog-trifecta
       - id: documentation-placement
@@ -54,13 +46,10 @@ repos:
       - id: dead-cross-links
       - id: repo-pointer-skills
       - id: misplaced-skills
-      - id: agent-compose-size
-      - id: agent-compose-dedup
-      - id: trufflehog
       - id: pr-guard
       - id: brand-case
       - id: leak-guard
-      - id: unresolved-placeholder-guard
+      - id: kit-tokens
       - id: git-workflow
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

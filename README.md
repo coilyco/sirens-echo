@@ -56,7 +56,7 @@ numbers a deployment cannot reach. The list is generated into
 [the reference](docs/sirens-echo-tuning.md) from the table itself, and a test
 fails if a number drifts out of the file or the reference falls behind it.
 
-Deploy selects the tracked YAML definition, Agent Proxy route, Discord switch,
+Deploy selects the tracked YAML definition, model route, Discord switch,
 channel and guild scope, admission limits, and instance name. Reachability of
 `POST /v1/turn` is decided at the network layer by the deployment. See
 [tuning](docs/sirens-echo-tuning.md),
@@ -96,6 +96,7 @@ What bounds it:
 - [untrusted input](docs/sirens-echo-untrusted-input.md) - links out, files in, and the values a reply may never echo.
 - [grounding](docs/sirens-echo-grounding.md) - the four rules a filing claim has to clear.
 - [admission](docs/sirens-echo-admission.md) - what bounds the spend.
+- [blast radius](docs/sirens-echo-blast-radius.md) - the line a capability must stay behind, and what sits past it.
 
 How it runs:
 

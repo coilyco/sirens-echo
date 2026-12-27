@@ -94,8 +94,8 @@ var (
 	// maxToolResultBytes bounds one tool result before it re-enters the
 	// prompt. Four parallel Eco calls inflated a 6k prompt past 47k.
 	maxToolResultBytes int
-	// maxAgentProxyResponseBytes bounds one upstream completion body.
-	maxAgentProxyResponseBytes int
+	// maxChatResponseBytes bounds one upstream completion body.
+	maxChatResponseBytes int
 	// maxAssemblyPasses guards a future suffix that could grow faster than the
 	// answer shrinks. A test reaches it.
 	maxAssemblyPasses int
@@ -432,6 +432,9 @@ var (
 	// follow-ups share a turn without a first comment waiting on a slow one.
 	coalesceWindow time.Duration
 	coalesceBatch  int
+	// coalesceLoneWindow closes a window holding a single ask early, since no
+	// follow-up is in sight. It never lengthens the narrow window.
+	coalesceLoneWindow time.Duration
 	// The wide pair coalesces harder once the backlog says the narrow window is
 	// not keeping up.
 	coalesceWideWindow time.Duration
@@ -554,7 +557,7 @@ func knobs() []knob {
 		overridable(&maxToolFailures, "SIRENS_ECHO_TOOL_FAILURES", 3),
 		overridable(&maxDirectItems, "SIRENS_ECHO_DIRECT_ITEMS", 4),
 		overridable(&maxToolResultBytes, "SIRENS_ECHO_TOOL_RESULT_BYTES", 8*1024),
-		overridable(&maxAgentProxyResponseBytes, "SIRENS_ECHO_PROXY_RESPONSE_BYTES", 2*1024*1024),
+		overridable(&maxChatResponseBytes, "SIRENS_ECHO_PROXY_RESPONSE_BYTES", 2*1024*1024),
 		overridable(&maxAssemblyPasses, "SIRENS_ECHO_ASSEMBLY_PASSES", 8),
 		overridable(&baseCompletionTokens, "SIRENS_ECHO_BASE_COMPLETION_TOKENS", 1800),
 
@@ -672,6 +675,7 @@ func knobs() []knob {
 		overridable(&coalesceCapacity, "SIRENS_ECHO_COALESCE_CAPACITY", 200),
 		overridable(&coalesceWindow, "SIRENS_ECHO_COALESCE_WINDOW", 25*time.Second),
 		overridable(&coalesceBatch, "SIRENS_ECHO_COALESCE_BATCH", 4),
+		overridable(&coalesceLoneWindow, "SIRENS_ECHO_COALESCE_LONE_WINDOW", 5*time.Second),
 		overridable(&coalesceWideWindow, "SIRENS_ECHO_COALESCE_WIDE_WINDOW", 45*time.Second),
 		overridable(&coalesceWideBatch, "SIRENS_ECHO_COALESCE_WIDE_BATCH", 8),
 		overridable(&coalesceAgeCap, "SIRENS_ECHO_COALESCE_AGE_CAP", 90*time.Second),
@@ -815,9 +819,9 @@ var defaultRateLimitPolicy = RateLimitPolicy{
 	NotifyEvery: 5 * time.Minute,
 }
 
-// DefaultAgentProxyURL is a neutral fallback. Deployment owns the real
-// endpoint and sets AGENT_PROXY_URL.
-const DefaultAgentProxyURL = "http://agent-proxy:8080"
+// DefaultChatURL is a neutral fallback. Deployment owns the real
+// endpoint and sets CHAT_URL.
+const DefaultChatURL = "http://agent-proxy:8080"
 
 // DefaultOTLPEndpoint is the existing in-cluster SigNoZ collector.
 const DefaultOTLPEndpoint = "http://signoz-otel-collector.observability.svc.cluster.local:4318"
@@ -1016,11 +1020,11 @@ type Config struct {
 	// DiscordDMEnabled admits direct messages. Off by default, because a
 	// direct message has no guild moderation behind it.
 	DiscordDMEnabled bool
-	AgentProxyURL    string
-	AgentProxyModel  string
-	// AgentProxyAPIKey authenticates chat to a LiteLLM endpoint. Empty sends none.
-	AgentProxyAPIKey string
-	// AgentOrigin names this lane to Agent Proxy. See resolveAgentOrigin.
+	ChatURL          string
+	ChatModel        string
+	// ChatAPIKey authenticates chat to a LiteLLM endpoint. Empty sends none.
+	ChatAPIKey string
+	// AgentOrigin names this lane to the model backend. See resolveAgentOrigin.
 	AgentOrigin    string
 	OTLPEndpoint   string
 	HTTPListenAddr string
@@ -1034,7 +1038,7 @@ type Config struct {
 	// stage entirely: no network call, every family falls back to today's turn.
 	JevModel string
 	// JevURL and JevAPIKey send route.jev to its own endpoint. An empty URL
-	// uses AgentProxyURL, and an empty key sends none.
+	// uses ChatURL, and an empty key sends none.
 	JevURL    string
 	JevAPIKey string
 	// JevDisable names the families route.jev must not ask about, each
@@ -1214,9 +1218,9 @@ func LoadConfig() (Config, error) {
 		SlackAccessPolicyPath: strings.TrimSpace(os.Getenv("SIRENS_ECHO_SLACK_ACCESS_POLICY")),
 		DiscordChannelIDs:     splitList(os.Getenv("DISCORD_CHANNEL_ID")),
 		DiscordGuildIDs:       splitList(os.Getenv("DISCORD_GUILD_IDS")),
-		AgentProxyURL:         valueOrDefault(os.Getenv("AGENT_PROXY_URL"), DefaultAgentProxyURL),
-		AgentProxyModel:       strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
-		AgentProxyAPIKey:      strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
+		ChatURL:               valueOrDefault(ChatEnv("URL"), DefaultChatURL),
+		ChatModel:             ChatEnv("MODEL"),
+		ChatAPIKey:            ChatEnv("API_KEY"),
 		OTLPEndpoint:          valueOrDefault(os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"), DefaultOTLPEndpoint),
 		HTTPListenAddr:        valueOrDefault(os.Getenv("SIRENS_ECHO_HTTP_ADDR"), defaultHTTPListenAddr),
 		MCPRosterPath:         strings.TrimSpace(os.Getenv("SIRENS_ECHO_MCP_ROSTER")),
@@ -1296,8 +1300,8 @@ func LoadConfig() (Config, error) {
 	if cfg.SlackEnabled {
 		missing = append(missing, missingSlackConfig(cfg)...)
 	}
-	if cfg.AgentProxyModel == "" {
-		missing = append(missing, "AGENT_PROXY_MODEL")
+	if cfg.ChatModel == "" {
+		missing = append(missing, "CHAT_MODEL (or AGENT_PROXY_MODEL)")
 	}
 	if cfg.DiscordQueue && cfg.JobStoreDSN == "" {
 		missing = append(missing, "SIRENS_ECHO_JOB_STORE_DSN")

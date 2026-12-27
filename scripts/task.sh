@@ -105,13 +105,34 @@ case "${1:-}" in
     trap 'rm -rf "$scratch"' EXIT
     catalog=${AOS_CATALOG:-$HOME/projects/coilyco/agentic-os}
     if [ ! -d "$catalog/.agents/composed" ]; then
-      # No checkout here, so clone the catalogue the image build would clone.
+      # A pull request checks the pinned commit. ROLE_CHECK_CATALOG=main is the push and
+      # nightly check that shows drift (COI-633).
       catalog=$scratch/aos-catalog
-      git clone --depth 1 --branch "${AOS_CATALOG_REF:-main}" \
-        https://github.com/coilyco/agentic-os.git "$catalog"
+      . scripts/lib/catalog-pin.sh
+      case "${ROLE_CHECK_CATALOG:-pin}" in
+        pin) catalog_fetch_at "$catalog" "$(catalog_pin_read agent/catalog.pin)" ;;
+        main)
+          git clone --depth 1 --branch "${AOS_CATALOG_REF:-main}" \
+            https://github.com/coilyco/agentic-os.git "$catalog"
+          ;;
+        *) echo "role-check: ROLE_CHECK_CATALOG is pin or main" >&2; exit 1 ;;
+      esac
     fi
     bash scripts/stage-compose-sources.sh "$scratch/bundles" "$catalog"
-    go run ./cmd/sirens-echo-prompt --bundles "$scratch/bundles" --check
+    if ! go run ./cmd/sirens-echo-prompt --bundles "$scratch/bundles" --check; then
+      [ "${ROLE_CHECK_CATALOG:-pin}" = main ] && echo "role-check: main drifted from agent/catalog.pin. Fix the roles, then bump the pin with just catalog-pin." >&2
+      exit 1
+    fi
+    ;;
+  catalog-pin)
+    # Moves the pin a pull request checks against to agentic-os main's tip.
+    . scripts/lib/catalog-head.sh
+    head=$(catalog_head main)
+    printf '%s\n' \
+      "# The agentic-os commit a pull request's role-check composes against. Push to main and the" \
+      "# nightly run check main itself. Bump with \`just catalog-pin\`. COI-633" \
+      "$head" >agent/catalog.pin
+    echo "agent/catalog.pin now names $head"
     ;;
   vet)
     go vet ./...

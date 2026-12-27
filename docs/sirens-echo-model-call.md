@@ -44,8 +44,8 @@ milliseconds.
 produces the same 400 four times, and that case is real since a prompt-trimming defect upstream returns
 400. A cancelled or expired turn is not, because the budget is already gone.
 
-**Agent Proxy retries independently, twice, at 600 seconds each**, so a turn Echo gave up on at 180
-seconds leaves a request running for twenty minutes. That is not this ladder, but the two multiply.
+**A backend that retries independently multiplies this ladder.** Agent Proxy retried twice at 600 seconds
+each, so a turn Echo gave up on at 180 seconds left a request running for twenty minutes.
 
 **A refusal is not an outage.** A 4xx means the backend answered and refused the request this service
 built, and retrying rebuilds the same request, so `rejectedByModel` classifies it and the member is told

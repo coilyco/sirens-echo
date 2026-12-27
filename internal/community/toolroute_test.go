@@ -240,7 +240,7 @@ func TestRouteJevTracesADirectToolPick(t *testing.T) {
 		encodeJSON(t, w, resp)
 	}))
 	defer server.Close()
-	agent.cfg.AgentProxyURL = server.URL
+	agent.cfg.ChatURL = server.URL
 
 	decision := agent.routeJev(context.Background(), TranscriptEntry{Content: "where can I buy limestone"}, "req-tool", false, false)
 
