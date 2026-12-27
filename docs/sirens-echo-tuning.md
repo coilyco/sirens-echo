@@ -42,12 +42,10 @@ answer to "what does this service do if nobody says otherwise".
 because a turn makes several completions and each of the other fields binds one of them. See
 [turn-stages](sirens-echo-turn-stages.md).
 
-A budget is validated at load. Every field is a ceiling, so none may be negative, **a ceiling below the
-floor is refused, and so is one the rungs stop short of**: the ladder doubles, so `base` times the step
-to the power of the raises has to reach `max`, **because a ceiling that is never applied reads as
-granted**. Slack upward is fine. To say never raise, set `max_completion_tokens` equal to
-`base_completion_tokens`, **because a raise that is not a raise does not happen**; setting
-`budget_raises` to zero does not do it, since zero is unset and takes the default.
+A budget is validated at load, and every field is a ceiling, so none may be negative. **A definition that
+still names `max_completion_tokens` or `budget_raises` loads and the two are ignored**: the doubling ladder
+they sized is gone, and a truncated completion retries once at `base_completion_tokens` instead. See
+[the model call](sirens-echo-model-call.md).
 
 ## One helper, one behaviour
 

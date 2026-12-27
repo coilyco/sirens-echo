@@ -22,6 +22,10 @@ import (
 // rather than finished.
 const finishReasonLength = "length"
 
+// reasoningEffortLow is what the one retry after a truncated completion asks
+// for, at the same budget, because raises only fed the reasoning (COI-5359).
+const reasoningEffortLow = "low"
+
 const neutralResponseRepairPrompt = `The previous assistant response violated the required response contract.
 Rewrite the reply in neutral, concise, impersonal language. Remove greetings,
 emojis, exclamation marks, first-person or collective pronouns, banter,
@@ -254,7 +258,9 @@ type chatRequest struct {
 	Stream      bool          `json:"stream"`
 	Temperature float64       `json:"temperature"`
 	MaxTokens   int           `json:"max_tokens"`
-	Metadata    chatMetadata  `json:"metadata"`
+	// Empty on every request but the retry after a truncated completion.
+	ReasoningEffort string       `json:"reasoning_effort,omitempty"`
+	Metadata        chatMetadata `json:"metadata"`
 }
 
 type chatMessage struct {
@@ -322,26 +328,13 @@ func (c chatChoice) truncated() bool {
 		len(c.Message.ToolCalls) == 0
 }
 
-// nextCompletionBudget raises the budget and reports whether the raise is real.
-// A raise that cannot raise is exhaustion. See docs/sirens-echo-model-call.md.
-func nextCompletionBudget(current, ceiling int) (int, bool) {
-	raised := current * completionBudgetStep
-	if raised > ceiling {
-		raised = ceiling
-	}
-	if raised <= current {
-		return current, false
-	}
-	return raised, true
-}
-
 // formatBudgetExhausted names the spend without carrying the reasoning text.
 // A byte count separates a model that thought from one that said nothing.
-func formatBudgetExhausted(tokens, raises, reasoningBytes int) error {
+func formatBudgetExhausted(tokens, retries, reasoningBytes int) error {
 	return fmt.Errorf(
 		"Agent Proxy truncated the completion at %d tokens with empty content "+
-			"after %d raises, %d bytes of reasoning: %w",
-		tokens, raises, reasoningBytes, ErrBudgetExhausted,
+			"after %d lowered-reasoning retries, %d bytes of reasoning: %w",
+		tokens, retries, reasoningBytes, ErrBudgetExhausted,
 	)
 }
 
@@ -560,13 +553,14 @@ func (c ProxyClient) Complete(
 	// repeat or invalid. See maxStuckRounds.
 	stuckRounds := 0
 	repairAttempts := 0
-	budgetRaises := 0
+	reasoningLowered := false
 	// toolsSpent forces one final answer from the results already gathered,
 	// rather than discarding them. See docs/sirens-echo-tools.md.
 	toolsSpent := false
 	budget := c.budget()
 	completionTokens := budget.BaseCompletionTokens
-	maxModelCalls := budget.ToolRounds + maxResponseRepairs + budget.BudgetRaises + 1 + maxWithdrawnAsks
+	// The first of the pair is the one lowered-reasoning retry a turn may spend.
+	maxModelCalls := budget.ToolRounds + maxResponseRepairs + 1 + 1 + maxWithdrawnAsks
 	withdrawnAsks := 0
 	// Shared with every other completion this turn makes, so a turn cannot
 	// restart the ceiling above by asking a second time.
@@ -584,6 +578,10 @@ func (c ProxyClient) Complete(
 		if repairAttempts > 0 || toolsSpent {
 			requestTools = nil
 		}
+		effort := ""
+		if reasoningLowered {
+			effort = reasoningEffortLow
+		}
 		payload := chatRequest{
 			Model:    c.Model,
 			Messages: messages,
@@ -593,6 +591,8 @@ func (c ProxyClient) Complete(
 			Stream:      true,
 			Temperature: 0,
 			MaxTokens:   completionTokens,
+			// Held for the rest of the turn once set, as the raised budget was.
+			ReasoningEffort: effort,
 			Metadata: chatMetadata{
 				RequestID: requestID,
 				Role:      c.AuditRole,
@@ -603,26 +603,24 @@ func (c ProxyClient) Complete(
 		if err != nil {
 			return CompletionResult{}, err
 		}
-		// A reasoning model can spend the whole budget on reasoning_content and
-		// return nothing. Retrying at the same budget just repeats the wall.
+		// A reasoning model can spend the whole budget on reasoning and return
+		// nothing. Retry once at the same budget asking it to think less.
 		if choice.truncated() {
 			// A byte count, not the text. It separates a model that thought and
 			// ran out from one that produced nothing.
 			reasoningBytes := len(strings.TrimSpace(reasoningText(choice.Message.ReasoningContent)))
-			raised, canRaise := nextCompletionBudget(completionTokens, budget.MaxCompletionTokens)
-			if budgetRaises >= budget.BudgetRaises || !canRaise {
+			if reasoningLowered {
 				return CompletionResult{}, formatBudgetExhausted(
-					completionTokens, budgetRaises, reasoningBytes,
+					completionTokens, 1, reasoningBytes,
 				)
 			}
-			budgetRaises++
-			completionTokens = raised
+			reasoningLowered = true
 			telemetry.Info(
 				ctx,
-				"model.budget.raised",
-				slog.Int("attempt", budgetRaises),
+				"model.reasoning.lowered",
 				slog.Int("max_tokens", completionTokens),
 				slog.Int("reasoning_bytes", reasoningBytes),
+				slog.String("reasoning_effort", reasoningEffortLow),
 			)
 			continue
 		}

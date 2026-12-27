@@ -608,51 +608,9 @@ func Example_proxyToolName() {
 	// Output: eco__get_status
 }
 
-// Reproduces the reported failure: the whole budget goes to reasoning_content
-// and content comes back empty. See docs/sirens-echo-model-call.md.
-func TestCompleteRaisesTheBudgetOnTruncatedEmptyContent(t *testing.T) {
-	t.Parallel()
-	var budgets []int
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var payload struct {
-			MaxTokens int `json:"max_tokens"`
-		}
-		_ = json.NewDecoder(r.Body).Decode(&payload)
-		budgets = append(budgets, payload.MaxTokens)
-		w.Header().Set("Content-Type", "application/json")
-		if len(budgets) == 1 {
-			// First call burns the budget on reasoning and returns nothing.
-			_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"length",
-				"message":{"content":"","reasoning_content":"thinking"}}]}`))
-			return
-		}
-		_, _ = w.Write([]byte(`{"choices":[{"finish_reason":"stop",
-			"message":{"content":"Recovered."}}]}`))
-	}))
-	defer server.Close()
-
-	client := ProxyClient{BaseURL: server.URL, Model: "m", HTTPClient: server.Client()}
-	result, err := client.Complete(context.Background(), TurnPrompt{System: "system", Message: "user"}, "req")
-	if err != nil {
-		t.Fatalf("Complete: %v", err)
-	}
-	if !strings.Contains(result.Content, "Recovered.") {
-		t.Fatalf("content = %q", result.Content)
-	}
-	if len(budgets) != 2 {
-		t.Fatalf("model calls = %d, want 2", len(budgets))
-	}
-	if budgets[0] != baseCompletionTokens {
-		t.Fatalf("first budget = %d, want %d", budgets[0], baseCompletionTokens)
-	}
-	if budgets[1] <= budgets[0] {
-		t.Fatalf("budget did not rise: %v", budgets)
-	}
-}
-
-// The escalation is bounded, and the error names the wall rather than
-// surfacing as a generic contract failure.
-func TestCompleteStopsRaisingAfterTheAllowedAttempts(t *testing.T) {
+// The retry is bounded, and the error names the wall rather than surfacing as
+// a generic contract failure.
+func TestCompleteStopsRetryingAfterTheLoweredReasoningRetry(t *testing.T) {
 	t.Parallel()
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -671,13 +629,13 @@ func TestCompleteStopsRaisingAfterTheAllowedAttempts(t *testing.T) {
 	if !strings.Contains(err.Error(), "truncated the completion") {
 		t.Fatalf("error = %v, want it to name the truncation", err)
 	}
-	if want := modelCallsBeforeBudgetSpent((ProxyClient{}).budget()); calls != want {
+	if want := 2; calls != want {
 		t.Fatalf("model calls = %d, want %d", calls, want)
 	}
 }
 
 // Truncated content that is not empty is a usable answer, so it must not
-// trigger a raise.
+// trigger a retry.
 func TestCompleteAcceptsTruncatedContentThatIsNotEmpty(t *testing.T) {
 	t.Parallel()
 	calls := 0

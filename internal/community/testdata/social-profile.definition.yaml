@@ -12,6 +12,4 @@ local_skill_roots:
 model_budget:
   tool_rounds: 12
   base_completion_tokens: 3600
-  max_completion_tokens: 14400
-  budget_raises: 2
   tool_result_bytes: 16384
