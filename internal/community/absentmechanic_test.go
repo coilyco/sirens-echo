@@ -66,7 +66,7 @@ func TestValidateGroundingLeavesOrdinaryAbsentAndPresentWordingAlone(t *testing.
 	t.Parallel()
 	for _, reply := range []string{
 		"There is no open vote right now.",
-		"Eco has contracts that pay for work.",
+		"Eco has been running for a few years.",
 		"The Fern Mill store has no iron in stock.",
 	} {
 		if err := ValidateGrounding(reply, "", ecoGameTools()...); err != nil {
@@ -113,6 +113,11 @@ func TestValidateGroundingRefusesAPresenceClaimNoToolNamed(t *testing.T) {
 		"Yes, Eco has wages.",
 		"The wage system is a standard Eco feature.",
 		"Contracts are a standard Eco mechanic.",
+		// 29397ce live wage turns: the plain phrasing the first rule missed.
+		"Eco has a wages mechanic as part of its economic system.",
+		"Eco has wages. Players can take jobs and earn wages as part of the game's economy system.",
+		"Eco has a wage system \u2014 players earn wages through work parties and contracts.",
+		"Eco has contracts that pay for work.",
 	} {
 		err := ValidateGrounding(reply, "", ecoGameTools()...)
 		var refusal checkRefusal
@@ -131,7 +136,6 @@ func TestValidateGroundingAllowsAPresenceTheToolNamedAndPlainPresentWording(t *t
 		t.Errorf("a presence the tool result names was refused: %v", err)
 	}
 	for _, reply := range []string{
-		"Eco has contracts that pay for work.",
 		"Fern Mill is a standard store.",
 		"Skills are shown per player.",
 	} {

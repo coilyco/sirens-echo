@@ -38,10 +38,11 @@ than the family: `grounding.invented_channel`, `grounding.claimed_action`, `grou
 `Eco does not have X`, `there is no built-in X` and `X is not a standard Eco mechanic`, and refuses unless a successful tool result names a
 word of X. That proves a tool looked, not that X is absent, so a result that mentions it passes (COI-2064).
 
-`present_mechanic` is the mirror: `Yes, Eco has X` and `X is a core|standard|built-in mechanic` refuse unless
-a successful tool result names a word of X, because refusing the absence only moved the failure to a confident
-presence with no tool behind it. Plain `Eco has X` stays free. A true presence in that phrasing is
-redacted unless a tool named it (COI-2064).
+`present_mechanic` is the mirror: `Eco has X`, `the game includes X` and `X is a core|standard|built-in mechanic`
+refuse unless a successful tool result names a word of X (`Eco has no X` and `Eco has been X` are left alone).
+Refusing the absence only moved the failure to a confident presence with no tool behind it. A true presence is
+redacted unless a tool named it. A repair round offers no tools, so a mechanic claim made before any tool ran
+gets one retry with tools offered (`model.response.grounding_retry`) before repair (COI-2064).
 
 ## Grounding a channel name
 

@@ -113,3 +113,20 @@ func (a *Agent) runReplyChecks(
 	}
 	return reply, replyCheckNone, nil
 }
+
+// mechanicGroundingRefusal is the pair of rules a tool result can still cure.
+func mechanicGroundingRefusal(err error) bool {
+	var refusal checkRefusal
+	if !errors.As(err, &refusal) {
+		return false
+	}
+	return refusal.rule == replyCheckAbsentMechanic || refusal.rule == replyCheckPresentMechanic
+}
+
+// groundingRetryPrompt asks for a tool result before the claim, because a
+// repair round carries no tools and could only reword it.
+func groundingRetryPrompt(refused error) string {
+	return "No tool result backs the claim about a game mechanic (" + refused.Error() +
+		"). Call a tool that could confirm it, then answer from the result. " +
+		"If no tool can, say that it could not be checked and state no mechanic."
+}

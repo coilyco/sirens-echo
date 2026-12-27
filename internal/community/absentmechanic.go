@@ -118,12 +118,19 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 }
 
 // presentMechanicClaim is the mirror of an absence: "the wage system is a core
-// mechanic of the game", or "Yes, Eco has wages". Plain "Eco has X" stays free.
+// mechanic of the game", "Yes, Eco has wages", or a bare "Eco has a wage system".
 var presentMechanicClaim = regexp.MustCompile(
 	`(?i)\b(?:(?:is|are)\s+(?:a|an)\s+(?:core|standard|built-in|native|vanilla|base)\s+` +
 		`(?:(?:eco|game)\s+)?(?:mechanic|feature|system)s?\b)` +
-		`|\byes,?\s+(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n]{0,80})`,
+		`|\b(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})`,
 )
+
+// presentTailSkipped is a tail the presence rule leaves to other rules: an
+// absence, or a state of the game rather than a mechanic.
+func presentTailSkipped(tail string) bool {
+	first, _, _ := strings.Cut(strings.TrimSpace(strings.ToLower(tail)), " ")
+	return first == "no" || first == "been" || first == "had"
+}
 
 // presentMechanicRefusal refuses a confident presence claim no successful tool
 // result names, the COI-2064 class that passed once absence was refused.
@@ -131,6 +138,9 @@ func presentMechanicRefusal(reply string, executed []ExecutedTool) error {
 	for _, at := range presentMechanicClaim.FindAllStringSubmatchIndex(reply, -1) {
 		var terms []string
 		if at[2] >= 0 {
+			if presentTailSkipped(reply[at[2]:at[3]]) {
+				continue
+			}
 			terms = absentMechanicTerms(reply[at[2]:at[3]])
 		} else {
 			terms = absentSubjectTerms(reply[:at[0]])
