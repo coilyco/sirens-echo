@@ -183,7 +183,12 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		extras = append(extras, &ScratchProvider{Root: cfg.ScratchDir})
 	}
 	if len(cfg.FetchHosts) > 0 {
-		extras = append(extras, &FetchProvider{Hosts: cfg.FetchHosts, LANHosts: cfg.FetchLANHosts, UserAgent: cfg.FetchUserAgent})
+		fetch := &FetchProvider{Hosts: cfg.FetchHosts, LANHosts: cfg.FetchLANHosts, UserAgent: cfg.FetchUserAgent}
+		if cfg.FetchGatewayURL != "" && len(cfg.FetchGatewayHosts) > 0 {
+			fetch.Gateway = NewMCPFetchGateway(cfg.FetchGatewayURL, nil)
+			fetch.GatewayHosts = cfg.FetchGatewayHosts
+		}
+		extras = append(extras, fetch)
 	}
 	// The references the prompt no longer carries, read when the model decides
 	// one is relevant.

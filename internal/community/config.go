@@ -110,6 +110,8 @@ var (
 	maxFetchBytes int
 	// fetchTimeout bounds a slow host, which would otherwise spend the turn.
 	fetchTimeout time.Duration
+	// fetchGatewayTimeout bounds one read through the web fetch service (COI-6110).
+	fetchGatewayTimeout time.Duration
 )
 
 // MCP: refresh, timeouts, backoff, and grounding size
@@ -563,6 +565,7 @@ func knobs() []knob {
 
 		overridable(&maxFetchBytes, "SIRENS_ECHO_FETCH_BYTES", 32*1024),
 		overridable(&fetchTimeout, "SIRENS_ECHO_FETCH_TIMEOUT", 10*time.Second),
+		overridable(&fetchGatewayTimeout, "SIRENS_ECHO_FETCH_GATEWAY_TIMEOUT", 30*time.Second),
 
 		overridable(&defaultRosterRefresh, "SIRENS_ECHO_ROSTER_REFRESH", time.Hour),
 		overridable(&mcpConnectTimeout, "SIRENS_ECHO_MCP_CONNECT", 10*time.Second),
@@ -1077,6 +1080,10 @@ type Config struct {
 	// FetchUserAgent identifies the fetch tool to the sites it reads. Empty
 	// sends Go's default, which Wikimedia refuses (COI-5111).
 	FetchUserAgent string
+	// FetchGatewayURL is the web fetch service's /mcp endpoint, and FetchGatewayHosts
+	// the allowlisted hosts it reads instead of a direct dial. Either empty disables it.
+	FetchGatewayURL   string
+	FetchGatewayHosts []string
 	// GameRoles are the games a member's role names are matched against. Empty
 	// reads no roles. See docs/sirens-echo-seed.md.
 	GameRoles []string
@@ -1238,6 +1245,8 @@ func LoadConfig() (Config, error) {
 		FetchHosts:            fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_HOSTS")),
 		FetchLANHosts:         fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_LAN_HOSTS")),
 		FetchUserAgent:        strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_USER_AGENT")),
+		FetchGatewayURL:       strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_GATEWAY_URL")),
+		FetchGatewayHosts:     fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_GATEWAY_HOSTS")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		JobStoreDir:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE")),
 		JobStoreDSN:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE_DSN")),

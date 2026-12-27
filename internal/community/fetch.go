@@ -33,6 +33,10 @@ type FetchProvider struct {
 	// UserAgent is sent on every request. Empty sends Go's default.
 	UserAgent string
 	Client    *http.Client
+	// GatewayHosts are read through Gateway rather than dialled, for hosts whose
+	// server challenges this pod. Each must also be in Hosts.
+	GatewayHosts []string
+	Gateway      FetchGateway
 }
 
 // Open needs no per-turn state. The bound is the allowlist, not the requester.
@@ -44,13 +48,18 @@ func (p *FetchProvider) Open(context.Context) (ToolSession, error) {
 	if client == nil {
 		client = newFetchClient(p.LANHosts)
 	}
-	return &fetchSession{hosts: p.Hosts, client: client, userAgent: p.UserAgent}, nil
+	return &fetchSession{
+		hosts: p.Hosts, client: client, userAgent: p.UserAgent,
+		gateway: p.Gateway, gatewayHosts: p.GatewayHosts,
+	}, nil
 }
 
 type fetchSession struct {
-	hosts     []string
-	client    *http.Client
-	userAgent string
+	hosts        []string
+	client       *http.Client
+	userAgent    string
+	gateway      FetchGateway
+	gatewayHosts []string
 	// refused holds the hosts already turned away this turn. A second ask for
 	// one is a model ignoring the refusal, which COI-5973 spent nine rounds on.
 	mu      sync.Mutex
@@ -125,6 +134,9 @@ func (s *fetchSession) Call(
 	target, err := s.allowedURL(scratchStringArg(arguments, "url"))
 	if err != nil {
 		return s.refusal(err), nil
+	}
+	if s.viaGateway(target) {
+		return s.callGateway(ctx, target), nil
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
