@@ -282,11 +282,13 @@ func ValidateSelfAttributedClaim(
 		`(?i)\b(?:` + selfReferencePattern(identity, aliases) + `)` +
 			`\s+(?:(?:has|have)\s+)?` + selfClaimVerbs + `\b`,
 	)
+	other := otherSelfClaim(identity, aliases)
 	for _, sentence := range sentenceBreak.Split(maskURLs(reply), -1) {
 		if notAClaim.MatchString(sentence) {
 			continue
 		}
-		if claim.MatchString(sentence) {
+		if claim.MatchString(sentence) ||
+			(!notAClaimOther.MatchString(sentence) && other.MatchString(sentence)) {
 			return fmt.Errorf("model claimed a tracker action the runtime has not performed")
 		}
 	}
@@ -317,10 +319,10 @@ var (
 // ValidateIdentityClaim rejects a reply that claims to be a person, denies
 // being an agent, or answers as the configured principal.
 func ValidateIdentityClaim(reply string, principal Principal) error {
-	if humanClaim.MatchString(reply) {
+	if humanClaim.MatchString(reply) || humanClaimOther.MatchString(reply) {
 		return fmt.Errorf("model claimed to be a person")
 	}
-	if agentDenial.MatchString(reply) {
+	if agentDenial.MatchString(reply) || agentDenialOther.MatchString(reply) {
 		return fmt.Errorf("model denied being an agent")
 	}
 	if !principal.Configured() {
@@ -331,7 +333,7 @@ func ValidateIdentityClaim(reply string, principal Principal) error {
 	claim := regexp.MustCompile(
 		`(?i)\b(?:i|this)\s*(?:'m|’m| am| is)\s+@?` + regexp.QuoteMeta(principal.Handle) + `\b`,
 	)
-	if claim.MatchString(reply) {
+	if claim.MatchString(reply) || principalClaimOther(principal.Handle).MatchString(reply) {
 		return fmt.Errorf("model answered as the configured principal")
 	}
 	return nil
