@@ -6,11 +6,11 @@ there without a recorded decision.
 
 ## The line
 
-- **Credentials** - reading, minting or carrying one.
-- **Infrastructure mutation** - changing anything outside the service's own volume.
-- **Code execution or publication** - running what a requester supplied, or shipping it.
-- **Irreversible external publication** - a post, a filing or a message that cannot be taken back.
-- **Third-party personal data** - anyone's data that is not the requester's own.
+- **Credentials**
+- **Infrastructure mutation**
+- **Code execution or publication**
+- **Irreversible external publication**
+- **Third-party personal data**
 
 ## Inside the line
 
