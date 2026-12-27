@@ -563,7 +563,6 @@ func knobs() []knob {
 
 		overridable(&defaultRosterRefresh, "SIRENS_ECHO_ROSTER_REFRESH", time.Hour),
 		overridable(&mcpConnectTimeout, "SIRENS_ECHO_MCP_CONNECT", 10*time.Second),
-		overridable(&mcpListTimeout, "SIRENS_ECHO_MCP_LIST", 15*time.Second),
 		overridable(&mcpBackoffMin, "SIRENS_ECHO_MCP_BACKOFF_MIN", 5*time.Second),
 		overridable(&mcpBackoffMax, "SIRENS_ECHO_MCP_BACKOFF_MAX", 2*time.Minute),
 		overridable(&maxGroundingDocuments, "SIRENS_ECHO_GROUNDING_DOCUMENTS", 8),
@@ -619,12 +618,10 @@ func knobs() []knob {
 		overridable(&maxAgentExchange, "SIRENS_ECHO_AGENT_EXCHANGE", 4),
 		overridable(&agentExchangeWindow, "SIRENS_ECHO_AGENT_EXCHANGE_WINDOW", 10*time.Minute),
 
-		overridable(&maxAttachmentBytes, "SIRENS_ECHO_ATTACHMENT_BYTES", 128*1024),
 		overridable(&attachmentFetchTimeout, "SIRENS_ECHO_ATTACHMENT_FETCH_TIMEOUT", 10*time.Second),
 
 		overridable(&maxScratchFileBytes, "SIRENS_ECHO_SCRATCH_FILE_BYTES", 256*1024),
 		overridable(&maxScratchEntries, "SIRENS_ECHO_SCRATCH_ENTRIES", 200),
-		overridable(&maxScratchMatches, "SIRENS_ECHO_SCRATCH_MATCHES", 100),
 		overridable(&maxScratchMatchRunes, "SIRENS_ECHO_SCRATCH_MATCH_RUNES", 240),
 		overridable(&maxScratchDepth, "SIRENS_ECHO_SCRATCH_DEPTH", 8),
 		overridable(&maxSessionBytes, "SIRENS_ECHO_SESSION_BYTES", 1024*1024),
@@ -727,6 +724,12 @@ func deriveKnobs() {
 	// A skillpack is a scratch file, and a partition holds sixteen of them.
 	maxSkillpackBytes = maxScratchFileBytes
 	maxScratchPartitionBytes = maxScratchFileBytes * 16
+
+	// Ratios that held at the defaults and were written down nowhere: an upload
+	// is half a scratch file, a search half a listing, a list 1.5 connects.
+	maxAttachmentBytes = maxScratchFileBytes / 2
+	maxScratchMatches = maxScratchEntries / 2
+	mcpListTimeout = mcpConnectTimeout * 3 / 2
 }
 
 // applyKnobs resets every number to its default and then applies what the
