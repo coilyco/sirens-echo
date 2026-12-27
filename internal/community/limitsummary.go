@@ -34,7 +34,7 @@ func isLimitCause(cause error) bool {
 	case isToolFailure(cause):
 		return false
 	}
-	return errors.Is(cause, ErrToolRoundsExhausted)
+	return errors.Is(cause, ErrToolRoundsExhausted) || errors.Is(cause, ErrBudgetExhausted)
 }
 
 func withLimitState(err error, prompt TurnPrompt, messages []chatMessage, executed []ExecutedTool) error {
@@ -76,11 +76,14 @@ type LimitSummarizer interface {
 }
 
 func limitSummaryNotice(cause error) string {
-	limit := "tool step limit"
+	limit := "reached its tool step limit"
 	if errors.Is(cause, context.DeadlineExceeded) {
-		limit = "time limit"
+		limit = "reached its time limit"
 	}
-	return "This turn reached its " + limit + " and cannot continue, and no tools are available now. " +
+	if errors.Is(cause, ErrBudgetExhausted) {
+		limit = "ran out of room to answer"
+	}
+	return "This turn " + limit + " and cannot continue, and no tools are available now. " +
 		"Write one short message to the member in your own voice. Say what you checked and found so far, " +
 		"what is still open, and that asking again will pick up from here. " +
 		"Use only the results above and invent nothing."

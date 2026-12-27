@@ -62,6 +62,12 @@ func repeatedCallResult() string {
 		"previous tool message. Use a different call or answer with what you have."
 }
 
+// toolCallCapResult answers a call past the per-tool cap without running it.
+func toolCallCapResult(tool string) string {
+	return "This turn already used " + tool + " as often as it may, and tools are withdrawn now. " +
+		"Answer from the results above and say what was not checked."
+}
+
 // toolArgNames lists a call's argument names, never their values, which can hold a
 // member's words. COI-3373 needed to know which arguments a model sent.
 func toolArgNames(arguments map[string]any) string {

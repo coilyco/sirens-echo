@@ -30,13 +30,34 @@ func trimOverLong(content string, overrun replyTooLongError) (string, bool) {
 		kept.WriteString(next)
 	}
 	if strings.TrimSpace(kept.String()) == "" {
+		if blocks := splitReplyBlocks(content); len(blocks) > 0 {
+			kept.WriteString(cutOversizeBlock(blocks[0].text, budget))
+		}
+	}
+	if strings.TrimSpace(kept.String()) == "" {
 		return "", false
 	}
 	return kept.String() + "\n\n" + noticeTrimmed, true
 }
 
-// trimmedWithinStyle is the check that stays live once repair is spent, run on
-// the trimmed text because the over-long reply never reached it.
+// cutOversizeBlock cuts a first block longer than the budget at its last sentence
+// end, else its last space, so a lone paragraph still trims rather than refuses.
+func cutOversizeBlock(content string, budget int) string {
+	runes := []rune(strings.TrimSpace(content))
+	if len(runes) <= budget {
+		return string(runes)
+	}
+	head := string(runes[:budget])
+	if at := strings.LastIndexAny(head, ".!?"); at > 0 {
+		return strings.TrimSpace(head[:at+1])
+	}
+	if at := strings.LastIndex(head, " "); at > 0 {
+		return strings.TrimSpace(head[:at])
+	}
+	return ""
+}
+
+// trimmedWithinStyle reports whether the trimmed text passes style. A miss still ships.
 func (c ProxyClient) trimmedWithinStyle(trimmed string, executed []ExecutedTool) bool {
 	body := strings.TrimSuffix(trimmed, "\n\n"+noticeTrimmed)
 	return validateResponseStyleWithin(c.ResponseStyle, body, executed) == nil

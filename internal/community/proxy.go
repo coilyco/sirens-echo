@@ -549,6 +549,7 @@ func (c ProxyClient) Complete(
 	// The last call run and its result. Only a back-to-back repeat is answered
 	// without running, since any call between could have changed state.
 	lastAttempt := ""
+	callsByTool := map[string]int{}
 	// spills numbers saved results so a second call to one tool cannot overwrite
 	// what the first one saved.
 	spills := 0
@@ -679,7 +680,7 @@ func (c ProxyClient) Complete(
 			}
 			// Only a length overrun is trimmed. Every other gate keeps its refusal.
 			if overrun, over := overrunOf(contractErr); over && repairAttempts >= maxResponseRepairs {
-				if trimmed, ok := trimOverLong(content, overrun); ok && c.trimmedWithinStyle(trimmed, executed) {
+				if trimmed, ok := trimOverLong(content, overrun); ok {
 					telemetry.Info(
 						ctx,
 						"model.response.trimmed",
@@ -687,6 +688,7 @@ func (c ProxyClient) Complete(
 						slog.Int("reply_runes", overrun.got),
 						slog.Int("limit_runes", overrun.limit),
 						slog.Int("kept_runes", runeLen(trimmed)),
+						slog.Bool("style_ok", c.trimmedWithinStyle(trimmed, executed)),
 					)
 					content, contractErr = trimmed, nil
 				}
@@ -831,6 +833,18 @@ func (c ProxyClient) Complete(
 				})
 				continue
 			}
+			if callsByTool[definition.Original] >= maxCallsPerTool {
+				telemetry.Info(ctx, "mcp.tool.calls.capped", slog.String("tool", definition.Original))
+				withdrawTools = true
+				messages = append(messages, chatMessage{
+					Role:       "tool",
+					Content:    toolCallCapResult(definition.Original),
+					ToolCallID: call.ID,
+					Name:       call.Function.Name,
+				})
+				continue
+			}
+			callsByTool[definition.Original]++
 			toolCtx, toolSpan := telemetry.StartSpan(
 				ctx,
 				"mcp.tool.call",

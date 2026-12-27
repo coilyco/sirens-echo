@@ -14,6 +14,13 @@ carrying one is malformed. `Agent.failTurn` then makes one call through `Summari
 * **Checked** by the same response check as any reply.
 * **One attempt.** A failed, empty or refused summary keeps the fixed notice, which is the fallback.
 
-Only the causes `failureCause` reads as a timeout or the tool limit qualify. A silent model, a tool
+Only the causes `failureCause` reads as a timeout, the tool limit or a spent output budget qualify (the budget case was added in COI-6095, and its request may be too long to answer, which keeps the fixed notice). A silent model, a tool
 failure, a restart and any backend error keep their own notices. The summary posts as a notice does,
 unthreaded, with the trace line, so it lands in the channel history a follow-up reads.
+
+## What keeps a turn from reaching a limit (COI-6095)
+
+* **A call cap per tool**: `SIRENS_ECHO_TOOL_CALLS_PER_TOOL` (12). A call past it is not run, gets a stub, and
+  withdraws tools, so 67 `find_trade` reads in one turn cannot fill the context (trace 3d1ce2c5 ended at 353 KB).
+* **An over-length reply always trims**: whole blocks first, then a lone oversize block cut at its last sentence
+  or word, with the notice. A style miss no longer vetoes the trim, since it ships on a short reply too.
