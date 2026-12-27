@@ -24,7 +24,7 @@ func TestBudgetExhaustionIsIdentifiableByItsCause(t *testing.T) {
 	}
 	// The rendered numbers are the diagnosis and must survive the wrapping.
 	rendered := err.Error()
-	for _, want := range []string{"3600 tokens", "after 1 raises", "16609 bytes"} {
+	for _, want := range []string{"3600 tokens", "after 1 lowered-reasoning retries", "16609 bytes"} {
 		if !strings.Contains(rendered, want) {
 			t.Errorf("the failure lost %q: %q", want, rendered)
 		}
@@ -76,7 +76,7 @@ func TestSpentRoundsAndSpentTokensAreSeparateCauses(t *testing.T) {
 // notice can never describe a condition the telemetry classified differently.
 func TestTheBudgetCauseAgreesWithTheBudgetNotice(t *testing.T) {
 	t.Parallel()
-	cause := formatBudgetExhausted(14400, 2, 40000)
+	cause := formatBudgetExhausted(14400, 1, 40000)
 	if got := failureCause(cause); got != causeBudgetSpent {
 		t.Errorf("cause = %q, want %q", got, causeBudgetSpent)
 	}
@@ -86,7 +86,7 @@ func TestTheBudgetCauseAgreesWithTheBudgetNotice(t *testing.T) {
 }
 
 // The whole path, because the sentinel is only worth anything if it survives
-// the climb and reaches the caller that picks the member's notice.
+// the retry and reaches the caller that picks the member's notice.
 func TestAnAlwaysTruncatingProxyEndsTheTurnAsBudgetSpent(t *testing.T) {
 	t.Parallel()
 	calls := 0
@@ -119,8 +119,8 @@ func TestAnAlwaysTruncatingProxyEndsTheTurnAsBudgetSpent(t *testing.T) {
 	if !errors.Is(err, ErrBudgetExhausted) {
 		t.Fatalf("the turn failed as %v, which no consumer can classify", err)
 	}
-	// It climbed before giving up, or the ceiling was never the thing that bound it.
-	if want := modelCallsBeforeBudgetSpent((ProxyClient{}).budget()); calls != want {
+	// It retried before giving up, or the retry was never the thing that bound it.
+	if want := 2; calls != want {
 		t.Errorf("made %d model calls, want %d", calls, want)
 	}
 	if got := failureCause(err); got != causeBudgetSpent {

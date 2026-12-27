@@ -78,11 +78,11 @@ LiteLLM both logged `outcome=ok`.
 
 **Tool results are capped before re-injection.** Only the copy re-entering the prompt is bounded and the
 model sees a truncation marker, while the full result is kept for grounding validation, **so a bounded
-result cannot make the runtime accept an action claim it should reject**. **The budget escalates rather
-than repeating**: truncated *and* empty raises from 1800 up to a cap of 3600, and a raise that cannot
-raise is exhaustion, while truncated output that is not empty is a usable answer. **Both bounds are
-needed**, because raising the budget alone treats the symptom and bounding results alone leaves any turn
-that still overruns failing at a fixed wall.
+result cannot make the runtime accept an action claim it should reject**. **A truncated and empty completion
+retries once at the same budget with `reasoning_effort: low`**, and a second is exhaustion, while
+truncated output that is not empty is a usable answer. Doubling fed the reasoning (2400, 4800,
+9600 all came back empty), so it went (COI-5359). **Both bounds
+are needed**, because bounding results alone leaves an overrunning turn at a wall.
 
 **Tokens are one budget and the clock is another.** Each MCP phase carries its own ceiling because each
 fails differently: connect, list, and one tool call, each in [tuning](sirens-echo-tuning.md). **The call

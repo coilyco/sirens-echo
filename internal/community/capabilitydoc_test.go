@@ -49,7 +49,7 @@ var figureBesideABound = regexp.MustCompile(`(?i)\d+[^.\n]{0,40}(?:tool rounds?|
 // The doc's bounds follow the table rather than pinning it, so moving a number
 // rewrites the sentence instead of failing. The outer budget fired in issue 258.
 func TestTheCapabilityDocsFollowTheHarnessBounds(t *testing.T) {
-	budget := maxToolRounds + maxResponseRepairs + budgetRaisesAllowed + 1
+	budget := maxToolRounds + maxResponseRepairs + 1 + 1
 	rules := []struct {
 		sentence *regexp.Regexp
 		want     string

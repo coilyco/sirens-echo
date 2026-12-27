@@ -99,14 +99,9 @@ var (
 	// maxAssemblyPasses guards a future suffix that could grow faster than the
 	// answer shrinks. A test reaches it.
 	maxAssemblyPasses int
-	// Completion budget, escalated rather than fixed.
-	// See docs/sirens-echo-model-call.md.
+	// Completion budget, fixed. A truncated completion retries once at this
+	// budget with less reasoning. See docs/sirens-echo-model-call.md.
 	baseCompletionTokens int
-	maxCompletionTokens  int
-	completionBudgetStep int
-	// budgetRaisesAllowed bounds the escalation so a pathological turn cannot
-	// loop. One real rung remains: 1800 to 3600, then exhausted.
-	budgetRaisesAllowed int
 )
 
 // Fetch tool
@@ -562,8 +557,6 @@ func knobs() []knob {
 		overridable(&maxAgentProxyResponseBytes, "SIRENS_ECHO_PROXY_RESPONSE_BYTES", 2*1024*1024),
 		overridable(&maxAssemblyPasses, "SIRENS_ECHO_ASSEMBLY_PASSES", 8),
 		overridable(&baseCompletionTokens, "SIRENS_ECHO_BASE_COMPLETION_TOKENS", 1800),
-		overridable(&completionBudgetStep, "SIRENS_ECHO_COMPLETION_BUDGET_STEP", 2),
-		overridable(&budgetRaisesAllowed, "SIRENS_ECHO_BUDGET_RAISES", 1),
 
 		overridable(&maxFetchBytes, "SIRENS_ECHO_FETCH_BYTES", 32*1024),
 		overridable(&fetchTimeout, "SIRENS_ECHO_FETCH_TIMEOUT", 10*time.Second),
@@ -706,13 +699,6 @@ func deriveKnobs() {
 	defaultToolRetryPause = 500 * time.Millisecond
 	toolErrorTextRunes = 300
 	modelIdleTimeout = defaultRequestTimeout / 4
-
-	// The ceiling IS the escalation run to its end, so the two cannot disagree
-	// the way a separately-set ceiling could.
-	maxCompletionTokens = baseCompletionTokens
-	for range budgetRaisesAllowed {
-		maxCompletionTokens *= completionBudgetStep
-	}
 
 	// The bound covers the pool and the queue behind it, a turn counting from
 	// acceptance to release. See docs/sirens-echo-admission.md.
@@ -906,8 +892,6 @@ type ModelBudget struct {
 	// the answer, and the filing check. ToolRounds bounds each of those alone.
 	TurnModelCalls       int `json:"turn_model_calls,omitempty" yaml:"turn_model_calls,omitempty"`
 	BaseCompletionTokens int `json:"base_completion_tokens,omitempty" yaml:"base_completion_tokens,omitempty"`
-	MaxCompletionTokens  int `json:"max_completion_tokens,omitempty" yaml:"max_completion_tokens,omitempty"`
-	BudgetRaises         int `json:"budget_raises,omitempty" yaml:"budget_raises,omitempty"`
 	ToolResultBytes      int `json:"tool_result_bytes,omitempty" yaml:"tool_result_bytes,omitempty"`
 
 	// Keyed by the model-facing tool name. One ceiling across every tool is
@@ -936,12 +920,6 @@ func (b ModelBudget) resolved() ModelBudget {
 	if b.BaseCompletionTokens == 0 {
 		b.BaseCompletionTokens = baseCompletionTokens
 	}
-	if b.MaxCompletionTokens == 0 {
-		b.MaxCompletionTokens = maxCompletionTokens
-	}
-	if b.BudgetRaises == 0 {
-		b.BudgetRaises = budgetRaisesAllowed
-	}
 	if b.ToolResultBytes == 0 {
 		b.ToolResultBytes = maxToolResultBytes
 	}
@@ -958,8 +936,6 @@ func (b ModelBudget) validate() error {
 		{"tool_rounds", b.ToolRounds},
 		{"turn_model_calls", b.TurnModelCalls},
 		{"base_completion_tokens", b.BaseCompletionTokens},
-		{"max_completion_tokens", b.MaxCompletionTokens},
-		{"budget_raises", b.BudgetRaises},
 		{"tool_result_bytes", b.ToolResultBytes},
 	} {
 		if field.value < 0 {
@@ -986,36 +962,7 @@ func (b ModelBudget) validate() error {
 			resolved.TurnModelCalls,
 		)
 	}
-	if resolved.MaxCompletionTokens < resolved.BaseCompletionTokens {
-		return fmt.Errorf(
-			"model_budget max_completion_tokens %d is below base_completion_tokens %d",
-			resolved.MaxCompletionTokens, resolved.BaseCompletionTokens,
-		)
-	}
-	// A ceiling the rungs stop short of never applies.
-	if reached := resolved.ladderTop(); reached < resolved.MaxCompletionTokens {
-		return fmt.Errorf(
-			"model_budget max_completion_tokens %d is unreachable: %d raises from %d "+
-				"tops out at %d",
-			resolved.MaxCompletionTokens, resolved.BudgetRaises,
-			resolved.BaseCompletionTokens, reached,
-		)
-	}
 	return nil
-}
-
-// ladderTop is where the raises stop climbing. It walks nextCompletionBudget
-// rather than repeating it, which also clamps to the ceiling as the proxy does.
-func (b ModelBudget) ladderTop() int {
-	reached := b.BaseCompletionTokens
-	for raise := 0; raise < b.BudgetRaises; raise++ {
-		next, canRaise := nextCompletionBudget(reached, b.MaxCompletionTokens)
-		if !canRaise {
-			break
-		}
-		reached = next
-	}
-	return reached
 }
 
 // Principal identifies the one speaker the prompt trusts. The values are
