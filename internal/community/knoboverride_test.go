@@ -61,6 +61,8 @@ func TestTheDerivedValuesAreRecomputed(t *testing.T) {
 	applyKnobs(fixedLookup(map[string]string{
 		"SIRENS_ECHO_PROGRESS_AFTER":     "2s",
 		"SIRENS_ECHO_SCRATCH_FILE_BYTES": "4096",
+		"SIRENS_ECHO_SCRATCH_ENTRIES":    "60",
+		"SIRENS_ECHO_MCP_CONNECT":        "4s",
 	}))
 	if turnProgressEvery != 4*time.Second {
 		t.Errorf("beat = %s, want 4s: the derived value was not recomputed", turnProgressEvery)
@@ -72,6 +74,15 @@ func TestTheDerivedValuesAreRecomputed(t *testing.T) {
 	// limit is how it moves. Overriding it on its own is not offered.
 	if replyAttachmentBytes != 4096 {
 		t.Errorf("attachment bound = %d, want 4096", replyAttachmentBytes)
+	}
+	if maxAttachmentBytes != 2048 {
+		t.Errorf("upload bound = %d, want half the scratch file, 2048", maxAttachmentBytes)
+	}
+	if maxScratchMatches != 30 {
+		t.Errorf("search bound = %d, want half the listing bound, 30", maxScratchMatches)
+	}
+	if mcpListTimeout != 6*time.Second {
+		t.Errorf("list timeout = %s, want 6s, one and a half connects", mcpListTimeout)
 	}
 }
 
