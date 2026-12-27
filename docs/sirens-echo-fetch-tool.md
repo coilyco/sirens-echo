@@ -25,6 +25,10 @@ allowlist, and **empty offers no tool at all**: no schema in the prompt, nothing
   the tailnet and every IPv6 private address stay refused, and the host must still pass the allowlist.
 * **A User-Agent from `SIRENS_ECHO_FETCH_USER_AGENT`**, unset meaning Go's default. Wikimedia refuses that
   default, and eco-app waits 8s for a market read only when the agent matches `bot` (COI-5111, COI-5346).
+* **A host a site challenges is read through the web fetch service.** `SIRENS_ECHO_FETCH_GATEWAY_HOSTS` names
+  allowlisted hosts and `SIRENS_ECHO_FETCH_GATEWAY_URL` the in-cluster web service's `/mcp`. A listed host calls that
+  service's fetch tool instead of dialling, and a failure there stays a failure (COI-6110). Echo gains no tool,
+  every other host keeps the direct dial, and either variable empty turns it off.
 * **Redirects refused**: a redirect is a destination the allowlist never saw.
 * **A page over the cap is marked, not silently cut.** The read takes one byte past the limit, and an
   oversize body returns what it got plus a truncation line, seam repaired to a rune boundary.
