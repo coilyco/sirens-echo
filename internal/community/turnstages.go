@@ -101,7 +101,7 @@ func (a *Agent) runReplyChecks(
 			return ValidateIdentityClaim(reply, a.cfg.Principal)
 		}},
 		{replyCheckResponseStyle, func() error {
-			return ValidateResponseStyle(a.cfg.Definition.ResponseStyle, reply)
+			return validateResponseStyleWithin(a.cfg.Definition.ResponseStyle, reply, result.ToolCalls)
 		}},
 	}
 	for _, check := range checks {

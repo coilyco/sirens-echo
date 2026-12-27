@@ -1584,7 +1584,7 @@ func (a *Agent) runTurn(
 
 	progress.Stage(turnCtx, stagePhraseChecking)
 	validateCtx, validateSpan := a.telemetry.StartSpan(turnCtx, "response.validate")
-	reply, err := ParseReply(result.Content)
+	reply, err := ParseReplyWithin(result.Content, result.ToolCalls)
 	refused := replyCheckParse
 	// Silence a turn did not earn is the parse failure it always was, so the
 	// stage, the check name, and the notice are unchanged for it.

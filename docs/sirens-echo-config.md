@@ -41,7 +41,7 @@ citations on purpose.**
 
 * **Tool rounds per turn** - 6, then the model is told the budget is spent and answers from the results (`maxToolRounds`, `ProxyClient.Complete`).
 * **Tool execution** - sequential. A transport error ends the turn, and a tool's own error goes back to the model (`ProxyClient.Complete`).
-* **Reply size** - 1800 characters (`ParseReply`).
+* **Reply size** - 1800 characters (`ParseReply`), the tool receipt counted in it (`ParseReplyWithin`). A `!` quoted from a tool result is not the voice rule (COI-3373).
 * **History supplied** - 12 messages (`agents/echo/definition.yaml`).
 * **Job kinds** - `echo` only (`JobKinds`).
 

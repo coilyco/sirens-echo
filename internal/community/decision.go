@@ -114,9 +114,21 @@ var ErrReplySilent = errors.New("model reply is empty")
 // ParseReply bounds the reply and reads empty as silence. Nothing unwraps a
 // fence: a fence is reply content, and stripping it would corrupt an answer.
 func ParseReply(raw string) (string, error) {
+	return ParseReplyWithin(raw, nil)
+}
+
+// ParseReplyWithin counts the tool receipt appended afterwards against the
+// 1800. The 400 floor keeps a long receipt from leaving no room for an answer.
+func ParseReplyWithin(raw string, executed []ExecutedTool) (string, error) {
 	reply := strings.TrimSpace(raw)
-	if len([]rune(reply)) > 1800 {
-		return "", fmt.Errorf("model reply exceeds 1800 characters")
+	limit := max(1800-receiptRunes(executed), 400)
+	if len([]rune(reply)) > limit {
+		if limit == 1800 {
+			return "", fmt.Errorf("model reply exceeds 1800 characters")
+		}
+		return "", fmt.Errorf(
+			"model reply exceeds %d characters, which leaves room for the tool receipt", limit,
+		)
 	}
 	return reply, nil
 }
@@ -328,6 +340,12 @@ func ValidateIdentityClaim(reply string, principal Principal) error {
 // ValidateNeutralStyle rejects the model-facing traits that make a service
 // reply read as a person or character instead of a direct result.
 func ValidateNeutralStyle(reply string) error {
+	return validateNeutralStyleWithin(reply, nil)
+}
+
+// validateNeutralStyleWithin is the same check for a turn that ran tools, whose
+// results may carry a '!' the model only quoted.
+func validateNeutralStyleWithin(reply string, executed []ExecutedTool) error {
 	reply = maskURLs(strings.TrimSpace(reply))
 	if socialOpening.MatchString(reply) {
 		return fmt.Errorf("model reply used a social opening")
@@ -338,7 +356,7 @@ func ValidateNeutralStyle(reply string) error {
 	if personalityPhrase.MatchString(reply) {
 		return fmt.Errorf("model reply used conversational personality framing")
 	}
-	if strings.ContainsRune(reply, '!') {
+	if exclamationOutsideToolData(reply, executed) {
 		return fmt.Errorf("model reply used an exclamation mark")
 	}
 	// An object emoji names a thing and is legible. A face or a status dot
@@ -359,8 +377,12 @@ func ValidateNeutralStyle(reply string) error {
 // ValidateResponseStyle applies the deterministic restrictions promised by the
 // selected profile. Structural and grounding checks run separately for all styles.
 func ValidateResponseStyle(style string, reply string) error {
+	return validateResponseStyleWithin(style, reply, nil)
+}
+
+func validateResponseStyleWithin(style, reply string, executed []ExecutedTool) error {
 	if style == "" || style == ResponseStyleNeutral {
-		return ValidateNeutralStyle(reply)
+		return validateNeutralStyleWithin(reply, executed)
 	}
 	if style == ResponseStyleSocial {
 		return nil
