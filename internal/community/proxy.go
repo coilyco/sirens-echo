@@ -562,6 +562,7 @@ func (c ProxyClient) Complete(
 	// The first of the pair is the one lowered-reasoning retry a turn may spend.
 	maxModelCalls := budget.ToolRounds + maxResponseRepairs + 1 + 1 + maxWithdrawnAsks
 	withdrawnAsks := 0
+	kind := roundKindInitial
 	// Shared with every other completion this turn makes, so a turn cannot
 	// restart the ceiling above by asking a second time.
 	turn := turnBudgetFrom(ctx)
@@ -600,7 +601,7 @@ func (c ProxyClient) Complete(
 				Seat:      c.Attribution,
 			},
 		}
-		choice, err := c.completeWithRetry(ctx, payload, requestID, round)
+		choice, err := c.completeWithRetry(withRoundKind(ctx, kind), payload, requestID, round)
 		if err != nil {
 			return CompletionResult{}, err
 		}
@@ -616,6 +617,7 @@ func (c ProxyClient) Complete(
 				)
 			}
 			reasoningLowered = true
+			kind = roundKindReasoningRetry
 			messages = append(messages, chatMessage{Role: "system", Content: reasoningLoweredNotice})
 			telemetry.Info(
 				ctx,
@@ -682,6 +684,7 @@ func (c ProxyClient) Complete(
 					)
 				}
 				repairAttempts++
+				kind = roundKindRepair
 				telemetry.Info(
 					ctx,
 					"model.response.repair",
@@ -731,11 +734,13 @@ func (c ProxyClient) Complete(
 				)
 			}
 			withdrawnAsks++
+			kind = roundKindWithdrawnAsk
 			telemetry.Info(ctx, "mcp.tool.withdrawn.requested", slog.Int("ask", withdrawnAsks))
 			messages = append(messages, chatMessage{Role: "system", Content: toolWithdrawnNotice})
 			continue
 		}
 		toolRounds++
+		kind = roundKindToolFollowup
 		if toolSession == nil {
 			return CompletionResult{}, fmt.Errorf("model backend requested a tool with no MCP roster: %w", ErrNoToolRoster)
 		}
@@ -791,6 +796,7 @@ func (c ProxyClient) Complete(
 			toolCtx, toolSpan := telemetry.StartSpan(
 				ctx,
 				"mcp.tool.call",
+				attribute.Int("model.round", round),
 				attribute.String("mcp.server.name", definition.Server),
 				attribute.String("mcp.tool.name", definition.Original),
 			)
@@ -1222,6 +1228,7 @@ func (c ProxyClient) completeOnce(
 		// effort it was asked for. Empty effort is the route's own default.
 		attribute.Int("model.max_tokens", payload.MaxTokens),
 		attribute.String("model.reasoning_effort", spanReasoningEffort(payload.ReasoningEffort)),
+		attribute.String("model.round.kind", roundKindFrom(ctx)),
 	)
 	raw, err := json.Marshal(payload)
 	if err != nil {
