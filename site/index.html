@@ -92,6 +92,7 @@
 <p>This is what Echo does with a member's messages, taken from its own service documentation.</p>
 <ul>
   <li><strong>What Echo sees.</strong> At most twelve recent channel messages come with a request. There is no member profile and no earlier conversation.</li>
+  <li><strong>Where the model runs.</strong> Echo's default model route resolves to the ornith:35b model served by Ollama, and the router places it on a server tower. That is what the repository documentation states. It does not describe any other route Echo could be pointed at.</li>
   <li><strong>What Echo learns.</strong> Nothing. A correction from a member does not change later answers.</li>
   <li><strong>What Echo keeps.</strong> Where a deployment offers a scratchpad, it is text only and separate for each requester. It is erased by the next rollout and is never a backup.</li>
   <li><strong>What the logs hold.</strong> Logs, traces and metrics record counts and identifiers, such as how many bytes a request was and whether it succeeded. Member messages, prompts, tool payloads and replies are never logged.</li>
