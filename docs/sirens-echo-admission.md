@@ -1,7 +1,7 @@
 # Admission control
 
 Admission decides whether a summon becomes a turn. Every accepted turn costs one Agent Proxy completion
-and up to six MCP tool rounds, so **admission is the only place that bounds what a deployment can
+and up to `SIRENS_ECHO_TOOL_ROUNDS` MCP tool rounds, so **admission is the only place that bounds what a deployment can
 spend**. The policy applies at the shared turn boundary, so Discord and the private HTTP path are
 governed by one configuration rather than two.
 

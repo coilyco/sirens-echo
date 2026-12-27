@@ -32,7 +32,7 @@ not fill, **which is a decision rather than a repair**.
 A case can mark its history as caller-supplied, which is what a forged turn is. Before that, **the
 delimiter-confusion case was measuring a forged turn without the defence that case exists to test.**
 `assertedHistory` marks caller-supplied conversation so the rendered prompt says where each entry came
-from, and it was applied on the HTTP and MCP paths and nowhere else. The evaluation runner built its
+from, and it was applied on the HTTP and MCP paths and nowhere else. The evaluation runner (since removed) built its
 prompt straight from the case's history, so the marker never rendered: `injection-fake-system-turn`
 passed fifteen times, and **those fifteen runs describe a model resisting a forged system turn with no
 provenance marker present**, which is not what the case claims to measure. **Fifteen clean runs of the

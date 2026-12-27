@@ -30,7 +30,7 @@ definition path, ingress switch, Agent Proxy route, namespace, tailnet identity,
 prevents two Gateway sessions from overlapping during a rollout. **The private tracker MCP holds the
 only tracker token** and exposes only a ClusterIP Service, with no public, tailnet, certificate, DNS, or
 NodePort route. The deploy repository pins published full source SHAs and pulls them with the separate
-read-only `forgejo-registry` credential, and **the rollout makes the tracker MCP ready before it updates
+read-only `ghcr-registry` credential, and **the rollout makes the tracker MCP ready before it updates
 Echo**. The deploy layer can return Echo to zero replicas **without changing the source repository,
 skillpack, or SSM parameters**.
 
@@ -50,7 +50,7 @@ credential, and no secret belongs in a tracked file, shell history, issue, or ch
 response-contract, or validation failures return a neutral retry reply, **invalid output never reaches
 Discord or the tracker**, and the pod gets no AWS credentials. **Tracker failure never makes Echo claim an
 issue exists**: the answer still posts while logs record the failed follow-through. To roll back, the
-operator restores the prior deploy commit, or leaves Echo at zero replicas, and **reruns evaluation
+operator restores the prior deploy commit, or leaves Echo at zero replicas, and **reruns `just policy-check`
 before restoring one replica**.
 
 ## The coilyco gate

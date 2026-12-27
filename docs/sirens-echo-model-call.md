@@ -85,9 +85,9 @@ needed**, because raising the budget alone treats the symptom and bounding resul
 that still overruns failing at a fixed wall.
 
 **Tokens are one budget and the clock is another.** Each MCP phase carries its own ceiling because each
-fails differently: ten seconds to connect, fifteen to list, forty-five for one tool call. **The call
+fails differently: connect, list, and one tool call, each in [tuning](sirens-echo-tuning.md). **The call
 bound is the one that had been missing** - without it a server that never answered spent the whole turn
-budget and left nothing to report the failure with, reaching the member as silence. Six tool rounds
+budget and left nothing to report the failure with, reaching the member as silence. Tool rounds
 still fit inside the turn budget, so the turn timeout stays the outer bound.
 
 ## A turn that thought until it had no room to answer

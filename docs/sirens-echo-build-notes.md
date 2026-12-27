@@ -21,9 +21,7 @@ THE ROLE COMPOSE CHECK runs here as well as at Dockerfile step 26. The image bui
 stops a bad image. This step is what says so in seconds rather than two thirds of the way
 through a build.
 
-This repository is public, so every job runs on a GitHub-hosted runner (COI-3096). The
-pre-commit step is left out until the hook pin moves to GitHub (COI-3019), because a hosted
-runner cannot clone the Forgejo URL it names.
+This repository is public, so every job runs on a GitHub-hosted runner (COI-3096), and CI runs `just pre-commit-all`.
 
 ## `agent/compose/person/roles/01-librarian.yaml`
 
