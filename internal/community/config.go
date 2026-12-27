@@ -292,6 +292,9 @@ var (
 	maxScratchMatchRunes int
 	// maxScratchDepth bounds nesting so a walk stays cheap.
 	maxScratchDepth int
+	// maxScratchSearches bounds scratch_search calls in one turn, so a model
+	// hunting a spilled result cannot spend the whole round budget on it.
+	maxScratchSearches int
 	// maxSessionBytes bounds one shared workspace, which is the bound that
 	// stops a thread accumulating under a rule that never expires it.
 	maxSessionBytes int
@@ -628,6 +631,7 @@ func knobs() []knob {
 		overridable(&maxScratchEntries, "SIRENS_ECHO_SCRATCH_ENTRIES", 200),
 		overridable(&maxScratchMatchRunes, "SIRENS_ECHO_SCRATCH_MATCH_RUNES", 240),
 		overridable(&maxScratchDepth, "SIRENS_ECHO_SCRATCH_DEPTH", 8),
+		overridable(&maxScratchSearches, "SIRENS_ECHO_SCRATCH_SEARCHES", 6),
 		overridable(&maxSessionBytes, "SIRENS_ECHO_SESSION_BYTES", 1024*1024),
 		overridable(&threadSessionRetention, "SIRENS_ECHO_THREAD_SESSION_RETENTION", 7*24*time.Hour),
 		overridable(&directSessionRetention, "SIRENS_ECHO_DIRECT_SESSION_RETENTION", time.Hour),
