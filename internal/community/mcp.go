@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os/exec"
 	"regexp"
@@ -151,6 +152,8 @@ type registeredMCPTool struct {
 	serverName string
 	toolName   string
 	session    *mcp.ClientSession
+	// readOnly is the server's readOnlyHint, so a failed call is safe to repeat.
+	readOnly bool
 }
 
 type mcpToolSession struct {
@@ -161,6 +164,10 @@ type mcpToolSession struct {
 	sessions    []*mcp.ClientSession
 	unavailable []string
 	callTimeout time.Duration
+	// telemetry logs a repeat. Nil logs nothing, as a hand-built session in a test.
+	telemetry *Telemetry
+	// retryPause overrides defaultToolRetryPause. Zero uses the default.
+	retryPause time.Duration
 	// refresh is the one tool that is not an MCP server's. Nil leaves it
 	// unoffered. See docs/sirens-echo-mcp.md.
 	refresh func() int
@@ -181,6 +188,7 @@ func (p *MCPProvider) Open(ctx context.Context) (ToolSession, error) {
 	opened := &mcpToolSession{
 		registered:  make(map[string]registeredMCPTool),
 		callTimeout: p.callTimeout(),
+		telemetry:   p.Telemetry,
 	}
 	now := time.Now()
 	reached, listed, withheld := 0, 0, 0
@@ -753,6 +761,7 @@ func (s *mcpToolSession) register(
 			serverName: serverName,
 			toolName:   tool.Name,
 			session:    session,
+			readOnly:   tool.Annotations != nil && tool.Annotations.ReadOnlyHint,
 		}
 		s.tools = append(s.tools, ToolDefinition{
 			Name:        name,
@@ -813,10 +822,27 @@ func (s *mcpToolSession) Call(
 	}
 	callCtx, cancel := outboundContext(ctx, bound)
 	defer cancel()
-	result, err := tool.session.CallTool(callCtx, &mcp.CallToolParams{
-		Name:      tool.toolName,
-		Arguments: arguments,
-	})
+	invoke := func() (*mcp.CallToolResult, error) {
+		return tool.session.CallTool(callCtx, &mcp.CallToolParams{
+			Name:      tool.toolName,
+			Arguments: arguments,
+		})
+	}
+	result, err := invoke()
+	// One repeat of a read, since one fast failure read as an outage (COI-2689).
+	// A call that may have spoken for the turn is never repeated.
+	if tool.readOnly && (err != nil || result.IsError) && ctx.Err() == nil {
+		firstFailure := failureText(result, err)
+		select {
+		case <-time.After(s.retryDelay()):
+		case <-ctx.Done():
+		}
+		if ctx.Err() == nil {
+			result, err = invoke()
+			recovered := err == nil && !result.IsError
+			s.noteRetry(ctx, tool, firstFailure, recovered)
+		}
+	}
 	if err != nil {
 		return ToolResult{}, fmt.Errorf(
 			"call MCP tool %s/%s: %w", tool.serverName, tool.toolName, err,
@@ -833,6 +859,40 @@ func (s *mcpToolSession) Call(
 		s.countToolFailure(name)
 	}
 	return ToolResult{Text: text, IsError: result.IsError, Structured: result.StructuredContent}, nil
+}
+
+func (s *mcpToolSession) retryDelay() time.Duration {
+	if s.retryPause > 0 {
+		return s.retryPause
+	}
+	return defaultToolRetryPause
+}
+
+// failureText is what a failed call said, whichever way it failed.
+func failureText(result *mcp.CallToolResult, err error) string {
+	if err != nil {
+		return err.Error()
+	}
+	text, _ := toolResultText(result)
+	return text
+}
+
+// noteRetry logs the failure the repeat followed, with its text, so the first
+// error is not lost when the repeat succeeds.
+func (s *mcpToolSession) noteRetry(ctx context.Context, tool registeredMCPTool, first string, recovered bool) {
+	telemetryOrNoop(s.telemetry).Info(
+		ctx,
+		"mcp.tool.retried",
+		slog.String("server", tool.serverName),
+		slog.String("tool", tool.toolName),
+		slog.Bool("recovered", recovered),
+		slog.String("first_error", boundedErrorText(first)),
+	)
+}
+
+// boundedErrorText is a tool's error on one log line, cut short.
+func boundedErrorText(text string) string {
+	return truncateRunes(strings.Join(strings.Fields(text), " "), toolErrorTextRunes)
 }
 
 // callKey identifies one attempt. Arguments that will not marshal fall back to

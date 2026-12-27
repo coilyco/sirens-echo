@@ -129,6 +129,10 @@ var (
 	// defaultCallTimeout keeps one tool call well inside the turn budget, so a
 	// server that never answers cannot spend the whole turn.
 	defaultCallTimeout time.Duration
+	// defaultToolRetryPause spaces the one repeat of a failed read from its
+	// failure. toolErrorTextRunes bounds the error text a log line carries.
+	defaultToolRetryPause time.Duration
+	toolErrorTextRunes    int
 	// Grounding bounds. Reference material must not crowd out the turn it is
 	// meant to support.
 	maxGroundingBytes int
@@ -695,6 +699,8 @@ func deriveKnobs() {
 	// first slot to free. See docs/sirens-echo-admission.md.
 	defaultQueueTimeout = defaultRequestTimeout / 2
 	defaultCallTimeout = defaultRequestTimeout / 4
+	defaultToolRetryPause = 500 * time.Millisecond
+	toolErrorTextRunes = 300
 	modelIdleTimeout = defaultRequestTimeout / 4
 
 	// The ceiling IS the escalation run to its end, so the two cannot disagree

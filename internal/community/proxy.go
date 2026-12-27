@@ -842,6 +842,9 @@ func (c ProxyClient) Complete(
 				slog.String("tool", definition.Original),
 				slog.Int("result_bytes", len(result.Text)),
 				slog.Bool("tool_error", result.IsError),
+				// What the tool said, so a failure is diagnosable from the log and
+				// not only by its size (COI-2689).
+				slog.String("error_text", errorTextIf(result)),
 			)
 			telemetry.RecordToolCall(
 				toolCtx, definition.Server, definition.Original, outcome, elapsed)
@@ -849,6 +852,9 @@ func (c ProxyClient) Complete(
 			// rather than only a log.
 			toolBytes := budget.ToolResultBytesFor(definition.Name)
 			reinjected, delivered, trimmed := boundToolResult(result.Text, toolBytes)
+			if result.IsError {
+				reinjected += "\n" + toolLookupFailedNotice
+			}
 			// The closed-set reference a skill read delivered, so #968's
 			// trigger rates are queryable. Never argument text.
 			if result.Detail != "" {
