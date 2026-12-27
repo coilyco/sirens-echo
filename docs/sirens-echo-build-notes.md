@@ -64,6 +64,13 @@ request's declaration entries, which is the reviewed path, and a globalized prov
 bypass that review.
 
 Patterns expand only against the composed catalogues the build passes, and both the
-Dockerfile and role-drift-check pass public agentic-os alone. An agentic-os-kai skill named
+Dockerfile and `just role-check` pass public agentic-os alone. An agentic-os-kai skill named
 here cannot resolve, and an unmatched pattern is a hard error rather than an empty
 selection.
+
+## The catalogue pin
+
+A pull request's `just role-check` composes against the agentic-os commit in `agent/catalog.pin`, so an
+upstream merge cannot turn it red with no commit here. Push to main and the nightly `role-drift` workflow
+run it against agentic-os main, which fails when a catalogue change breaks a role. The image build still
+takes main. After fixing the roles, run `just catalog-pin` and commit the new pin (COI-633).
