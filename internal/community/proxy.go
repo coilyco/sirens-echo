@@ -401,7 +401,7 @@ func (c ProxyClient) Complete(
 	ctx context.Context,
 	prompt TurnPrompt,
 	requestID string,
-) (CompletionResult, error) {
+) (_ CompletionResult, err error) {
 	telemetry := telemetryOrNoop(c.Telemetry)
 	var toolSession ToolSession
 	var uploads []storedUpload
@@ -542,6 +542,9 @@ func (c ProxyClient) Complete(
 		})
 	}
 	executed := make([]ExecutedTool, 0)
+	// A limit ends the turn with an error, and what the turn gathered is the
+	// only thing a summary of the work in progress can be written from.
+	defer func() { err = withLimitState(err, prompt, messages, executed) }()
 	comparedBuyCraft := map[string]bool{}
 	// The last call run and its result. Only a back-to-back repeat is answered
 	// without running, since any call between could have changed state.

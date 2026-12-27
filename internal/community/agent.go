@@ -1823,6 +1823,12 @@ func (a *Agent) failTurn(
 		cause = errShuttingDown
 	}
 	notice := turnFailureNotice(stage, cause)
+	// What the member reads. A limit earns one bounded summary of the work so far,
+	// and the fixed notice stays the answer whenever that turn fails.
+	reply := notice
+	if summary, ok := a.limitSummary(ctx, turn, cause); ok {
+		reply = summary
+	}
 	// Resolved rather than deleted, because an element that merely vanishes is
 	// the #137 silence wearing a costume.
 	stopFromContext(ctx)
@@ -1840,11 +1846,11 @@ func (a *Agent) failTurn(
 		slog.String("notice", notice),
 	)
 	a.settleWithSpan(ctx, settleDelayFromContext(ctx), settleFromContext)
-	noticeErr := a.notifyFailure(ctx, turn, notice)
+	noticeErr := a.notifyFailure(ctx, turn, reply)
 	// The send lost, so the line already in the channel becomes the answer.
 	// Deleting it leaves less than the acknowledgement.
 	if noticeErr != nil {
-		carryFromContext(context.WithoutCancel(ctx), notice)
+		carryFromContext(context.WithoutCancel(ctx), reply)
 	}
 	if errors.Is(cause, errShuttingDown) {
 		endTurnAs(ctx, terminalShutdownDrain)

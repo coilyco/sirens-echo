@@ -10,6 +10,7 @@ const (
 	roundKindReasoningRetry = "reasoning_retry"
 	roundKindRepair         = "repair"
 	roundKindWithdrawnAsk   = "withdrawn_ask"
+	roundKindLimitSummary   = "limit_summary"
 	// roundKindOther is a caller that names no cause, such as the law expansion.
 	roundKindOther = "other"
 )
