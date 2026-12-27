@@ -239,10 +239,14 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 			reason: "model claimed work continuing past the end of this turn",
 		}
 	}
-	if err := absentMechanicRefusal(masked, executed); err != nil {
+	backing := executed
+	if admitsGeneralKnowledge(masked) {
+		backing = nil
+	}
+	if err := absentMechanicRefusal(masked, backing); err != nil {
 		return err
 	}
-	if err := presentMechanicRefusal(masked, executed); err != nil {
+	if err := presentMechanicRefusal(masked, backing); err != nil {
 		return err
 	}
 	return categoryAbsenceRefusal(masked, executed)

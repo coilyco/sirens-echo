@@ -108,6 +108,10 @@ var (
 var (
 	// maxFetchBytes bounds a response, because a large body becomes prompt.
 	maxFetchBytes int
+	// minUsableFetchBody is the fewest body bytes a fetched page needs to back a claim.
+	minUsableFetchBody int
+	// unusableFetchRepeats is how often one URL may answer unusably before it is withdrawn.
+	unusableFetchRepeats int
 	// fetchTimeout bounds a slow host, which would otherwise spend the turn.
 	fetchTimeout time.Duration
 	// fetchGatewayTimeout bounds one read through the web fetch service (COI-6110).
@@ -568,6 +572,8 @@ func knobs() []knob {
 		overridable(&baseCompletionTokens, "SIRENS_ECHO_BASE_COMPLETION_TOKENS", 1800),
 
 		overridable(&maxFetchBytes, "SIRENS_ECHO_FETCH_BYTES", 32*1024),
+		overridable(&minUsableFetchBody, "SIRENS_ECHO_FETCH_MIN_BODY", 80),
+		overridable(&unusableFetchRepeats, "SIRENS_ECHO_FETCH_UNUSABLE_REPEATS", 2),
 		overridable(&fetchTimeout, "SIRENS_ECHO_FETCH_TIMEOUT", 10*time.Second),
 		overridable(&fetchGatewayTimeout, "SIRENS_ECHO_FETCH_GATEWAY_TIMEOUT", 30*time.Second),
 

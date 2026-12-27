@@ -62,8 +62,9 @@ type fetchSession struct {
 	gatewayHosts []string
 	// refused holds the hosts already turned away this turn. A second ask for
 	// one is a model ignoring the refusal, which COI-5973 spent nine rounds on.
-	mu      sync.Mutex
-	refused map[string]struct{}
+	mu       sync.Mutex
+	refused  map[string]struct{}
+	unusable map[string]int
 }
 
 // hostRefusedError is allowedURL's refusal of a host off the allowlist.
@@ -135,34 +136,43 @@ func (s *fetchSession) Call(
 	if err != nil {
 		return s.refusal(err), nil
 	}
+	if s.unusableAsked(target) {
+		return unusableAgainResult(), nil
+	}
+	result := s.fetchOnce(ctx, target)
+	s.recordUnusable(target, result.Text)
+	return result, nil
+}
+
+func (s *fetchSession) fetchOnce(ctx context.Context, target string) ToolResult {
 	if s.viaGateway(target) {
-		return s.callGateway(ctx, target), nil
+		return s.callGateway(ctx, target)
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
-		return ToolResult{Text: "that url cannot be requested", IsError: true}, nil
+		return ToolResult{Text: "that url cannot be requested", IsError: true}
 	}
 	if s.userAgent != "" {
 		request.Header.Set("User-Agent", s.userAgent)
 	}
 	response, err := s.client.Do(request)
 	if err != nil {
-		return ToolResult{Text: "that host did not answer", IsError: true}, nil
+		return ToolResult{Text: "that host did not answer", IsError: true}
 	}
 	defer func() { _ = response.Body.Close() }()
 	// A media URL answers with the thing itself rather than a document, so it
 	// is described instead of decoded. See docs/sirens-echo-fetch-tool.md.
 	kind := response.Header.Get("Content-Type")
 	if !fetchReadable(kind) {
-		return ToolResult{Text: fetchMedia(response.StatusCode, kind, response.ContentLength)}, nil
+		return ToolResult{Text: fetchMedia(response.StatusCode, kind, response.ContentLength)}
 	}
 	// One byte past the cap, so a page that fits is distinguishable from one
 	// that does not. See docs/sirens-echo-fetch-tool.md.
 	body, err := io.ReadAll(io.LimitReader(response.Body, int64(maxFetchBytes)+1))
 	if err != nil {
-		return ToolResult{Text: "that response could not be read", IsError: true}, nil
+		return ToolResult{Text: "that response could not be read", IsError: true}
 	}
-	return ToolResult{Text: fetchPageText(response.StatusCode, kind, body)}, nil
+	return ToolResult{Text: fetchPageText(response.StatusCode, kind, body)}
 }
 
 // fetchReadable reports whether a content type is text the model can read. An

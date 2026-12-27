@@ -36,6 +36,9 @@ allowlist, and **empty offers no tool at all**: no schema in the prompt, nothing
   description are listed first, then the raw body follows unchanged. A client-rendered page holds its facts only there, and the
   generic description came first in the markup, so the model quoted it (COI-5380).
 * **A media URL is described, not decoded**: a non-text content type returns its type and length, by shape not by a list (#1029).
+* **An error, challenge or near-empty page backs no claim.** A status of 400 or more, a challenge page, or a body
+  under `SIRENS_ECHO_FETCH_MIN_BODY` bytes is unusable. A URL answering unusably `SIRENS_ECHO_FETCH_UNUSABLE_REPEATS`
+  times is withdrawn with every tool (COI-5973), and a reply owning "general knowledge" is checked as if no tool ran (COI-2064).
 
 **GET only.** A fetched page is untrusted text entering the prompt, and **the allowlist bounds where it
 comes from, saying nothing about what it says**.
