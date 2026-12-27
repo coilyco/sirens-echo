@@ -28,3 +28,17 @@ func frameToolResult(text string) string {
 	neutralized := chatControlSequence.ReplaceAllStringFunc(text, inertDelimiters.Replace)
 	return toolResultProvenance + "\n" + neutralized
 }
+
+// toolLookupFailedNotice follows a failed result, so one failed lookup is worded
+// as a lookup failure and not as the service being down (COI-2689).
+const toolLookupFailedNotice = "[This one lookup failed. A single failed lookup does not show that the " +
+	"server or service is down, so do not tell members it is down, offline or unreachable. " +
+	"Say the lookup failed and offer to try again.]"
+
+// errorTextIf is a failed result's text on one log line, and empty for a good one.
+func errorTextIf(result ToolResult) string {
+	if !result.IsError {
+		return ""
+	}
+	return boundedErrorText(result.Text)
+}

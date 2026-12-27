@@ -104,4 +104,6 @@ turn is answered from that failure. After `SIRENS_ECHO_TOOL_FAILURES` failed cal
 whatever their arguments, the tool answers with a notice and is not run, so a model hunting for a
 page it cannot reach stops after three tries and not twelve rounds (COI-5385). Other tools still run.
 
+A failed read repeats once: [tool retry](sirens-echo-tool-retry.md).
+
 The `fetch` tool is in [fetch tool](sirens-echo-fetch-tool.md).
