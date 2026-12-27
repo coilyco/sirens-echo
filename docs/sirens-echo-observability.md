@@ -15,7 +15,7 @@ hour. Thin sample: re-size from Sentry span stats.
 ## Metadata logs
 
 The runtime logs transport and request correlation identifiers, closed-set failure types, body byte
-counts, model round, HTTP status, tool identity, outcome, and stage. Every metadata log inside a trace
+counts, model round and its kind, HTTP status, tool identity, outcome, and stage. Every metadata log inside a trace
 carries `trace_id` and `span_id`. **Tokens, authorization headers, and SSM values stay out. Member and
 history input, prompts, schemas, tool payloads, model bodies, and replies are never logged**, but for
 the bounded token in a refusal reason. Every handled runtime or traced `/v1/turn` failure records a
