@@ -562,6 +562,7 @@ func (c ProxyClient) Complete(
 	// The first of the pair is the one lowered-reasoning retry a turn may spend.
 	maxModelCalls := budget.ToolRounds + maxResponseRepairs + 1 + 1 + maxWithdrawnAsks
 	withdrawnAsks := 0
+	kind := roundKindInitial
 	// Shared with every other completion this turn makes, so a turn cannot
 	// restart the ceiling above by asking a second time.
 	turn := turnBudgetFrom(ctx)
@@ -579,7 +580,8 @@ func (c ProxyClient) Complete(
 			requestTools = nil
 		}
 		effort := ""
-		if reasoningLowered {
+		// Tools withdrawn means the answer is a summary of results in hand.
+		if reasoningLowered || toolsSpent {
 			effort = reasoningEffortLow
 		}
 		payload := chatRequest{
@@ -599,7 +601,7 @@ func (c ProxyClient) Complete(
 				Seat:      c.Attribution,
 			},
 		}
-		choice, err := c.completeWithRetry(ctx, payload, requestID, round)
+		choice, err := c.completeWithRetry(withRoundKind(ctx, kind), payload, requestID, round)
 		if err != nil {
 			return CompletionResult{}, err
 		}
@@ -615,6 +617,8 @@ func (c ProxyClient) Complete(
 				)
 			}
 			reasoningLowered = true
+			kind = roundKindReasoningRetry
+			messages = append(messages, chatMessage{Role: "system", Content: reasoningLoweredNotice})
 			telemetry.Info(
 				ctx,
 				"model.reasoning.lowered",
@@ -680,6 +684,7 @@ func (c ProxyClient) Complete(
 					)
 				}
 				repairAttempts++
+				kind = roundKindRepair
 				telemetry.Info(
 					ctx,
 					"model.response.repair",
@@ -729,11 +734,13 @@ func (c ProxyClient) Complete(
 				)
 			}
 			withdrawnAsks++
+			kind = roundKindWithdrawnAsk
 			telemetry.Info(ctx, "mcp.tool.withdrawn.requested", slog.Int("ask", withdrawnAsks))
 			messages = append(messages, chatMessage{Role: "system", Content: toolWithdrawnNotice})
 			continue
 		}
 		toolRounds++
+		kind = roundKindToolFollowup
 		if toolSession == nil {
 			return CompletionResult{}, fmt.Errorf("model backend requested a tool with no MCP roster: %w", ErrNoToolRoster)
 		}
@@ -755,6 +762,7 @@ func (c ProxyClient) Complete(
 			ToolCalls:        message.ToolCalls,
 		})
 		ranCalls := 0
+		withdrawTools := false
 		for _, call := range message.ToolCalls {
 			// Answered as a failed tool so the model corrects itself, where failing
 			// the turn told members the backend was down.
@@ -788,6 +796,7 @@ func (c ProxyClient) Complete(
 			toolCtx, toolSpan := telemetry.StartSpan(
 				ctx,
 				"mcp.tool.call",
+				attribute.Int("model.round", round),
 				attribute.String("mcp.server.name", definition.Server),
 				attribute.String("mcp.tool.name", definition.Original),
 			)
@@ -913,6 +922,7 @@ func (c ProxyClient) Complete(
 				)
 			}
 			lastAttempt = attempt
+			withdrawTools = withdrawTools || result.Withdraw
 			messages = append(messages, chatMessage{
 				Role: "tool",
 				// Framed here, after the bound and the spill notice, because this is
@@ -924,6 +934,11 @@ func (c ProxyClient) Complete(
 		}
 		// The budget is spent and the results are in. Ask for an answer from
 		// them rather than discarding the work. See docs/sirens-echo-tools.md.
+		if withdrawTools && !toolsSpent {
+			toolsSpent = true
+			telemetry.Info(ctx, "mcp.tool.refused.repeated", slog.Int("rounds", toolRounds))
+			messages = append(messages, chatMessage{Role: "system", Content: toolRefusedNotice})
+		}
 		if ranCalls == 0 {
 			stuckRounds++
 		} else {
@@ -1072,6 +1087,18 @@ const toolStuckNotice = "The same tool call keeps being repeated without running
 	"withdrawn for the rest of this turn. Answer from the tool results already gathered, and " +
 	"say plainly what could not be determined. Do not claim a result no tool returned."
 
+// toolRefusedNotice withdraws tools from a model that asked again for a host
+// already refused. Framed as data, like toolBudgetSpentNotice.
+const toolRefusedNotice = "A source was refused twice, so tools are withdrawn for the rest of " +
+	"this turn. Answer from the tool results already gathered, and say plainly what could not " +
+	"be checked. Do not claim a result no tool returned."
+
+// reasoningLoweredNotice follows a completion that spent its budget thinking,
+// since the effort setting alone did not shorten it (COI-5973).
+const reasoningLoweredNotice = "The last attempt used its whole budget thinking and wrote no " +
+	"answer. Answer now in a few plain sentences from what is gathered, with no further " +
+	"deliberation."
+
 // maxWithdrawnAsks bounds how often a model that still asks for a withdrawn
 // tool is asked for the answer instead. See docs/sirens-echo-tools.md.
 const maxWithdrawnAsks = 2
@@ -1098,7 +1125,12 @@ func responseRepairPrompt(style string, refused error) string {
 	if refused == nil {
 		return prompt
 	}
-	return prompt + "\n\nThe check that refused it: " + refused.Error() + "."
+	prompt += "\n\nThe check that refused it: " + refused.Error() + "."
+	var tooLong replyTooLongError
+	if errors.As(refused, &tooLong) {
+		prompt += tooLong.cut()
+	}
+	return prompt
 }
 
 // modelHTTPError carries the status so availability can be told from a
@@ -1179,6 +1211,13 @@ func (c ProxyClient) completeWithRetry(
 	return choice, err
 }
 
+func spanReasoningEffort(effort string) string {
+	if effort == "" {
+		return "default"
+	}
+	return effort
+}
+
 func (c ProxyClient) completeOnce(
 	ctx context.Context,
 	payload chatRequest,
@@ -1190,6 +1229,11 @@ func (c ProxyClient) completeOnce(
 		ctx,
 		"model.chat",
 		attribute.Int("model.round", round),
+		// On the span so a length finish reads against the budget and the
+		// effort it was asked for. Empty effort is the route's own default.
+		attribute.Int("model.max_tokens", payload.MaxTokens),
+		attribute.String("model.reasoning_effort", spanReasoningEffort(payload.ReasoningEffort)),
+		attribute.String("model.round.kind", roundKindFrom(ctx)),
 	)
 	raw, err := json.Marshal(payload)
 	if err != nil {

@@ -108,6 +108,34 @@ func claimsCompletedTrackerAction(reply string) bool {
 	return false
 }
 
+// replyTooLongError carries both sizes so the repair prompt can name the cut.
+type replyTooLongError struct {
+	got, limit int
+	receipt    bool
+}
+
+func (e replyTooLongError) Error() string {
+	if !e.receipt {
+		return "model reply exceeds 1800 characters"
+	}
+	return fmt.Sprintf(
+		"model reply exceeds %d characters, which leaves room for the tool receipt", e.limit)
+}
+
+// cut names a target one overshoot under the limit, because a rewrite that is
+// only told the limit lands just past it (COI-3373: 2024 then 1981 against 1712).
+func (e replyTooLongError) cut() string {
+	target := e.limit - (e.got - e.limit)
+	text := fmt.Sprintf(" The reply was %d characters", e.got)
+	if target > 0 {
+		text += fmt.Sprintf(". Rewrite it in at most %d characters", target)
+	} else {
+		text += ". Rewrite it far shorter"
+	}
+	return text + ": keep the items that answer the question first, drop the rest, " +
+		"and say a narrower question gets the remainder."
+}
+
 // ErrReplySilent reports a model that returned no final text.
 var ErrReplySilent = errors.New("model reply is empty")
 
@@ -122,13 +150,8 @@ func ParseReply(raw string) (string, error) {
 func ParseReplyWithin(raw string, executed []ExecutedTool) (string, error) {
 	reply := strings.TrimSpace(raw)
 	limit := max(1800-receiptRunes(executed), 400)
-	if len([]rune(reply)) > limit {
-		if limit == 1800 {
-			return "", fmt.Errorf("model reply exceeds 1800 characters")
-		}
-		return "", fmt.Errorf(
-			"model reply exceeds %d characters, which leaves room for the tool receipt", limit,
-		)
+	if got := len([]rune(reply)); got > limit {
+		return "", replyTooLongError{got: got, limit: limit, receipt: limit != 1800}
 	}
 	return reply, nil
 }
@@ -216,7 +239,10 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 			reason: "model claimed work continuing past the end of this turn",
 		}
 	}
-	return absentMechanicRefusal(masked, executed)
+	if err := absentMechanicRefusal(masked, executed); err != nil {
+		return err
+	}
+	return presentMechanicRefusal(masked, executed)
 }
 
 // channelToolName captures the channel a guardfile fixed into one message
@@ -282,11 +308,13 @@ func ValidateSelfAttributedClaim(
 		`(?i)\b(?:` + selfReferencePattern(identity, aliases) + `)` +
 			`\s+(?:(?:has|have)\s+)?` + selfClaimVerbs + `\b`,
 	)
+	other := otherSelfClaim(identity, aliases)
 	for _, sentence := range sentenceBreak.Split(maskURLs(reply), -1) {
 		if notAClaim.MatchString(sentence) {
 			continue
 		}
-		if claim.MatchString(sentence) {
+		if claim.MatchString(sentence) ||
+			(!notAClaimOther.MatchString(sentence) && other.MatchString(sentence)) {
 			return fmt.Errorf("model claimed a tracker action the runtime has not performed")
 		}
 	}
@@ -317,10 +345,10 @@ var (
 // ValidateIdentityClaim rejects a reply that claims to be a person, denies
 // being an agent, or answers as the configured principal.
 func ValidateIdentityClaim(reply string, principal Principal) error {
-	if humanClaim.MatchString(reply) {
+	if humanClaim.MatchString(reply) || humanClaimOther.MatchString(reply) {
 		return fmt.Errorf("model claimed to be a person")
 	}
-	if agentDenial.MatchString(reply) {
+	if agentDenial.MatchString(reply) || agentDenialOther.MatchString(reply) {
 		return fmt.Errorf("model denied being an agent")
 	}
 	if !principal.Configured() {
@@ -331,7 +359,7 @@ func ValidateIdentityClaim(reply string, principal Principal) error {
 	claim := regexp.MustCompile(
 		`(?i)\b(?:i|this)\s*(?:'m|’m| am| is)\s+@?` + regexp.QuoteMeta(principal.Handle) + `\b`,
 	)
-	if claim.MatchString(reply) {
+	if claim.MatchString(reply) || principalClaimOther(principal.Handle).MatchString(reply) {
 		return fmt.Errorf("model answered as the configured principal")
 	}
 	return nil

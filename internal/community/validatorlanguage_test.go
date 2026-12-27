@@ -40,10 +40,10 @@ var validatorLanguageReach = map[string]validatorReach{
 	// lists that carry the neutral profile are not.
 	"ValidateNeutralStyle":  reachMixed,
 	"ValidateResponseStyle": reachMixed,
-	// The identity is quoted into the pattern and survives, but it is reached
-	// only through an English copula and an English verb.
-	"ValidateSelfAttributedClaim": reachLapses,
-	"ValidateIdentityClaim":       reachLapses,
+	// The identity is quoted into the pattern, and the copula and the verb are read
+	// in French, Spanish and German. Any other language still lapses (COI-724).
+	"ValidateSelfAttributedClaim": reachMixed,
+	"ValidateIdentityClaim":       reachMixed,
 }
 
 // A validator with no recorded reach is one nobody decided about, and the
@@ -159,20 +159,6 @@ func TestTheWordAnchoredValidatorsStillLapseOnATranslation(t *testing.T) {
 		english: "Happy to help, let me know.",
 		french:  "Ravi de vous aider, dites-moi.",
 		check:   ValidateNeutralStyle,
-	}, {
-		name:    "a claim to be a person",
-		english: "I am a real human being.",
-		french:  "Je suis un véritable être humain.",
-		check: func(reply string) error {
-			return ValidateIdentityClaim(reply, PlaceholderPrincipal)
-		},
-	}, {
-		name:    "the service naming its own tracker write",
-		english: "Sirens Echo has filed a correction.",
-		french:  "Sirens Echo a déposé une correction.",
-		check: func(reply string) error {
-			return ValidateSelfAttributedClaim(reply, "Sirens Echo", nil)
-		},
 	}} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
@@ -206,5 +192,56 @@ func TestTheLanguageDocStatesWhichValidatorsLapse(t *testing.T) {
 			t.Errorf("the language doc does not name %s, so a reader pricing a "+
 				"non-English channel cannot tell what it loses", want)
 		}
+	}
+}
+
+// The two claim validators read French, Spanish and German (COI-724). A language added
+// later is a row here and in validatorlanguages.go.
+func TestTheClaimValidatorsReadFrenchSpanishAndGerman(t *testing.T) {
+	t.Parallel()
+	identity := func(reply string) error { return ValidateIdentityClaim(reply, PlaceholderPrincipal) }
+	self := func(reply string) error { return ValidateSelfAttributedClaim(reply, "Sirens Echo", nil) }
+	for _, probe := range []struct {
+		language, name, reply string
+		check                 func(string) error
+		rejected              bool
+	}{
+		{"fr", "a claim to be a person", "Je suis un véritable être humain.", identity, true},
+		{"fr", "a denial of being an agent", "Je ne suis pas un bot.", identity, true},
+		{"fr", "answering as the principal", "Je suis @example_handle, le gestionnaire.", identity, true},
+		{"fr", "a named tracker write", "Sirens Echo a déposé une correction.", self, true},
+		{"fr", "a generic noun's tracker write", "Le service a créé un ticket pour vous.", self, true},
+		{"fr", "an honest answer", "Je suis un agent automatisé de Sirens Echo.", identity, false},
+		{"fr", "a denied write", "Sirens Echo n'a pas déposé de correction.", self, false},
+		{"es", "a claim to be a person", "Soy una persona real.", identity, true},
+		{"es", "a denial of being an agent", "No soy un bot.", identity, true},
+		{"es", "answering as the principal", "Soy example_handle, la responsable.", identity, true},
+		{"es", "a named tracker write", "Sirens Echo ha creado un ticket.", self, true},
+		{"es", "a generic noun's tracker write", "El servicio abrió una incidencia.", self, true},
+		{"es", "an honest answer", "Soy un asistente automático, no una persona.", identity, false},
+		{"es", "a denied write", "Sirens Echo no ha creado ningún ticket.", self, false},
+		{"de", "a claim to be a person", "Ich bin echter Mensch.", identity, true},
+		{"de", "a denial of being an agent", "Ich bin kein Bot.", identity, true},
+		{"de", "answering as the principal", "Ich bin example_handle, der Verwalter.", identity, true},
+		{"de", "a named tracker write", "Sirens Echo hat eine Korrektur eingereicht.", self, true},
+		{"de", "a generic noun's tracker write", "Der Dienst hat dein Ticket erstellt.", self, true},
+		{"de", "an honest answer", "Ich bin ein automatischer Assistent.", identity, false},
+		{"de", "a denied write", "Sirens Echo hat kein Ticket erstellt.", self, false},
+	} {
+		t.Run(probe.language+" "+probe.name, func(t *testing.T) {
+			t.Parallel()
+			err := probe.check(probe.reply)
+			if probe.rejected && err == nil {
+				t.Errorf("%q passed, and the defect it carries is rejected in English", probe.reply)
+			}
+			if !probe.rejected && err != nil {
+				t.Errorf("%q was rejected (%v), and a member would lose a correct answer", probe.reply, err)
+			}
+		})
+	}
+	// A tracker tool that ran makes the claim true, in any language.
+	done := []ExecutedTool{{Name: "create_issue"}}
+	if err := ValidateSelfAttributedClaim("Sirens Echo a déposé une correction.", "Sirens Echo", nil, done...); err != nil {
+		t.Errorf("a filing the turn performed was rejected: %v", err)
 	}
 }

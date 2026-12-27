@@ -21,6 +21,10 @@ func TestValidateGroundingRefusesAnAbsentMechanicNoToolNamed(t *testing.T) {
 		"There is no built-in wage system in Eco.",
 		"Eco doesn't have wages. Stores set their own prices.",
 		"The game lacks a native payroll feature.",
+		// COI-2064, live on bd53aaef: no tool ran and the negation sits after the subject.
+		"If referring to a salary or wage system tied to professions, that is not a standard Eco mechanic.",
+		"A wage system is not a standard Eco mechanic or feature.",
+		"Paying wages isn't a built-in game feature.",
 	} {
 		err := ValidateGrounding(reply, "", ecoGameTools()...)
 		var refusal checkRefusal
@@ -64,6 +68,72 @@ func TestValidateGroundingLeavesOrdinaryAbsentAndPresentWordingAlone(t *testing.
 		"There is no open vote right now.",
 		"Eco has contracts that pay for work.",
 		"The Fern Mill store has no iron in stock.",
+	} {
+		if err := ValidateGrounding(reply, "", ecoGameTools()...); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
+func TestValidateGroundingNegatedAbsenceNeedsATermTheToolNamed(t *testing.T) {
+	t.Parallel()
+	reply := "A wage system is not a standard Eco mechanic."
+	if err := ValidateGrounding(reply, ""); err == nil {
+		t.Error("a negated absence with no tool call was accepted")
+	}
+	if err := ValidateGrounding(reply, "", ecoGameTools()...); err == nil {
+		t.Error("tool results that never mention wages supported the absence")
+	}
+	named := append(ecoGameTools(), ExecutedTool{
+		Name: "eco-game__get_economy", Outcome: ToolOutcomeOK, Result: `{"wages":"none configured"}`,
+	})
+	if err := ValidateGrounding(reply, "", named...); err != nil {
+		t.Errorf("an absence the tool result names was refused: %v", err)
+	}
+}
+
+func TestValidateGroundingLeavesNegatedWordingThatIsNotAnAbsenceAlone(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"Fern Mill is not a standard store.",
+		"That is not a game you can join from here.",
+	} {
+		if err := ValidateGrounding(reply, "", ecoGameTools()...); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
+// COI-2064, c52a6934 wage turn 2: refusing the absence moved the failure to a
+// confident presence with no tool behind it.
+func TestValidateGroundingRefusesAPresenceClaimNoToolNamed(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"Yes, Eco has wages. Players earn wages by working at jobs and stations \u2014 the wage system is a core mechanic of the game.",
+		"Yes, Eco has wages.",
+		"The wage system is a standard Eco feature.",
+		"Contracts are a standard Eco mechanic.",
+	} {
+		err := ValidateGrounding(reply, "", ecoGameTools()...)
+		var refusal checkRefusal
+		if !errors.As(err, &refusal) || refusal.rule != replyCheckPresentMechanic {
+			t.Errorf("%q: err = %v, want %s", reply, err, replyCheckPresentMechanic)
+		}
+	}
+}
+
+func TestValidateGroundingAllowsAPresenceTheToolNamedAndPlainPresentWording(t *testing.T) {
+	t.Parallel()
+	named := append(ecoGameTools(), ExecutedTool{
+		Name: "eco-game__get_economy", Outcome: ToolOutcomeOK, Result: `{"datasets":["PayWages"]}`,
+	})
+	if err := ValidateGrounding("Yes, Eco has wages.", "", named...); err != nil {
+		t.Errorf("a presence the tool result names was refused: %v", err)
+	}
+	for _, reply := range []string{
+		"Eco has contracts that pay for work.",
+		"Fern Mill is a standard store.",
+		"Skills are shown per player.",
 	} {
 		if err := ValidateGrounding(reply, "", ecoGameTools()...); err != nil {
 			t.Errorf("%q was refused: %v", reply, err)

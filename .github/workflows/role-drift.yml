@@ -1,0 +1,40 @@
+# Nightly role-check against agentic-os main, that pull requests skip. COI-633
+# On failure, fix the roles and run just catalog-pin. See docs/sirens-echo-build-notes.md.
+name: role-drift
+
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  role-drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: coilyco/.github/actions/setup-ci@b975f9dbb2a7c7dd7315f4b53dd3212c9b1e2685
+        with:
+          tools: just
+
+      - id: read-token
+        uses: ./.github/actions/agent-compose-read-token
+        with:
+          app_id: ${{ secrets.COILYCO_TREEHOUSE_READ_APP_ID }}
+          private_key_base64: ${{ secrets.COILYCO_TREEHOUSE_READ_APP_PRIVATE_KEY_BASE64 }}
+
+      - name: Install the pinned agent-compose
+        env:
+          AGENT_COMPOSE_TOKEN: ${{ steps.read-token.outputs.token }}
+        run: bash scripts/install-agent-compose.sh
+
+      - name: every role composes against main
+        env:
+          ROLE_CHECK_CATALOG: main
+        run: just role-check

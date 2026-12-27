@@ -47,6 +47,9 @@ type ToolResult struct {
 	Detail string
 	// Structured is the result's structuredContent, which a reply template reads.
 	Structured any
+	// Withdraw asks the tool loop to take every tool away for the rest of the
+	// turn, for a session that has already refused this same request once.
+	Withdraw bool
 }
 
 // GroundingDocument is one resource a server marked for the assistant, already
