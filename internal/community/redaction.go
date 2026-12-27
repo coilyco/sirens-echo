@@ -25,6 +25,14 @@ var redactableRules = map[string]struct{}{
 	replyCheckSelfAttributed:  {},
 }
 
+// backReference opens a block that leans on the one before it, such as "so the
+// above is from general knowledge". Once that block is removed it points at nothing.
+var backReference = regexp.MustCompile(
+	`(?i)^[\s.…\-–—*_>"'(]*(?:(?:and|but|so|as|thus|therefore|hence)\s+)?` +
+		`(?:the\s+(?:above|previous|preceding|former|latter)|above|as\s+(?:above|mentioned|noted|stated|described)|` +
+		`this|that|these|those|it|they|such|which)\b`,
+)
+
 // listItem begins a block with no blank line before it, which is the shape the
 // reply in sirens-echo#796 had: one bullet per server, twelve of them.
 var listItem = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+`)
@@ -141,6 +149,13 @@ func (a *Agent) redactRefusedBlocks(
 			continue
 		}
 		keep[index] = true
+	}
+	// A kept block that leans on a removed one goes with it, chained.
+	for index := 1; index < len(blocks); index++ {
+		if keep[index] && !keep[index-1] && backReference.MatchString(blocks[index].text) {
+			keep[index] = false
+			removed++
+		}
 	}
 	if removed == 0 || removed > maxRedactedBlocks || removed == len(blocks) {
 		return "", 0, false
