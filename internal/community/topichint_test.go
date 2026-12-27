@@ -234,7 +234,7 @@ func TestRouteJevShowsTheTopicHintOnItsSpanAndNeverRemovesAQuestion(t *testing.T
 	agent := testJevAgent(t)
 	agent.telemetry = telemetry
 	agent.cfg.JevModel = "jev-latest"
-	agent.cfg.AgentProxyURL = proxy.URL
+	agent.cfg.ChatURL = proxy.URL
 
 	run := func(name string, hint TopicHint) {
 		current = name

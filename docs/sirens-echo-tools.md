@@ -8,7 +8,7 @@ general-purpose describes topic scope, not mutation authority.
 
 When a definition configures MCP servers, the harness opens every session, lists each published tool,
 description, and input schema, exposes each model name as `<server>__<tool>`, sends those schemas with
-the Agent Proxy request, executes valid model-requested tools, renders each result as text, appends the
+the model request, executes valid model-requested tools, renders each result as text, appends the
 calls and results, then continues. **An empty roster skips discovery and sends no tools.** Final
 content can be an OpenAI-compatible string, text-part array, or text object.
 
@@ -22,7 +22,7 @@ grounded data the model self-corrects from **once**: an identical failed call is
 (#943).
 
 **route.jev calls its own endpoint when told to**: `SIRENS_ECHO_JEV_URL`, with `SIRENS_ECHO_JEV_API_KEY` as
-a bearer token. Unset, it calls Agent Proxy with no key.
+a bearer token. Unset, it calls the model backend with no key.
 
 **route.jev can prune a server per turn**: one Jev answers below 0.5 for loses its tools, guidance, and
 grounding from the answer's call, and a call to its tool is refused. **Only an explicit no prunes**, so a

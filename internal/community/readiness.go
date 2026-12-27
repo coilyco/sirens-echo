@@ -31,7 +31,7 @@ const (
 	readinessDependencyError readinessOutcome = "dependency_error"
 )
 
-type agentProxyReadinessResponse struct {
+type routeReadinessResponse struct {
 	Status string `json:"status"`
 	Route  string `json:"route"`
 }
@@ -43,17 +43,17 @@ func newReadinessHTTPClient(timeout time.Duration) *http.Client {
 	}
 }
 
-func agentProxyReadinessEndpoint(baseURL, logicalRoute string) (string, error) {
+func routeReadinessEndpoint(baseURL, logicalRoute string) (string, error) {
 	namespace, alias, found := strings.Cut(logicalRoute, "/")
 	if !found || strings.Contains(alias, "/") ||
 		!logicalRouteSegmentPattern.MatchString(namespace) ||
 		!logicalRouteSegmentPattern.MatchString(alias) {
-		return "", fmt.Errorf("Agent Proxy model must be a namespace/alias route")
+		return "", fmt.Errorf("chat model must be a namespace/alias route")
 	}
 	parsed, err := url.Parse(baseURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") ||
 		parsed.Host == "" || parsed.User != nil {
-		return "", fmt.Errorf("Agent Proxy URL must be an absolute HTTP URL")
+		return "", fmt.Errorf("chat URL must be an absolute HTTP URL")
 	}
 	parsed.Path = strings.TrimRight(parsed.Path, "/") + readyzPath + "/" +
 		url.PathEscape(namespace) + "/" + url.PathEscape(alias)
@@ -66,7 +66,7 @@ func agentProxyReadinessEndpoint(baseURL, logicalRoute string) (string, error) {
 // chatReadinessEndpoint picks what /readyz asks. A key means LiteLLM, which has
 // no per-route readiness, so the key's own model list stands in.
 func chatReadinessEndpoint(baseURL, logicalRoute, apiKey string) (string, error) {
-	endpoint, err := agentProxyReadinessEndpoint(baseURL, logicalRoute)
+	endpoint, err := routeReadinessEndpoint(baseURL, logicalRoute)
 	if err != nil || apiKey == "" {
 		return endpoint, err
 	}
@@ -134,7 +134,7 @@ func (a *Agent) checkRouteReadiness(ctx context.Context) readinessOutcome {
 	if a.readinessKey != "" {
 		return modelListOutcome(response.StatusCode, raw, a.readinessRoute)
 	}
-	var payload agentProxyReadinessResponse
+	var payload routeReadinessResponse
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return readinessInvalidResponse
 	}

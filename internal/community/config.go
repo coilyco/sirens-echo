@@ -94,8 +94,8 @@ var (
 	// maxToolResultBytes bounds one tool result before it re-enters the
 	// prompt. Four parallel Eco calls inflated a 6k prompt past 47k.
 	maxToolResultBytes int
-	// maxAgentProxyResponseBytes bounds one upstream completion body.
-	maxAgentProxyResponseBytes int
+	// maxChatResponseBytes bounds one upstream completion body.
+	maxChatResponseBytes int
 	// maxAssemblyPasses guards a future suffix that could grow faster than the
 	// answer shrinks. A test reaches it.
 	maxAssemblyPasses int
@@ -554,7 +554,7 @@ func knobs() []knob {
 		overridable(&maxToolFailures, "SIRENS_ECHO_TOOL_FAILURES", 3),
 		overridable(&maxDirectItems, "SIRENS_ECHO_DIRECT_ITEMS", 4),
 		overridable(&maxToolResultBytes, "SIRENS_ECHO_TOOL_RESULT_BYTES", 8*1024),
-		overridable(&maxAgentProxyResponseBytes, "SIRENS_ECHO_PROXY_RESPONSE_BYTES", 2*1024*1024),
+		overridable(&maxChatResponseBytes, "SIRENS_ECHO_PROXY_RESPONSE_BYTES", 2*1024*1024),
 		overridable(&maxAssemblyPasses, "SIRENS_ECHO_ASSEMBLY_PASSES", 8),
 		overridable(&baseCompletionTokens, "SIRENS_ECHO_BASE_COMPLETION_TOKENS", 1800),
 
@@ -815,9 +815,9 @@ var defaultRateLimitPolicy = RateLimitPolicy{
 	NotifyEvery: 5 * time.Minute,
 }
 
-// DefaultAgentProxyURL is a neutral fallback. Deployment owns the real
+// DefaultChatURL is a neutral fallback. Deployment owns the real
 // endpoint and sets AGENT_PROXY_URL.
-const DefaultAgentProxyURL = "http://agent-proxy:8080"
+const DefaultChatURL = "http://agent-proxy:8080"
 
 // DefaultOTLPEndpoint is the existing in-cluster SigNoZ collector.
 const DefaultOTLPEndpoint = "http://signoz-otel-collector.observability.svc.cluster.local:4318"
@@ -1016,11 +1016,11 @@ type Config struct {
 	// DiscordDMEnabled admits direct messages. Off by default, because a
 	// direct message has no guild moderation behind it.
 	DiscordDMEnabled bool
-	AgentProxyURL    string
-	AgentProxyModel  string
-	// AgentProxyAPIKey authenticates chat to a LiteLLM endpoint. Empty sends none.
-	AgentProxyAPIKey string
-	// AgentOrigin names this lane to Agent Proxy. See resolveAgentOrigin.
+	ChatURL          string
+	ChatModel        string
+	// ChatAPIKey authenticates chat to a LiteLLM endpoint. Empty sends none.
+	ChatAPIKey string
+	// AgentOrigin names this lane to the model backend. See resolveAgentOrigin.
 	AgentOrigin    string
 	OTLPEndpoint   string
 	HTTPListenAddr string
@@ -1034,7 +1034,7 @@ type Config struct {
 	// stage entirely: no network call, every family falls back to today's turn.
 	JevModel string
 	// JevURL and JevAPIKey send route.jev to its own endpoint. An empty URL
-	// uses AgentProxyURL, and an empty key sends none.
+	// uses ChatURL, and an empty key sends none.
 	JevURL    string
 	JevAPIKey string
 	// JevDisable names the families route.jev must not ask about, each
@@ -1214,9 +1214,9 @@ func LoadConfig() (Config, error) {
 		SlackAccessPolicyPath: strings.TrimSpace(os.Getenv("SIRENS_ECHO_SLACK_ACCESS_POLICY")),
 		DiscordChannelIDs:     splitList(os.Getenv("DISCORD_CHANNEL_ID")),
 		DiscordGuildIDs:       splitList(os.Getenv("DISCORD_GUILD_IDS")),
-		AgentProxyURL:         valueOrDefault(os.Getenv("AGENT_PROXY_URL"), DefaultAgentProxyURL),
-		AgentProxyModel:       strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
-		AgentProxyAPIKey:      strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
+		ChatURL:               valueOrDefault(os.Getenv("AGENT_PROXY_URL"), DefaultChatURL),
+		ChatModel:             strings.TrimSpace(os.Getenv("AGENT_PROXY_MODEL")),
+		ChatAPIKey:            strings.TrimSpace(os.Getenv("AGENT_PROXY_API_KEY")),
 		OTLPEndpoint:          valueOrDefault(os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"), DefaultOTLPEndpoint),
 		HTTPListenAddr:        valueOrDefault(os.Getenv("SIRENS_ECHO_HTTP_ADDR"), defaultHTTPListenAddr),
 		MCPRosterPath:         strings.TrimSpace(os.Getenv("SIRENS_ECHO_MCP_ROSTER")),
@@ -1296,7 +1296,7 @@ func LoadConfig() (Config, error) {
 	if cfg.SlackEnabled {
 		missing = append(missing, missingSlackConfig(cfg)...)
 	}
-	if cfg.AgentProxyModel == "" {
+	if cfg.ChatModel == "" {
 		missing = append(missing, "AGENT_PROXY_MODEL")
 	}
 	if cfg.DiscordQueue && cfg.JobStoreDSN == "" {

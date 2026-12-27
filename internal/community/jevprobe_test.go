@@ -45,7 +45,7 @@ func TestRouteJevQuestionCountAndLatency(t *testing.T) {
 	model := strings.TrimSpace(os.Getenv("SIRENS_ECHO_JEV_MODEL"))
 	if baseURL == "" || model == "" {
 		t.Skip("AGENT_PROXY_URL and SIRENS_ECHO_JEV_MODEL are not both set: skipping the live latency and " +
-			"single-request-acceptance measurement. Set both against a reachable Agent Proxy deployment " +
+			"single-request-acceptance measurement. Set both against a reachable model backend deployment " +
 			"to run it for real; see teable:coilyco-gaming/sirens-echo#8050 for the filed follow-up to run " +
 			"this once against a live deployment.")
 	}

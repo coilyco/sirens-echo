@@ -189,7 +189,7 @@ func TestApplyRouteAnswersDrawerFallsBackWhenNothingPassesThreshold(t *testing.T
 func TestRouteJevSplitsAtTheConfiguredThreshold(t *testing.T) {
 	agent := testJevAgent(t)
 	agent.cfg.JevModel = "jev-latest"
-	agent.cfg.AgentProxyURL = ""
+	agent.cfg.ChatURL = ""
 
 	// The two halves arrive on separate server goroutines.
 	var calls atomic.Int32
@@ -204,7 +204,7 @@ func TestRouteJevSplitsAtTheConfiguredThreshold(t *testing.T) {
 		encodeJSON(t, w, resp)
 	}))
 	defer server.Close()
-	agent.cfg.AgentProxyURL = server.URL
+	agent.cfg.ChatURL = server.URL
 
 	restore := setJevKnobsForTest(t, 0, 3) // splitAt = 3, well under the ~13 content questions alone
 	defer restore()
@@ -225,7 +225,7 @@ func TestRouteJevSplitsAtTheConfiguredThreshold(t *testing.T) {
 func TestRouteJevFallsBackWhenTheCallFails(t *testing.T) {
 	agent := testJevAgent(t)
 	agent.cfg.JevModel = "jev-latest"
-	agent.cfg.AgentProxyURL = "http://127.0.0.1:0" // nothing listens here
+	agent.cfg.ChatURL = "http://127.0.0.1:0" // nothing listens here
 
 	decision := agent.routeJev(context.Background(), TranscriptEntry{Content: "hi"}, "req-fail", false, false)
 
@@ -272,8 +272,8 @@ func setJevKnobsForTest(t *testing.T, timeoutSeconds, splitAt int) func() {
 }
 
 // The decision call used the default client, so it sent no trace context and
-// Agent Proxy opened a second trace for every turn.
-func TestTheJevCallCarriesTheTurnsTraceToAgentProxy(t *testing.T) {
+// the model backend opened a second trace for every turn.
+func TestTheJevCallCarriesTheTurnsTraceToTheBackend(t *testing.T) {
 	traceProvider := sdktrace.NewTracerProvider()
 	t.Cleanup(func() { _ = traceProvider.Shutdown(context.Background()) })
 	telemetry, err := newTelemetry(slog.New(slog.DiscardHandler), traceProvider, metricnoop.NewMeterProvider())
@@ -296,12 +296,12 @@ func TestTheJevCallCarriesTheTurnsTraceToAgentProxy(t *testing.T) {
 			ResponseStyle:   ResponseStyleSocial,
 			LocalSkillRoots: []string{filepath.Join("..", "..", ".agents", "skills", "coilyco-org")},
 		},
-		InstanceName:    "sirens-deep",
-		AgentProxyURL:   proxy.URL,
-		AgentProxyModel: "sirens-echo/deepseek",
-		JevModel:        "jev-latest",
-		HTTPListenAddr:  "127.0.0.1:0",
-		RequestTimeout:  time.Second,
+		InstanceName:   "sirens-deep",
+		ChatURL:        proxy.URL,
+		ChatModel:      "sirens-echo/deepseek",
+		JevModel:       "jev-latest",
+		HTTPListenAddr: "127.0.0.1:0",
+		RequestTimeout: time.Second,
 	}, telemetry)
 	if err != nil {
 		t.Fatalf("NewAgent: %v", err)
@@ -327,7 +327,7 @@ func TestRouteJevUsesItsOwnEndpointAndKey(t *testing.T) {
 	defer jev.Close()
 	proxy := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.URL.Path == "/v1/systemone" {
-			t.Error("route.jev called Agent Proxy although JevURL is set")
+			t.Error("route.jev called model backend although JevURL is set")
 		}
 		http.Error(writer, "unused", http.StatusServiceUnavailable)
 	}))
@@ -339,14 +339,14 @@ func TestRouteJevUsesItsOwnEndpointAndKey(t *testing.T) {
 			ResponseStyle:   ResponseStyleSocial,
 			LocalSkillRoots: []string{filepath.Join("..", "..", ".agents", "skills", "coilyco-org")},
 		},
-		InstanceName:    "sirens-deep",
-		AgentProxyURL:   proxy.URL,
-		AgentProxyModel: "sirens-echo/deepseek",
-		JevModel:        "jev-latest",
-		JevURL:          jev.URL,
-		JevAPIKey:       "sk-jev-test",
-		HTTPListenAddr:  "127.0.0.1:0",
-		RequestTimeout:  time.Second,
+		InstanceName:   "sirens-deep",
+		ChatURL:        proxy.URL,
+		ChatModel:      "sirens-echo/deepseek",
+		JevModel:       "jev-latest",
+		JevURL:         jev.URL,
+		JevAPIKey:      "sk-jev-test",
+		HTTPListenAddr: "127.0.0.1:0",
+		RequestTimeout: time.Second,
 	}, nil)
 	if err != nil {
 		t.Fatalf("NewAgent: %v", err)

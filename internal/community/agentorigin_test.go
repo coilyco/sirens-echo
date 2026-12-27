@@ -10,7 +10,7 @@ import (
 	"github.com/coilyco/sirens-echo/internal/community/systemone"
 )
 
-func TestLoadConfigNamesTheLaneToAgentProxy(t *testing.T) {
+func TestLoadConfigNamesTheLaneToTheBackend(t *testing.T) {
 	path := filepath.Join("..", "..", "agents", "echo", "definition.yaml")
 	t.Setenv("SIRENS_ECHO_DEFINITION", path)
 	useFixtureBundles(t, "ops")
@@ -34,7 +34,7 @@ func TestLoadConfigNamesTheLaneToAgentProxy(t *testing.T) {
 
 	t.Setenv("AGENT_ORIGIN", "has a space")
 	if _, err := LoadConfig(); err == nil {
-		t.Fatal("LoadConfig accepted an origin Agent Proxy would record as invalid")
+		t.Fatal("LoadConfig accepted an origin model backend would record as invalid")
 	}
 }
 

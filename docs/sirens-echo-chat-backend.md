@@ -1,10 +1,10 @@
-# Chat against Agent Proxy or LiteLLM
+# Chat against the model backend
 
 `AGENT_PROXY_URL` names the chat endpoint. `AGENT_PROXY_API_KEY` picks how it is
 spoken to (COI-4982).
 
-* **Unset.** No auth header, and `/readyz` asks Agent Proxy's
-  `/readyz/{namespace}/{alias}`.
+* **Unset.** No auth header, and `/readyz` asks the backend's
+  `/readyz/{namespace}/{alias}`, a route LiteLLM does not serve.
 * **Set.** The key goes as a bearer token, and `/readyz` looks for
   `AGENT_PROXY_MODEL` in the key's `/v1/models` list. The key needs that model
   and the `/v1/chat/completions` and `/v1/models` routes.

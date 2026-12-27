@@ -14,9 +14,9 @@ func guardFixture(t *testing.T) *IdentifierGuard {
 	t.Helper()
 	return NewIdentifierGuard(
 		Config{
-			Principal:     Principal{Handle: "coilysiren", UserID: testPrincipalID},
-			AgentProxyURL: "http://proxy-host:8080",
-			DiscordToken:  "a-discord-bot-token-long-enough-to-guard",
+			Principal:    Principal{Handle: "coilysiren", UserID: testPrincipalID},
+			ChatURL:      "http://proxy-host:8080",
+			DiscordToken: "a-discord-bot-token-long-enough-to-guard",
 		},
 		[]MCPServerDefinition{{Name: "forgejo", URL: "http://sirens-deep-forgejo-mcp:8080/mcp"}},
 	)

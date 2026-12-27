@@ -21,14 +21,14 @@ import (
 
 const testReadinessRoute = "sirens-echo/default"
 
-func TestAgentProxyReadinessEndpoint(t *testing.T) {
+func TestRouteReadinessEndpoint(t *testing.T) {
 	t.Parallel()
-	endpoint, err := agentProxyReadinessEndpoint(
+	endpoint, err := routeReadinessEndpoint(
 		"https://proxy.example/internal/?discard=true#fragment",
 		testReadinessRoute,
 	)
 	if err != nil {
-		t.Fatalf("agentProxyReadinessEndpoint: %v", err)
+		t.Fatalf("routeReadinessEndpoint: %v", err)
 	}
 	if endpoint != "https://proxy.example/internal/readyz/sirens-echo/default" {
 		t.Fatalf("endpoint = %q", endpoint)
@@ -45,7 +45,7 @@ func TestAgentProxyReadinessEndpoint(t *testing.T) {
 		test := test
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
-			if _, err := agentProxyReadinessEndpoint(test.base, test.route); err == nil {
+			if _, err := routeReadinessEndpoint(test.base, test.route); err == nil {
 				t.Fatal("expected endpoint validation error")
 			}
 		})
@@ -84,7 +84,7 @@ func TestHealthzIsMetricsOnly(t *testing.T) {
 	assertMetricAbsent(t, metrics, "sirens_echo.turns")
 }
 
-func TestReadyzCallsOnlyAgentProxyReadiness(t *testing.T) {
+func TestReadyzCallsOnlyTheRouteReadiness(t *testing.T) {
 	t.Parallel()
 	var calls atomic.Int64
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -115,7 +115,7 @@ func TestReadyzCallsOnlyAgentProxyReadiness(t *testing.T) {
 	agent.HTTPHandler().ServeHTTP(recorder, request)
 
 	if calls.Load() != 1 {
-		t.Fatalf("Agent Proxy calls = %d", calls.Load())
+		t.Fatalf("model backend calls = %d", calls.Load())
 	}
 	if recorder.Code != http.StatusOK || strings.TrimSpace(recorder.Body.String()) != `{"status":"ready"}` {
 		t.Fatalf("readiness response = %d %q", recorder.Code, recorder.Body.String())

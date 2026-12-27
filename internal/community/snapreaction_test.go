@@ -88,7 +88,7 @@ func jevAnsweringAgent(t *testing.T, answers map[string]systemone.Answer) *Agent
 	t.Cleanup(server.Close)
 	agent := silentTurnAgent(modelMustNotRun{t: t})
 	agent.cfg.JevModel = "jev-latest"
-	agent.cfg.AgentProxyURL = server.URL
+	agent.cfg.ChatURL = server.URL
 	return agent
 }
 

@@ -46,7 +46,7 @@ TestThePostgresLawTemplateSurvivesThePurgesAndARestart
 # route.jev's latency and question-count probe (teable:coilyco-gaming/sirens-echo#8050,
 # PR 1). It always measures the built question count against the real content
 # taxonomy and skill roots (that half never skips - see the log line it leaves
-# either way). The live half - one real request against Agent Proxy's
+# either way). The live half - one real request against the model backend's
 # /v1/systemone route, checking latency and whether the full batch is accepted
 # in one call rather than needing the two-parallel-requests split - needs
 # AGENT_PROXY_URL and SIRENS_ECHO_JEV_MODEL pointed at a reachable deployment,

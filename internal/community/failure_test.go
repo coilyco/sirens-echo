@@ -73,7 +73,7 @@ func TestTurnFailureNoticeNamesTheClass(t *testing.T) {
 		{
 			"deadline outranks the stage",
 			stageModel,
-			fmt.Errorf("Agent Proxy request: %w", context.DeadlineExceeded),
+			fmt.Errorf("model backend request: %w", context.DeadlineExceeded),
 			noticeTimedOut,
 		},
 	}
@@ -95,7 +95,7 @@ func TestTurnFailureNoticeNamesTheClass(t *testing.T) {
 // being ignored.
 func TestFailedTurnRepliesInsteadOfGoingSilent(t *testing.T) {
 	t.Parallel()
-	agent := failingAgent(errors.New("Agent Proxy returned HTTP 502"))
+	agent := failingAgent(errors.New("model backend returned HTTP 502"))
 	turn := &httpTurn{requestID: "failing-turn", current: TranscriptEntry{
 		Author:  "member",
 		Content: "can you create a fj issue",

@@ -56,7 +56,7 @@ numbers a deployment cannot reach. The list is generated into
 [the reference](docs/sirens-echo-tuning.md) from the table itself, and a test
 fails if a number drifts out of the file or the reference falls behind it.
 
-Deploy selects the tracked YAML definition, Agent Proxy route, Discord switch,
+Deploy selects the tracked YAML definition, model route, Discord switch,
 channel and guild scope, admission limits, and instance name. Reachability of
 `POST /v1/turn` is decided at the network layer by the deployment. See
 [tuning](docs/sirens-echo-tuning.md),

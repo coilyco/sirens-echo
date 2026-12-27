@@ -450,7 +450,7 @@ func (t *Telemetry) RecordInterruptedTurn(ctx context.Context) {
 	t.turns.Add(ctx, 1, metric.WithAttributes(attribute.String("outcome", turnOutcomeInterrupted)))
 }
 
-// RecordModelCall records one Agent Proxy round.
+// RecordModelCall records one model backend round.
 func (t *Telemetry) RecordModelCall(ctx context.Context, outcome string) {
 	t.modelCalls.Add(
 		ctx,

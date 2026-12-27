@@ -25,7 +25,7 @@ OTLP/HTTP access to the SigNoz collector, the shared rollout values and path-sco
 rollback instructions.
 
 **The deploy layer may run multiple instances from the same immutable image**, owning each instance's
-definition path, ingress switch, Agent Proxy route, namespace, tailnet identity, and telemetry name.
+definition path, ingress switch, model route, namespace, tailnet identity, and telemetry name.
 **The deployment name is a stable routing identity, not the model's domain or policy.** `Recreate`
 prevents two Gateway sessions from overlapping during a rollout. **The private tracker MCP holds the
 only tracker token** and exposes only a ClusterIP Service, with no public, tailnet, certificate, DNS, or
@@ -37,16 +37,16 @@ skillpack, or SSM parameters**.
 ## The operator gate
 
 Before raising replicas, an authorized operator confirms the private intake tracker records the selected
-Community model, stores it at `/sirens-echo/agent-proxy-model`, confirms Agent Proxy advertises it, that
+Community model, stores it at `/sirens-echo/agent-proxy-model`, confirms LiteLLM advertises it, that
 `just policy-check` verifies both response policies, and that the reviewed full-SHA image exists in
 GHCR. Then: **the tracker token exists without printing it**, only the private tracker MCP
 ExternalSecret references it, the Discord token and `#bots` identifier resolve **without printing either
 value**, Message Content is enabled with Echo limited to view, read history, and send in `#bots`, deploy
-uses exact image SHAs with its read-only pull credential, and Agent Proxy, the roster's MCP servers,
+uses exact image SHAs with its read-only pull credential, and LiteLLM, the roster's MCP servers,
 and SigNoz are reachable. **Echo receives the private MCP's ClusterIP URL but no tracker
 credential, and no secret belongs in a tracked file, shell history, issue, or chat.**
 
-**Missing SSM values fail before either workload becomes ready.** Agent Proxy, MCP, loop,
+**Missing SSM values fail before either workload becomes ready.** Model backend, MCP, loop,
 response-contract, or validation failures return a neutral retry reply, **invalid output never reaches
 Discord or the tracker**, and the pod gets no AWS credentials. **Tracker failure never makes Echo claim an
 issue exists**: the answer still posts while logs record the failed follow-through. To roll back, the
