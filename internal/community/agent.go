@@ -136,7 +136,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		BuildTransportPrompt(transportHTTP, cfg.Definition, cfg.Principal, composed, localSkillpack),
 		phrases,
 	))
-	if err := ValidateSystemPrompt(cfg.Definition, cfg.Principal, transportPrompt); err != nil {
+	if err := ValidateTransportPrompt(transportHTTP, cfg.Definition, cfg.Principal, transportPrompt); err != nil {
 		return nil, err
 	}
 	var session *discordgo.Session
