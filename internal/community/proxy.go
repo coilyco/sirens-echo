@@ -1200,6 +1200,13 @@ func (c ProxyClient) completeWithRetry(
 	return choice, err
 }
 
+func spanReasoningEffort(effort string) string {
+	if effort == "" {
+		return "default"
+	}
+	return effort
+}
+
 func (c ProxyClient) completeOnce(
 	ctx context.Context,
 	payload chatRequest,
@@ -1211,6 +1218,10 @@ func (c ProxyClient) completeOnce(
 		ctx,
 		"model.chat",
 		attribute.Int("model.round", round),
+		// On the span so a length finish reads against the budget and the
+		// effort it was asked for. Empty effort is the route's own default.
+		attribute.Int("model.max_tokens", payload.MaxTokens),
+		attribute.String("model.reasoning_effort", spanReasoningEffort(payload.ReasoningEffort)),
 	)
 	raw, err := json.Marshal(payload)
 	if err != nil {
