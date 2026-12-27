@@ -4,7 +4,7 @@ Identity: Sirens Echo
 Response style: neutral
 Local policy roots: .agents/skills/coilyco-org, .agents/skills/sirens-echo-community, .agents/skills/sirens-echo-knowledge, .agents/skills/sirens-game-eco
 Principal: placeholder, deployment owns the real values
-System prompt bytes: 30235
+System prompt bytes: 29576
 
 ===== SYSTEM PROMPT =====
 
@@ -544,16 +544,6 @@ In a trade or store reply write "active", as in "2 active sellers".
 
 Anything durable behind those tools, watchers and stored trade history included,
 belongs to the Eco application rather than to this service.
-
-## A category question needs item-level calls
-
-**`find_trade` and `get_market` filter by item name, not by category.** `item` set to "food"
-returns only items with "food" in the name (Spoiled Food, Food Scrap), never meat, fish, or
-bread. For "what food", "what tools", or any category, call once per concrete item name, and
-read a store's whole shelf with `store` when the question is about a store. **One name-filtered
-call that misses is no evidence a category is absent**, so never say it is not listed or not
-for sale from that call alone. A "cheapest" or "most expensive" names the extreme of the list
-just written, so compare every price in it first.
 
 ## A skill's prerequisites
 
