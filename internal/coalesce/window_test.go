@@ -29,6 +29,7 @@ func TestWindowClosesAtTheSpanWhenKIsNeverReached(t *testing.T) {
 	t.Parallel()
 	w := NewWindow(DefaultPolicy(), nil)
 	w.Offer(ask(1, "ana", "first", base))
+	w.Offer(ask(2, "ana", "second", base))
 	if w.Due(base.Add(DefaultWindow - time.Second)) {
 		t.Fatal("window closed before its span elapsed")
 	}
@@ -76,6 +77,7 @@ func TestAgeCapPullsTheDeadlineIn(t *testing.T) {
 	policy.WideWindow = 10 * time.Minute
 	w := NewWindow(policy, nil)
 	w.Offer(ask(1, "ana", "q", base))
+	w.Offer(ask(2, "ana", "q2", base))
 	deadline, open := w.Deadline()
 	if !open {
 		t.Fatal("window reports closed after an offer")
@@ -90,6 +92,7 @@ func TestWideningReadsTheBacklogAtWindowOpen(t *testing.T) {
 	depth := DefaultHighWater + 1
 	w := NewWindow(DefaultPolicy(), func() int { return depth })
 	w.Offer(ask(1, "ana", "q", base))
+	w.Offer(ask(2, "ana", "q2", base))
 	if w.Due(base.Add(DefaultWindow)) {
 		t.Fatal("a widened window closed at the narrow span")
 	}
@@ -104,6 +107,51 @@ func TestWideningReadsTheBacklogAtWindowOpen(t *testing.T) {
 	}
 	if w.Due(base.Add(DefaultWindow)) {
 		t.Fatal("span moved after the window opened")
+	}
+}
+
+func TestLoneAskClosesAtTheLoneWindow(t *testing.T) {
+	t.Parallel()
+	w := NewWindow(DefaultPolicy(), nil)
+	w.Offer(ask(1, "ana", "q", base))
+	if w.Due(base.Add(DefaultLoneWindow - time.Second)) {
+		t.Fatal("a lone ask closed before the lone window")
+	}
+	if !w.Due(base.Add(DefaultLoneWindow)) {
+		t.Fatalf("a lone ask with no peer waited past %s toward the %s span", DefaultLoneWindow, DefaultWindow)
+	}
+}
+
+func TestAPeerRestoresTheFullSpan(t *testing.T) {
+	t.Parallel()
+	w := NewWindow(DefaultPolicy(), nil)
+	w.Offer(ask(1, "ana", "q", base))
+	w.Offer(ask(2, "ana", "follow-up", base.Add(time.Second)))
+	if w.Due(base.Add(DefaultLoneWindow)) {
+		t.Fatal("two asks closed at the lone window")
+	}
+	if !w.Due(base.Add(DefaultWindow)) {
+		t.Fatal("two asks stayed open past the span")
+	}
+}
+
+func TestAQueuedPeerKeepsTheFullSpan(t *testing.T) {
+	t.Parallel()
+	w := NewWindow(DefaultPolicy(), func() int { return 1 })
+	w.Offer(ask(1, "ana", "q", base))
+	if w.Due(base.Add(DefaultLoneWindow)) {
+		t.Fatal("a lone ask closed early while another waited behind it")
+	}
+}
+
+func TestLoneWindowNeverOutlastsTheSpan(t *testing.T) {
+	t.Parallel()
+	policy := DefaultPolicy()
+	policy.LoneWindow = 2 * DefaultWindow
+	w := NewWindow(policy, nil)
+	w.Offer(ask(1, "ana", "q", base))
+	if !w.Due(base.Add(DefaultWindow)) {
+		t.Fatal("a lone window longer than the span held the ask past the span")
 	}
 }
 

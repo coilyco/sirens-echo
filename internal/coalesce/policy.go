@@ -17,6 +17,9 @@ const (
 	// follow-ups land in one turn without a first ask waiting on a slow one.
 	DefaultWindow = 25 * time.Second
 	DefaultBatch  = 4
+	// DefaultLoneWindow is how long a lone ask waits for a peer. Closing at once
+	// would split a member's quick follow-up, and the full span buys nothing.
+	DefaultLoneWindow = 5 * time.Second
 	// DefaultWideWindow and DefaultWideBatch coalesce harder once the backlog
 	// says the narrow window is not keeping up.
 	DefaultWideWindow = 45 * time.Second
@@ -37,6 +40,7 @@ const (
 // Policy is the coalescer's tuning, resolved once so a zero value is usable.
 type Policy struct {
 	Window     time.Duration
+	LoneWindow time.Duration
 	Batch      int
 	WideWindow time.Duration
 	WideBatch  int
@@ -50,6 +54,7 @@ type Policy struct {
 func DefaultPolicy() Policy {
 	return Policy{
 		Window:     DefaultWindow,
+		LoneWindow: DefaultLoneWindow,
 		Batch:      DefaultBatch,
 		WideWindow: DefaultWideWindow,
 		WideBatch:  DefaultWideBatch,
@@ -66,6 +71,9 @@ func (p Policy) withDefaults() Policy {
 	base := DefaultPolicy()
 	if p.Window <= 0 {
 		p.Window = base.Window
+	}
+	if p.LoneWindow <= 0 {
+		p.LoneWindow = base.LoneWindow
 	}
 	if p.Batch <= 0 {
 		p.Batch = base.Batch

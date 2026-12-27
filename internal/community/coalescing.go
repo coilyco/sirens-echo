@@ -55,6 +55,7 @@ func (a *Agent) buildCoalesceLane() {
 func coalescePolicy(requestTimeout time.Duration) coalesce.Policy {
 	return coalesce.Policy{
 		Window:     coalesceWindow,
+		LoneWindow: coalesceLoneWindow,
 		Batch:      coalesceBatch,
 		WideWindow: coalesceWideWindow,
 		WideBatch:  coalesceWideBatch,
