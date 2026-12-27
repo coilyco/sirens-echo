@@ -82,7 +82,7 @@ func main() {
 	dir := flag.String("catalog", "", "path to the catalog's docs/law-catalog directory")
 	write := flag.Bool("write", false, "store the rows instead of reporting what would change")
 	timeout := flag.Duration("timeout", 2*time.Minute, "bound on the whole run")
-	notes := flag.Bool("notes", false, "also write a summary and search phrases for each law without current ones, through AGENT_PROXY_URL, AGENT_PROXY_API_KEY and AGENT_PROXY_MODEL")
+	notes := flag.Bool("notes", false, "also write a summary and search phrases for each law without current ones, through CHAT_URL, CHAT_API_KEY and CHAT_MODEL (the AGENT_PROXY_ names still work)")
 	feedback := flag.Bool("feedback", false, "print Helped and Not it presses as tab separated rows instead of seeding")
 	flag.Parse()
 	if *feedback {
