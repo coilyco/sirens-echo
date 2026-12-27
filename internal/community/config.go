@@ -432,6 +432,9 @@ var (
 	// follow-ups share a turn without a first comment waiting on a slow one.
 	coalesceWindow time.Duration
 	coalesceBatch  int
+	// coalesceLoneWindow closes a window holding a single ask early, since no
+	// follow-up is in sight. It never lengthens the narrow window.
+	coalesceLoneWindow time.Duration
 	// The wide pair coalesces harder once the backlog says the narrow window is
 	// not keeping up.
 	coalesceWideWindow time.Duration
@@ -672,6 +675,7 @@ func knobs() []knob {
 		overridable(&coalesceCapacity, "SIRENS_ECHO_COALESCE_CAPACITY", 200),
 		overridable(&coalesceWindow, "SIRENS_ECHO_COALESCE_WINDOW", 25*time.Second),
 		overridable(&coalesceBatch, "SIRENS_ECHO_COALESCE_BATCH", 4),
+		overridable(&coalesceLoneWindow, "SIRENS_ECHO_COALESCE_LONE_WINDOW", 5*time.Second),
 		overridable(&coalesceWideWindow, "SIRENS_ECHO_COALESCE_WIDE_WINDOW", 45*time.Second),
 		overridable(&coalesceWideBatch, "SIRENS_ECHO_COALESCE_WIDE_BATCH", 8),
 		overridable(&coalesceAgeCap, "SIRENS_ECHO_COALESCE_AGE_CAP", 90*time.Second),

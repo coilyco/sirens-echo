@@ -51,21 +51,26 @@ func (w *Window) Depth() int { return len(w.pending) + w.backlog() }
 // Pending counts asks held for the next flush.
 func (w *Window) Pending() int { return len(w.pending) }
 
-// Deadline is when the window must close if no further ask arrives. The age
-// cap can pull it in, so a starved ask is never held for the whole span.
+// Deadline is when the window must close if no further ask arrives. The age cap
+// or a lone ask's shorter window can pull it in.
 func (w *Window) Deadline() (time.Time, bool) {
 	if !w.open {
 		return time.Time{}, false
 	}
 	deadline := w.openedAt.Add(w.span)
+	if w.Depth() == 1 {
+		if lone := w.openedAt.Add(w.policy.LoneWindow); lone.Before(deadline) {
+			deadline = lone
+		}
+	}
 	if promoted := w.pending[0].At.Add(w.policy.AgeCap); promoted.Before(deadline) {
 		deadline = promoted
 	}
 	return deadline, true
 }
 
-// Due reports whether the window should close now: K asks accumulated, W
-// elapsed, or an ask aged past the cap, whichever came first.
+// Due reports whether the window should close now: K asks accumulated, or the
+// deadline reached, whichever came first.
 func (w *Window) Due(now time.Time) bool {
 	if !w.open {
 		return false
