@@ -49,7 +49,7 @@ func summon(id string) interruptibleTurn {
 }
 
 // Without this the clearing tests below pass on a harness that never writes a
-// record at all. See docs/sirens-echo-execution.md.
+// record at all.
 func TestATurnMarksItselfInProgressBeforeItCallsTheModel(t *testing.T) {
 	t.Parallel()
 	log := NewMemoryTurnLog()

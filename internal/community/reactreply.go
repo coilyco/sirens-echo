@@ -231,5 +231,5 @@ func yesNoMark(route RouteDecision, reply string) (string, bool) {
 }
 
 // blankReplyReaction is the mark a turn leaves when it chose silence after a tool
-// answered. A blank reply is a failure now. See docs/sirens-echo-worklog.md.
+// answered. A blank reply is a failure now.
 const blankReplyReaction = "acknowledge"

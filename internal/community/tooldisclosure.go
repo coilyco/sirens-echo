@@ -18,7 +18,7 @@ const (
 	toolEmptyGlyph = "\U0001F4ED"
 	toolEmptyNote  = " — no results"
 	// skillReadGlyph marks a row naming the reference a skill read delivered,
-	// on both member surfaces. See docs/sirens-echo-worklog.md.
+	// on both member surfaces.
 	skillReadGlyph = "\U0001F4D6"
 )
 

@@ -6,14 +6,13 @@ import (
 )
 
 // The worklog a long turn shows: one row per tool call, resolving in place.
-// See docs/sirens-echo-worklog.md.
 
 const (
 	// worklogTitle is the running state. A member reads it as the turn being
 	// alive rather than as an answer.
 	worklogTitle = "Working on it"
 	// worklogStopped is every terminal state that is not a delivered answer.
-	// One wording for all of them. See docs/sirens-echo-worklog.md.
+	// One wording for all of them.
 	worklogStopped = "Did not finish"
 )
 
@@ -25,7 +24,7 @@ type progressRow struct {
 	outcome ToolOutcome
 	done    bool
 	// detail names what a resolved skill read delivered. Session-validated,
-	// so it is never the argument. See docs/sirens-echo-worklog.md.
+	// so it is never the argument.
 	detail string
 }
 

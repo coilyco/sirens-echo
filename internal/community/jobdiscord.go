@@ -193,7 +193,7 @@ func (p discordTurnProgress) Delete(_ context.Context, messageID string) error {
 }
 
 // WorklogAllowed reports the embed permission, which was missing from every
-// install link this estate published. See docs/sirens-echo-worklog.md.
+// install link this estate published.
 func (p discordTurnProgress) WorklogAllowed(context.Context) bool {
 	if p.session == nil || p.session.State == nil || p.session.State.User == nil {
 		return false

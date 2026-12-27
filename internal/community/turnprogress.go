@@ -59,7 +59,7 @@ type TurnProgressSink interface {
 }
 
 // worklogSink renders the richer surface. Every way it can be unavailable
-// falls back to the notice lines. See docs/sirens-echo-worklog.md.
+// falls back to the notice lines.
 type worklogSink interface {
 	WorklogAllowed(ctx context.Context) bool
 	PostWorklog(ctx context.Context, view progressView) (string, error)
@@ -239,7 +239,7 @@ func (p *turnProgress) ToolFinished(
 }
 
 // Stop marks a turn ending on something other than an answer, so Finish
-// resolves the element rather than deleting it. See docs/sirens-echo-worklog.md.
+// resolves the element rather than deleting it.
 func (p *turnProgress) Stop() {
 	if p == nil || p.sink == nil {
 		return

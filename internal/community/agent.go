@@ -45,7 +45,7 @@ type Agent struct {
 	readinessTimeout  time.Duration
 	slots             chan struct{}
 	// turns records a turn while it runs, so a roll leaves a report rather
-	// than a silence. See docs/sirens-echo-execution.md.
+	// than a silence.
 	turns TurnLog
 	// process names this run. A record carrying another run is an interruption.
 	process string
@@ -474,7 +474,7 @@ func (a *Agent) settleRestart(
 }
 
 // reportInterruptedTurns says what the last run did not finish. It runs at boot
-// because nothing reliable runs at the death. See docs/sirens-echo-execution.md.
+// because nothing reliable runs at the death.
 func (a *Agent) reportInterruptedTurns(ctx context.Context) {
 	if a.turns == nil {
 		return
@@ -746,7 +746,7 @@ func (a *Agent) admitMessage(session *discordgo.Session, message *discordgo.Mess
 	// than two. See docs/sirens-echo-admission.md.
 	a.telemetry.RecordSummon(context.Background(), string(reason), origin.Kind)
 	// Last, because a summon refused for a restart was otherwise admissible and
-	// the count should say so. See docs/sirens-echo-execution.md.
+	// the count should say so.
 	if !a.drain.enter() {
 		a.telemetry.RecordAccess(context.Background(), string(accessDeniedDraining))
 		a.onDraining(session, message)
@@ -1409,7 +1409,6 @@ func (a *Agent) runTurn(
 		turnCtx = withReadOnlyTools(turnCtx)
 	}
 	// Every ending records itself here and the defer logs the one that stood.
-	// See docs/sirens-echo-worklog.md.
 	turnCtx, ending := withTurnEnding(turnCtx)
 	// What the tools return is collected here, so a name they supplied is never
 	// delivered as a mention.
@@ -1545,7 +1544,7 @@ func (a *Agent) runTurn(
 		// The boundary mark exists for exactly this and fired on nothing.
 		reactFromContext(turnCtx, reactionRefused)
 		// The same wording every stop gets, so a block is not tellable from a
-		// failure by the element. See docs/sirens-echo-worklog.md.
+		// failure by the element.
 		stopFromContext(turnCtx)
 		blocked := turn.Reply(turnCtx, BlockResponse(verdict.Class, "", a.cfg.Principal))
 		a.clearTurnMarks(turnCtx)
@@ -1801,7 +1800,7 @@ func (a *Agent) failTurn(
 	}
 	notice := turnFailureNotice(stage, cause)
 	// Resolved rather than deleted, because an element that merely vanishes is
-	// the #137 silence wearing a costume. See docs/sirens-echo-worklog.md.
+	// the #137 silence wearing a costume.
 	stopFromContext(ctx)
 	if target, ok := turn.(reactor); ok {
 		a.react(ctx, target, reactionFailed)

@@ -20,7 +20,6 @@ const (
 )
 
 // noticeAllowed is the phrase alphabet, underscore included for tool names.
-// See docs/sirens-echo-worklog.md.
 var noticeAllowed = regexp.MustCompile(`[^a-z0-9 ,./_-]+`)
 
 // noticeShape is what every rendered notice matches. Non-ASCII icons may

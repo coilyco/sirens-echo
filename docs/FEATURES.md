@@ -97,8 +97,7 @@ The turn: [turn-stages](sirens-echo-turn-stages.md), [model-call](sirens-echo-mo
 [chat-backend](sirens-echo-chat-backend.md).
 Safety: [phrases](sirens-echo-phrases.md), [untrusted-input](sirens-echo-untrusted-input.md),
 [reasoning](sirens-echo-reasoning.md), [grounding](sirens-echo-grounding.md).
-Work: [execution](sirens-echo-execution.md), [scratchpad](sirens-echo-scratchpad.md),
-[worklog](sirens-echo-worklog.md).
+Work: [scratchpad](sirens-echo-scratchpad.md).
 Configuration: [config](sirens-echo-config.md), [tuning](sirens-echo-tuning.md).
 Telemetry: [observability](sirens-echo-observability.md).
 Testing: [testing](sirens-echo-testing.md).
