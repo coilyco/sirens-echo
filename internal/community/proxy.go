@@ -633,7 +633,7 @@ func (c ProxyClient) Complete(
 		}
 		if len(message.ToolCalls) == 0 {
 			content := strings.TrimSpace(message.Content.Text)
-			reply, contractErr := ParseReply(content)
+			reply, contractErr := ParseReplyWithin(content, executed)
 			refused := replyCheckParse
 			// A turn that produced nothing at all is what repair exists for, and
 			// it gates rather than ships: parse has nothing to send.
@@ -641,7 +641,7 @@ func (c ProxyClient) Complete(
 				contractErr = ErrReplySilent
 			}
 			if contractErr == nil {
-				if styleErr := ValidateResponseStyle(c.ResponseStyle, reply); styleErr != nil {
+				if styleErr := validateResponseStyleWithin(c.ResponseStyle, reply, executed); styleErr != nil {
 					contractErr, refused = styleErr, replyCheckResponseStyle
 				}
 			}
