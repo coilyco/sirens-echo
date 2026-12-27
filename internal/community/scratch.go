@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -118,6 +119,8 @@ type scratchSession struct {
 	scratchRoot string
 	requester   string
 	enabled     bool
+	// searches counts this turn's scratch_search calls against maxScratchSearches.
+	searches atomic.Int32
 }
 
 func (s *scratchSession) Grounding() []GroundingDocument { return nil }
@@ -245,10 +248,22 @@ func (s *scratchSession) Call(
 	case "scratch_write":
 		return s.write(scratchStringArg(arguments, "path"), scratchStringArg(arguments, "content"))
 	case "scratch_search":
+		if used := int(s.searches.Add(1)); used > maxScratchSearches {
+			return ToolResult{Text: scratchSearchLimitNotice(used - 1)}, nil
+		}
 		return s.search(scratchStringArg(arguments, "query"), scratchStringArg(arguments, "path"))
 	default:
 		return ToolResult{}, fmt.Errorf("model requested unavailable scratchpad tool %q", name)
 	}
+}
+
+// scratchSearchLimitNotice ends a search loop (COI-5347): on 12-24 a model ran
+// ten searches in a row and spent its tool rounds without answering.
+func scratchSearchLimitNotice(searched int) string {
+	return fmt.Sprintf(
+		"You already searched the scratchpad %d times this turn and it is not searched again. "+
+			"Answer from what you found, or read a file with scratch_read, or say what you could not find.",
+		searched)
 }
 
 func scratchStringArg(arguments map[string]any, key string) string {

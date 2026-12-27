@@ -28,6 +28,7 @@ per-turn seam a process-wide tool provider has**, so no tool interface changed.
 * **No unbounded read.** `scratch_search` and `scratch_read` **bound at the file rather than after it
   crosses**, each saying where it stopped so a caller continues. Bounding downstream let them answer
   131 KB and 53 KB to a 16 KB reader (#940).
+* **No search loop.** `scratch_search` runs six times a turn (`SIRENS_ECHO_SCRATCH_SEARCHES`), then answers with a stop notice, because ten searches spent a turn's rounds on 12-24 (COI-5347).
 
 The blast-radius line (#179) is drawn at credentials, infrastructure mutation, code execution or
 publication, irreversible external publication, and third-party personal data. **The scratchpad reaches
