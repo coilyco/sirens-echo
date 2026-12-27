@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,10 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
 // COI-5359: traces 4b80fe30, 4ca0d069 and 9c956876 doubled the budget and
@@ -134,5 +139,56 @@ func TestARetryThatTruncatesAgainEndsTheTurnAsBudgetSpent(t *testing.T) {
 	}
 	if got := failureCause(err); got != causeBudgetSpent {
 		t.Errorf("cause = %q, want %q", got, causeBudgetSpent)
+	}
+}
+
+// COI-718: the model span said nothing of the budget or effort it was asked
+// for, so a length finish could not be read against either.
+func TestEachModelSpanCarriesItsBudgetAndReasoningEffort(t *testing.T) {
+	t.Parallel()
+	answer := []byte(`{"choices":[{"finish_reason":"stop","message":{"content":"The Eco server is online."}}]}`)
+	server, _ := requestsSeen(t, lengthFinish(t), answer)
+	recorder := tracetest.NewSpanRecorder()
+	provider := sdktrace.NewTracerProvider()
+	provider.RegisterSpanProcessor(recorder)
+	telemetry, err := newTelemetry(
+		slog.New(slog.NewJSONHandler(io.Discard, nil)),
+		provider,
+		metricnoop.NewMeterProvider(),
+	)
+	if err != nil {
+		t.Fatalf("newTelemetry: %v", err)
+	}
+	client := ProxyClient{
+		BaseURL: server.URL, Model: "reasoning-model", AuditRole: "community",
+		Attribution: "Sirens Echo", Telemetry: telemetry,
+		HTTPClient: &http.Client{Timeout: time.Second},
+	}
+	if _, err := client.Complete(
+		context.Background(), TurnPrompt{System: "system", Message: "user"}, "request",
+	); err != nil {
+		t.Fatalf("Complete: %v", err)
+	}
+
+	var efforts []string
+	var budgets []int64
+	for _, span := range recorder.Ended() {
+		if span.Name() != "model.chat" {
+			continue
+		}
+		for _, item := range span.Attributes() {
+			switch string(item.Key) {
+			case "model.reasoning_effort":
+				efforts = append(efforts, item.Value.AsString())
+			case "model.max_tokens":
+				budgets = append(budgets, item.Value.AsInt64())
+			}
+		}
+	}
+	if len(efforts) != 2 || efforts[0] != "default" || efforts[1] != reasoningEffortLow {
+		t.Errorf("model spans carry reasoning_effort %v, want [default low]", efforts)
+	}
+	if len(budgets) != 2 || budgets[0] <= 0 || budgets[0] != budgets[1] {
+		t.Errorf("model spans carry max_tokens %v, want one positive budget twice", budgets)
 	}
 }
