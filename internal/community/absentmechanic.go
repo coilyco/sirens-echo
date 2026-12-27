@@ -81,7 +81,7 @@ func absentSubjectTerms(before string) []string {
 // term of the claimed mechanic. Naming nothing is no basis for saying absent.
 func absenceSupportedByTool(terms []string, executed []ExecutedTool) bool {
 	for _, tool := range executed {
-		if tool.Outcome != ToolOutcomeOK {
+		if tool.Outcome != ToolOutcomeOK || (tool.Original == fetchToolName && !fetchPageUsable(tool.Result)) {
 			continue
 		}
 		result := strings.ToLower(tool.Result)
@@ -153,4 +153,15 @@ func presentMechanicRefusal(reply string, executed []ExecutedTool) error {
 		}
 	}
 	return nil
+}
+
+// generalKnowledgeAdmission is a reply owning that its mechanic claim came from
+// memory, so no tool result stands behind it however many ran (COI-2064).
+var generalKnowledgeAdmission = regexp.MustCompile(
+	`(?i)\b(?:based on|from|using|relying on|going (?:off|on))\s+(?:my\s+|the\s+)?` +
+		`(?:general|prior|background|own)\s+(?:knowledge|understanding)\b`,
+)
+
+func admitsGeneralKnowledge(reply string) bool {
+	return generalKnowledgeAdmission.MatchString(reply)
 }

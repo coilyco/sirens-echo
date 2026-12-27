@@ -1,0 +1,62 @@
+package community
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+// blockedPageMarkers are the words a bot-challenge page carries instead of content.
+var blockedPageMarkers = []string{
+	"just a moment", "enable javascript and cookies", "attention required",
+	"checking your browser", "cf-chl", "cf_chl", "access denied",
+}
+
+// fetchPageUsable reports whether a "<status>\n<body>" fetch result can back a claim.
+// An error status, a challenge page or a near-empty body cannot.
+func fetchPageUsable(text string) bool {
+	head, body, _ := strings.Cut(text, "\n")
+	if status, err := strconv.Atoi(strings.TrimSpace(head)); err == nil && status >= http.StatusBadRequest {
+		return false
+	}
+	body = strings.TrimSpace(body)
+	if len(body) < minUsableFetchBody {
+		return false
+	}
+	lower := strings.ToLower(body)
+	for _, marker := range blockedPageMarkers {
+		if strings.Contains(lower, marker) {
+			return false
+		}
+	}
+	return true
+}
+
+// unusableAsked reports whether a URL already answered unusably often enough
+// that asking again is withdrawn.
+func (s *fetchSession) unusableAsked(target string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.unusable[target] >= unusableFetchRepeats
+}
+
+func (s *fetchSession) recordUnusable(target, text string) {
+	if fetchPageUsable(text) {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.unusable == nil {
+		s.unusable = map[string]int{}
+	}
+	s.unusable[target]++
+}
+
+func unusableAgainResult() ToolResult {
+	return ToolResult{
+		Text: "That page answered with an error, a challenge or nothing already this turn, and " +
+			"stays that way. Answer from what the other tools returned and say what could not be checked.",
+		IsError:  true,
+		Withdraw: true,
+	}
+}
