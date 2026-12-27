@@ -49,7 +49,7 @@ citations on purpose.**
 carrying the model's own unparsed tool-call markup is **refused rather than stripped**, because
 stripping leaves a claim to have used a tool with no call behind it, **the invented-work failure the
 grounding gates exist to catch**. It is deliberately not in `ParseReply`, which the evaluation scorer
-and the repair loop both call, **so a runtime gate there would reshape what the deployment gate and the
+(since removed) and the repair loop both call, **so a runtime gate there would reshape what the deployment gate and the
 rate pack measure**; the pattern set is still shared, so the two cannot drift.
 
 **The reports behind this were not the model claiming a tool it lacked.** They were the model describing

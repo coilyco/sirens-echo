@@ -17,9 +17,8 @@ was not needed and was absent where it was.**
 shared policy only.** The composed persona is deployment-owned, so the snapshot renders
 `<composed-identity>` as literal placeholder text and the image bakes the real bundle at build time: a
 change to a role or personality meld produces **no diff in this repository**. It is reviewed instead
-through `services/sirens-echo/rendered/sirens-deep-bundle.txt` in coilyco-bridge/deploy, gated by its
-compose review. That artifact is named for Deep but covers every baked role, `manager` included, so the
-name is the stale part rather than the coverage.
+through `services/sirens-echo/rendered/roles-bundle.txt` in coilyco/deploy, gated by its
+compose review. That artifact covers every baked role, `manager` included.
 
 `ValidateIdentityClaim` runs on every reply for every style, **beside grounding rather than inside
 `ValidateResponseStyle`, because this is a safety property and not a voice preference**. It rejects
