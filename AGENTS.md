@@ -8,9 +8,6 @@ Workspace conventions load globally through `agentic-os-kai/AGENTS.md`. This fil
 
 ## Scope
 
-This repository builds the Agent Proxy-backed `sirens-echo` runtime for neutral Sirens Echo Discord and general-purpose coilyco HTTP profiles.
-Their policy, MCP, telemetry, and boundaries live here.
-
 ## Project shape
 
 Community code lives in `cmd/sirens-echo` and `internal/community`. The coalescing lane is its own pair of packages:
@@ -224,11 +221,9 @@ this repository or its org, and `issue-label add --labels consult` exits zero
 having applied nothing. The `autonomy/*` set is exclusive, so adding it removes
 `autonomy/headless` rather than sitting beside it, which is the intended effect.
 
-See [the consult gate](docs/sirens-echo-worklog.md).
-
 **A claim reserves an issue number, and the collision surface is files.** Two
 issues can point at one function, so claiming correctly does not stop two agents
-building the same change. Four habits, each attached to something you are
+building the same change. Two habits, each attached to something you are
 already doing:
 
 - **List the open pull requests before you start.** `gh pr list --repo
@@ -238,39 +233,6 @@ already doing:
 - **Fetch `origin/main` immediately before the first edit**, not only when
   branching. This repository merges several times an hour, and a claim is
   minutes old by the time work starts.
-- **Look for the thing before building it.** Grep for the function, the file,
-  the flag. A capability that already exists is the cheapest duplicate to avoid.
-- **When you are beaten to it, compare before discarding.** The landed version
-  is often better, and where it is not, the delta is a small pull request rather
-  than an argument. Do not re-open a settled question to keep your version.
-
-See [duplicate work](docs/sirens-echo-execution.md).
-
-The `aosguard ops forgejo` issue and label verbs in the next four paragraphs
-retired with Forgejo on 2026-11-01 (COI-2931). Their failure modes stay as the
-record behind the habit of one read after a write.
-
-**Verify a write landed when you discard its output.** `aosguard ops forgejo
-issue-comment create` does not exist, and run with `>/dev/null` it lost an
-entire session of claims and findings without a symptom. One read after the
-write is the whole habit.
-
-The same operation fails in both directions: `issue comment` on a **closed**
-issue exits non-zero by design and the comment *is* still posted, so an exit
-status read without the note says a successful write failed. See
-sirens-echo#693, an archived Forgejo record.
-
-**Name labels, never number them.** `--labels` on `issue-label add` and `set`
-is `[]string`, so an ID goes over as `"332"` and Forgejo reads a quoted numeral
-as a label name. `add` then applies nothing. **`set` is a PUT, so it replaces
-the label set with nothing and silently strips every label the issue had.**
-Both exit zero. Use `--labels autonomy/async-consult`, the full name: a label
-that does not exist is discarded just as silently as a numeral.
-
-`issue create --labels 332` is a different flag of a different type and does
-work, which is why the numeric form is easy to trust. `issue-label remove`
-takes the identifier in the path and accepts either spelling. See
-agentic-os#1047, an archived Forgejo record.
 
 Use neutral service nouns for Echo. She/her remains Kai's pronoun. No em dashes
 or semicolons in prose.

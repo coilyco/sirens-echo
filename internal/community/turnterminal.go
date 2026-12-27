@@ -6,7 +6,7 @@ import (
 )
 
 // How an accepted turn ended, a closed set because a count is taken over it.
-// One is logged per turn as turn.terminal. See docs/sirens-echo-worklog.md.
+// One is logged per turn as turn.terminal.
 const (
 	// terminalReplyDelivered is words that a send returned for.
 	terminalReplyDelivered = "reply_delivered"

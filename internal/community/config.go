@@ -1182,7 +1182,7 @@ type Config struct {
 	// ExecutionSlots is how many turns run at once.
 	ExecutionSlots int
 	// ShutdownGrace is how long a restart waits for the turns already running.
-	// It has to fit the pod's kill window. See docs/sirens-echo-execution.md.
+	// It has to fit the pod's kill window.
 	ShutdownGrace time.Duration
 	RateLimit     RateLimitPolicy
 }

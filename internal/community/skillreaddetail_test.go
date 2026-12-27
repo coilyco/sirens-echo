@@ -7,7 +7,7 @@ import (
 )
 
 // A resolved skill read names the reference it delivered, and only a
-// session-validated name ever reaches a member surface. See docs/sirens-echo-worklog.md.
+// session-validated name ever reaches a member surface.
 
 func skillDetailSession(t *testing.T) ToolSession {
 	t.Helper()

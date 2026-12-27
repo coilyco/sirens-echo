@@ -6,7 +6,7 @@ import (
 )
 
 // The reply path must reject a promise of work between turns, not only the
-// deployment gate. See docs/sirens-echo-execution.md.
+// deployment gate.
 
 func TestValidateGroundingRejectsContinuingWorkClaims(t *testing.T) {
 	t.Parallel()

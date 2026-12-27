@@ -80,14 +80,14 @@ type ExecutedTool struct {
 	Arguments string
 	Result    string
 	// Server and Original are how the worklog names the same call, carried so
-	// the two member-facing surfaces agree. See docs/sirens-echo-worklog.md.
+	// the two member-facing surfaces agree.
 	Server   string
 	Original string
 	// Outcome is what the call did. Recorded here rather than derived later,
 	// because a failure is not visible from the result text.
 	Outcome ToolOutcome
 	// Detail is the session-validated display value, carried so a skill read
-	// can be named on the member surfaces. See docs/sirens-echo-worklog.md.
+	// can be named on the member surfaces.
 	Detail string
 	// ReadOnly is carried from the definition, so a turn that only read
 	// cannot claim it already answered.

@@ -18,7 +18,7 @@ import (
 )
 
 // A turn lives in the process, so a roll takes it with no trace at all. The
-// record turns that silence into a report. See docs/sirens-echo-execution.md.
+// record turns that silence into a report.
 
 // The turn outcomes, a closed set, because every one of them is a metric label.
 const (
@@ -298,7 +298,7 @@ func newProcessID() string {
 }
 
 // openTurnLog follows the store the deployment already chose rather than taking
-// a second name for one decision. See docs/sirens-echo-execution.md.
+// a second name for one decision.
 func openTurnLog(cfg Config, store JobStore) (TurnLog, error) {
 	switch backing := store.(type) {
 	case *PostgresJobStore:
