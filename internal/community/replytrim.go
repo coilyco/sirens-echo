@@ -47,3 +47,23 @@ func overrunOf(err error) (replyTooLongError, bool) {
 	var overrun replyTooLongError
 	return overrun, errors.As(err, &overrun)
 }
+
+// noticeCut marks a reply the model's own output limit ended mid-sentence.
+var noticeCut = harnessNotice("reply cut off at the model output limit")
+
+// cutAtOutputLimit drops the final block, which the model stopped inside, and
+// marks the cut. A single block is kept, since there is nothing whole to keep.
+func cutAtOutputLimit(content string) string {
+	blocks := splitReplyBlocks(content)
+	if len(blocks) > 1 {
+		blocks = blocks[:len(blocks)-1]
+	}
+	var kept strings.Builder
+	for index, block := range blocks {
+		if index > 0 {
+			kept.WriteString(block.gap)
+		}
+		kept.WriteString(block.text)
+	}
+	return kept.String() + "\n\n" + noticeCut
+}

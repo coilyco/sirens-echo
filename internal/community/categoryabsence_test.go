@@ -31,6 +31,10 @@ func TestACategoryAbsenceClaimFromOneNameFilterIsRefused(t *testing.T) {
 		"No other food is on offer.",
 		"Those two are all that is stocked, that's all.",
 		"Nothing else is for sale under food.",
+		// ff71ba2 live replays: counts and "the only one" slipped past the first wording.
+		"There are two food items for sale.",
+		"The Food Scrap at Scuba Steve's stores is the only one worth eating.",
+		"Only two items are listed under food.",
 	} {
 		err := categoryAbsenceRefusal(reply, []ExecutedTool{findTradeCall(`{"item":"food","limit":0}`)})
 		if err == nil {
@@ -126,5 +130,15 @@ func TestACategoryAbsenceClaimRetriesWithToolsOffered(t *testing.T) {
 	}
 	if !strings.Contains(result.Content, "Steve stocks") {
 		t.Errorf("reply = %q, want the answer after the shelf read", result.Content)
+	}
+}
+
+// ff71ba2 replays paired find_trade(item) with get_stores, which reads history.
+func TestGetStoresIsNotAShelfRead(t *testing.T) {
+	t.Parallel()
+	stores := ExecutedTool{Name: "eco__get_stores", Original: "get_stores", Server: "eco", Outcome: ToolOutcomeOK, Arguments: `{"limit":5}`, Result: foodFilterResult}
+	executed := []ExecutedTool{findTradeCall(`{"item":"food"}`), stores}
+	if err := categoryAbsenceRefusal("The Food Scrap is the only one worth eating.", executed); err == nil {
+		t.Error("a get_stores call lifted the block")
 	}
 }
