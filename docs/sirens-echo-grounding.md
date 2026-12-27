@@ -35,7 +35,7 @@ than the family: `grounding.invented_channel`, `grounding.claimed_action`, `grou
 `grounding.continuing_work`, `grounding.invented_version`, and `grounding.absent_mechanic`.
 
 `absent_mechanic` backs the prompt rule never to say the game lacks a mechanic. It reads `Eco has no X`,
-`Eco does not have X` and `there is no built-in X`, and refuses unless a successful tool result names a
+`Eco does not have X`, `there is no built-in X` and `X is not a standard Eco mechanic`, and refuses unless a successful tool result names a
 word of X. That proves a tool looked, not that X is absent, so a result that mentions it passes (COI-2064).
 
 ## Grounding a channel name

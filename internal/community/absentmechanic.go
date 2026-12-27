@@ -14,6 +14,24 @@ var absentMechanicClaim = regexp.MustCompile(
 		`([^.!?;,\n]{0,80})`,
 )
 
+// absentMechanicNegated is the same absence turned around: "X is not a standard
+// Eco mechanic". The mechanic X comes before the claim, not after it.
+var absentMechanicNegated = regexp.MustCompile(
+	`(?i)\b(?:is\s+not|isn['’]t|are\s+not|aren['’]t)\s+(?:a|an)\s+` +
+		`(?:(?:standard|built-in|native|vanilla|core|base)\s+)?(?:eco|game)\s+` +
+		`(?:mechanic|feature|system)s?\b`,
+)
+
+// absentSubjectEnd cuts the subject where it starts describing, and the
+// preamble words name no mechanic.
+var absentSubjectEnd = regexp.MustCompile(
+	`\b(?:tied|based|linked|related|connected|for|of|by|that|which|with|where|when|in)\b`)
+
+var absentSubjectFiller = map[string]struct{}{
+	"referring": {}, "refer": {}, "refers": {}, "meaning": {}, "means": {}, "asking": {},
+	"about": {}, "like": {}, "such": {}, "something": {}, "whether": {},
+}
+
 // absentMechanicFiller is the qualifier and category words that name no mechanic.
 var absentMechanicFiller = map[string]struct{}{
 	"built": {}, "native": {}, "game": {}, "mechanic": {}, "mechanics": {}, "system": {},
@@ -39,6 +57,24 @@ func absentMechanicTerms(tail string) []string {
 	return terms
 }
 
+// absentSubjectTerms lists the claimed mechanic's words from the clause ahead of
+// a negated claim, back to the sentence start or the last comma.
+func absentSubjectTerms(before string) []string {
+	if cut := strings.LastIndexAny(before, ".!?;\n"); cut >= 0 {
+		before = before[cut+1:]
+	}
+	if cut := strings.LastIndex(before, ","); cut >= 0 {
+		before = before[cut+1:]
+	}
+	var terms []string
+	for _, term := range absentMechanicTerms(absentSubjectEnd.Split(strings.ToLower(before), 2)[0]) {
+		if _, filler := absentSubjectFiller[term]; !filler {
+			terms = append(terms, term)
+		}
+	}
+	return terms
+}
+
 // absenceSupportedByTool reports whether a successful tool result names any
 // term of the claimed mechanic. Naming nothing is no basis for saying absent.
 func absenceSupportedByTool(terms []string, executed []ExecutedTool) bool {
@@ -60,6 +96,15 @@ func absenceSupportedByTool(terms []string, executed []ExecutedTool) bool {
 func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 	for _, match := range absentMechanicClaim.FindAllStringSubmatch(reply, -1) {
 		terms := absentMechanicTerms(match[1])
+		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckAbsentMechanic,
+				reason: "model said the game lacks a mechanic no tool result names",
+			}
+		}
+	}
+	for _, at := range absentMechanicNegated.FindAllStringIndex(reply, -1) {
+		terms := absentSubjectTerms(reply[:at[0]])
 		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
 			return checkRefusal{
 				rule:   replyCheckAbsentMechanic,
