@@ -45,8 +45,8 @@
   </div>
   <div class="banner__text">
     <h3 id="g-eco">Eco</h3>
-    <p>The deepest game in the community, with the most channels. Eco is by Strange Loop Games.</p>
-    <p>Live server pages and the price calculator: <a href="https://eco-app.coilysiren.me/">Eco server pages</a> and <a href="https://eco-gnome.coilysiren.me/">Eco price calculator</a>.</p>
+    <p>Eco has more channels here than any other game. Eco is by Strange Loop Games.</p>
+    <p>Live server pages and the price calculator: <a href="https://eco.coilyco.ai/">Eco server pages</a> and <a href="https://eco-gnome.coilysiren.me/">Eco price calculator</a>.</p>
     <p class="small">Steam header for Eco by Strange Loop Games. Used here for attribution, not our artwork.</p>
   </div>
 </section>
@@ -84,18 +84,19 @@
 
 <h2>The bots</h2>
 <ul>
-  <li><strong>Sirens Echo</strong> answers members' questions in Discord. It is a bot, not a person, and it is not staff. It handles one request at a time, does nothing between requests, and keeps a reply under 1800 characters. It can be wrong, and it says so plainly when asked.</li>
+  <li><strong>Sirens Echo</strong> answers members' questions in Discord. It is a bot, not a person, and it is not staff. It handles one request at a time, does nothing between requests, and caps a reply at 1800 characters. It can be wrong, and it says so when asked.</li>
   <li><strong>Tickets.</strong> To reach the admins, type <code>/new</code> followed by a few words in #tickets. Echo does not file tickets.</li>
 </ul>
 
 <h2>Privacy and Echo</h2>
 <p>This is what Echo does with a member's messages, taken from its own service documentation.</p>
 <ul>
-  <li><strong>What Echo sees.</strong> At most twelve recent channel messages come with a request. There is no member profile and no earlier conversation.</li>
-  <li><strong>Where the model runs.</strong> Echo's default model route resolves to the ornith:35b model served by Ollama, and the router places it on a server tower. That is what the repository documentation states. It does not describe any other route Echo could be pointed at.</li>
-  <li><strong>What Echo learns.</strong> Nothing. A correction from a member does not change later answers.</li>
+  <li><strong>What Echo sees.</strong> At most twelve recent channel messages come with a request, along with which games the member's server roles mark. There is no member profile and no earlier conversation.</li>
+  <li><strong>Where the model runs.</strong> Echo's replies are written by a model served by Ollama on a server tower. Its route lists ornith:9b first and ornith:35b as the fallback, both on that tower.</li>
+  <li><strong>What goes to an outside vendor.</strong> Before Echo answers, the text of the member's message is sent to a decision service run by an outside vendor, which helps choose how Echo answers. What that vendor keeps is not documented here.</li>
+  <li><strong>What Echo learns.</strong> A correction from a member does not change later answers.</li>
   <li><strong>What Echo keeps.</strong> Where a deployment offers a scratchpad, it is text only and separate for each requester. It is erased by the next rollout and is never a backup.</li>
-  <li><strong>What the logs hold.</strong> Logs, traces and metrics record counts and identifiers, such as how many bytes a request was and whether it succeeded. Member messages, prompts, tool payloads and replies are never logged.</li>
+  <li><strong>What the logs hold.</strong> Logs, traces and metrics record counts and identifiers, such as how many bytes a request was and whether it succeeded. Member messages, prompts, tool payloads and replies are never logged, apart from a short reason code when Echo refuses a request.</li>
   <li><strong>What an error report holds.</strong> When a turn fails, a report may be sent to an error tracker, and it carries no error text.</li>
 </ul>
 <p class="small">Echo's source code is not public.</p>
