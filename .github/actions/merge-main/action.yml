@@ -1,0 +1,8 @@
+name: merge-main
+description: On a pull request, merge the current main into the checkout, so the job tests the merge as main stands now.
+runs:
+  using: composite
+  steps:
+    - if: ${{ github.event_name == 'pull_request' }}
+      shell: bash
+      run: bash "$GITHUB_WORKSPACE/scripts/merge-main.sh"

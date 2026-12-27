@@ -74,3 +74,12 @@ A pull request's `just role-check` composes against the agentic-os commit in `ag
 upstream merge cannot turn it red with no commit here. Push to main and the nightly `role-drift` workflow
 run it against agentic-os main, which fails when a catalogue change breaks a role. The image build still
 takes main. After fixing the roles, run `just catalog-pin` and commit the new pin (COI-633).
+
+## CI tests the merge with current main
+
+A pull request's jobs check out its head and merge `origin/main` (`.github/actions/merge-main`), so each
+run tests the merge as main stands when the run starts. After every push to main, `rerun-open-prs` re-runs
+each open pull request's finished `ci` run, which merges the main that just landed. A run still queued
+takes main when its own checkout starts. `ci` takes about 2 minutes (median 119s, max 508s over 31
+successful runs on 2026-12-27), so a rerun per open pull request stays cheap. A strict repo ruleset needs
+an admin login the seat tokens lack, and it stays Kai's step if main goes red from a stale green (COI-708).

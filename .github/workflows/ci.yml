@@ -35,6 +35,10 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/merge-main
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -76,6 +80,9 @@ jobs:
       - name: catalog pin reader
         run: just catalog-pin-check
 
+      - name: rerun-open-prs script
+        run: bash scripts/rerun-open-prs-test.sh
+
       - name: job store SQL
         env:
           SIRENS_ECHO_TEST_JOB_STORE_DSN: host=localhost port=5432 user=sirens password=sirens dbname=sirens_jobs sslmode=disable
@@ -92,6 +99,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/merge-main
 
       - id: read-token
         uses: ./.github/actions/agent-compose-read-token
@@ -115,6 +126,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/merge-main
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -137,7 +152,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+      - uses: ./.github/actions/merge-main
       - uses: coilyco/.github/actions/setup-ci@b975f9dbb2a7c7dd7315f4b53dd3212c9b1e2685
         with:
           tools: just uv pre-commit
