@@ -1,0 +1,3 @@
+# The agentic-os commit a pull request's role-check composes against. Push to main and the
+# nightly run check main itself. Bump with `just catalog-pin`. COI-633
+be562d7c1b614a3a471104eebc8525d60e53a48f
