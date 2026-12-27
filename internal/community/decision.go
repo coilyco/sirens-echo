@@ -216,7 +216,10 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 			reason: "model claimed work continuing past the end of this turn",
 		}
 	}
-	return absentMechanicRefusal(masked, executed)
+	if err := absentMechanicRefusal(masked, executed); err != nil {
+		return err
+	}
+	return presentMechanicRefusal(masked, executed)
 }
 
 // channelToolName captures the channel a guardfile fixed into one message

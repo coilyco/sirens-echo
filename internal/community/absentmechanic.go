@@ -3,6 +3,7 @@ package community
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // absentMechanicClaim is the game-scoped absence the prompt already forbids
@@ -60,8 +61,9 @@ func absentMechanicTerms(tail string) []string {
 // absentSubjectTerms lists the claimed mechanic's words from the clause ahead of
 // a negated claim, back to the sentence start or the last comma.
 func absentSubjectTerms(before string) []string {
-	if cut := strings.LastIndexAny(before, ".!?;\n"); cut >= 0 {
-		before = before[cut+1:]
+	if cut := strings.LastIndexAny(before, ".!?;\n—–"); cut >= 0 {
+		_, width := utf8.DecodeRuneInString(before[cut:])
+		before = before[cut+width:]
 	}
 	if cut := strings.LastIndex(before, ","); cut >= 0 {
 		before = before[cut+1:]
@@ -109,6 +111,34 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 			return checkRefusal{
 				rule:   replyCheckAbsentMechanic,
 				reason: "model said the game lacks a mechanic no tool result names",
+			}
+		}
+	}
+	return nil
+}
+
+// presentMechanicClaim is the mirror of an absence: "the wage system is a core
+// mechanic of the game", or "Yes, Eco has wages". Plain "Eco has X" stays free.
+var presentMechanicClaim = regexp.MustCompile(
+	`(?i)\b(?:(?:is|are)\s+(?:a|an)\s+(?:core|standard|built-in|native|vanilla|base)\s+` +
+		`(?:(?:eco|game)\s+)?(?:mechanic|feature|system)s?\b)` +
+		`|\byes,?\s+(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n]{0,80})`,
+)
+
+// presentMechanicRefusal refuses a confident presence claim no successful tool
+// result names, the COI-2064 class that passed once absence was refused.
+func presentMechanicRefusal(reply string, executed []ExecutedTool) error {
+	for _, at := range presentMechanicClaim.FindAllStringSubmatchIndex(reply, -1) {
+		var terms []string
+		if at[2] >= 0 {
+			terms = absentMechanicTerms(reply[at[2]:at[3]])
+		} else {
+			terms = absentSubjectTerms(reply[:at[0]])
+		}
+		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckPresentMechanic,
+				reason: "model said the game has a core mechanic no tool result names",
 			}
 		}
 	}
