@@ -579,7 +579,8 @@ func (c ProxyClient) Complete(
 			requestTools = nil
 		}
 		effort := ""
-		if reasoningLowered {
+		// Tools withdrawn means the answer is a summary of results in hand.
+		if reasoningLowered || toolsSpent {
 			effort = reasoningEffortLow
 		}
 		payload := chatRequest{
@@ -615,6 +616,7 @@ func (c ProxyClient) Complete(
 				)
 			}
 			reasoningLowered = true
+			messages = append(messages, chatMessage{Role: "system", Content: reasoningLoweredNotice})
 			telemetry.Info(
 				ctx,
 				"model.reasoning.lowered",
@@ -755,6 +757,7 @@ func (c ProxyClient) Complete(
 			ToolCalls:        message.ToolCalls,
 		})
 		ranCalls := 0
+		withdrawTools := false
 		for _, call := range message.ToolCalls {
 			// Answered as a failed tool so the model corrects itself, where failing
 			// the turn told members the backend was down.
@@ -913,6 +916,7 @@ func (c ProxyClient) Complete(
 				)
 			}
 			lastAttempt = attempt
+			withdrawTools = withdrawTools || result.Withdraw
 			messages = append(messages, chatMessage{
 				Role: "tool",
 				// Framed here, after the bound and the spill notice, because this is
@@ -924,6 +928,11 @@ func (c ProxyClient) Complete(
 		}
 		// The budget is spent and the results are in. Ask for an answer from
 		// them rather than discarding the work. See docs/sirens-echo-tools.md.
+		if withdrawTools && !toolsSpent {
+			toolsSpent = true
+			telemetry.Info(ctx, "mcp.tool.refused.repeated", slog.Int("rounds", toolRounds))
+			messages = append(messages, chatMessage{Role: "system", Content: toolRefusedNotice})
+		}
 		if ranCalls == 0 {
 			stuckRounds++
 		} else {
@@ -1071,6 +1080,18 @@ const toolBudgetSpentNotice = "The tool budget for this turn is spent. " +
 const toolStuckNotice = "The same tool call keeps being repeated without running, so tools are " +
 	"withdrawn for the rest of this turn. Answer from the tool results already gathered, and " +
 	"say plainly what could not be determined. Do not claim a result no tool returned."
+
+// toolRefusedNotice withdraws tools from a model that asked again for a host
+// already refused. Framed as data, like toolBudgetSpentNotice.
+const toolRefusedNotice = "A source was refused twice, so tools are withdrawn for the rest of " +
+	"this turn. Answer from the tool results already gathered, and say plainly what could not " +
+	"be checked. Do not claim a result no tool returned."
+
+// reasoningLoweredNotice follows a completion that spent its budget thinking,
+// since the effort setting alone did not shorten it (COI-5973).
+const reasoningLoweredNotice = "The last attempt used its whole budget thinking and wrote no " +
+	"answer. Answer now in a few plain sentences from what is gathered, with no further " +
+	"deliberation."
 
 // maxWithdrawnAsks bounds how often a model that still asks for a withdrawn
 // tool is asked for the answer instead. See docs/sirens-echo-tools.md.
