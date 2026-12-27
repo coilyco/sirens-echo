@@ -668,6 +668,20 @@ func (c ProxyClient) Complete(
 				)
 				contractErr = nil
 			}
+			// Only a length overrun is trimmed. Every other gate keeps its refusal.
+			if overrun, over := overrunOf(contractErr); over && repairAttempts >= maxResponseRepairs {
+				if trimmed, ok := trimOverLong(content, overrun); ok && c.trimmedWithinStyle(trimmed, executed) {
+					telemetry.Info(
+						ctx,
+						"model.response.trimmed",
+						slog.Int("attempts", repairAttempts),
+						slog.Int("reply_runes", overrun.got),
+						slog.Int("limit_runes", overrun.limit),
+						slog.Int("kept_runes", runeLen(trimmed)),
+					)
+					content, contractErr = trimmed, nil
+				}
+			}
 			if contractErr != nil {
 				if repairAttempts >= maxResponseRepairs {
 					telemetry.Info(

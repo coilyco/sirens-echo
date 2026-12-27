@@ -1,0 +1,120 @@
+package community
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+)
+
+func answerBody(t *testing.T, content string) []byte {
+	t.Helper()
+	body, err := json.Marshal(map[string]any{"choices": []any{map[string]any{
+		"finish_reason": "stop", "message": map[string]any{"content": content},
+	}}})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	return body
+}
+
+func longList(items int) string {
+	lines := make([]string, items)
+	for index := range lines {
+		lines[index] = fmt.Sprintf("- Item %02d sells corn at 0.10 Credit each at the Fern Mill store", index)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// COI-3373: a repair that lands over the cap is trimmed at an item boundary
+// instead of refused.
+func TestAnOverCapReplyStillOverAfterRepairShipsTrimmedAtAnItemBoundary(t *testing.T) {
+	t.Parallel()
+	original := longList(40)
+	server, seen := requestsSeen(t, answerBody(t, original), answerBody(t, original))
+
+	got, err := completeOnce(server)
+	if err != nil {
+		t.Fatalf("an over-cap reply was refused instead of trimmed: %v", err)
+	}
+	if runeLen(got.Content) > 1800 {
+		t.Errorf("trimmed reply is %d runes, over the cap", runeLen(got.Content))
+	}
+	if !strings.HasSuffix(got.Content, noticeTrimmed) {
+		t.Error("the trimmed reply carries no notice that it is partial")
+	}
+	body := strings.TrimSuffix(got.Content, "\n\n"+noticeTrimmed)
+	kept := strings.Split(body, "\n")
+	whole := strings.Split(original, "\n")
+	if len(kept) == 0 || len(kept) >= len(whole) {
+		t.Fatalf("kept %d of %d items", len(kept), len(whole))
+	}
+	for index, line := range kept {
+		if line != whole[index] {
+			t.Fatalf("item %d was cut mid-item: %q", index, line)
+		}
+	}
+	if len(seen()) != 2 {
+		t.Errorf("model calls = %d, want the first and one repair", len(seen()))
+	}
+}
+
+func TestAnOverCapReplyFixedByRepairShipsTheRepairUntouched(t *testing.T) {
+	t.Parallel()
+	repaired := longList(5)
+	server, _ := requestsSeen(t, answerBody(t, longList(40)), answerBody(t, repaired))
+
+	got, err := completeOnce(server)
+	if err != nil {
+		t.Fatalf("Complete: %v", err)
+	}
+	if got.Content != repaired {
+		t.Errorf("content = %q, want the repaired reply untouched", got.Content)
+	}
+}
+
+func TestAnOverCapReplyWithNoWholeBlockUnderTheCapIsStillRefused(t *testing.T) {
+	t.Parallel()
+	one := "- " + strings.Repeat("corn ", 500)
+	server, _ := requestsSeen(t, answerBody(t, one), answerBody(t, one))
+
+	if _, err := completeOnce(server); !errors.Is(err, ErrResponseRepairExhausted) {
+		t.Fatalf("err = %v, want ErrResponseRepairExhausted: one item longer than the cap is never cut", err)
+	}
+}
+
+func TestANonLengthGateFailureIsStillRefusedAfterRepair(t *testing.T) {
+	t.Parallel()
+	server, _ := requestsSeen(t, answerBody(t, ""), answerBody(t, ""))
+
+	if _, err := completeOnce(server); !errors.Is(err, ErrResponseRepairExhausted) {
+		t.Fatalf("err = %v, want ErrResponseRepairExhausted for an empty reply", err)
+	}
+}
+
+func TestATrimmedReplyIsHeldToTheStyleRules(t *testing.T) {
+	t.Parallel()
+	loud := "Great find!\n" + longList(40)
+	server, _ := requestsSeen(t, answerBody(t, loud), answerBody(t, loud))
+
+	if _, err := completeOnce(server); !errors.Is(err, ErrResponseRepairExhausted) {
+		t.Fatalf("err = %v, want a refusal: the trimmed text still carries an exclamation mark", err)
+	}
+}
+
+// The notice rides in the content the post-completion checks read, so it must
+// pass every reply rule on its own.
+func TestTheTrimNoticePassesTheReplyChecks(t *testing.T) {
+	t.Parallel()
+	for name, err := range map[string]error{
+		"style":     ValidateNeutralStyle(noticeTrimmed),
+		"markup":    ValidateNoToolCallMarkup(noticeTrimmed),
+		"grounding": ValidateGrounding(noticeTrimmed, ""),
+		"identity":  ValidateIdentityClaim(noticeTrimmed, Principal{}),
+	} {
+		if err != nil {
+			t.Errorf("%s refused the trim notice: %v", name, err)
+		}
+	}
+}
