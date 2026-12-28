@@ -264,3 +264,39 @@ func TestABlockThatStandsAloneAfterTheRemovalStays(t *testing.T) {
 		t.Errorf("an independent block was removed:\n%s", kept)
 	}
 }
+
+// COI-6197, trace 43d7e8b7: the rate under a removed mechanic claim went with it.
+const bannerClaim = "The Guild Banner Tax is a vanilla Eco mechanic, not something this server overrides."
+
+func TestARateAboutARemovedClaimsTermsGoesWithIt(t *testing.T) {
+	t.Parallel()
+	reply := bannerClaim + "\n\nThe default rate is **10%** (0.1) of the total value of items in the banner.\n\n" +
+		"The relevant wiki page for this mechanic is: https://wiki.play.eco/en/index.php?title=Economy"
+	kept, blocks, ok := redact(t, reply)
+	if !ok || blocks != 2 {
+		t.Fatalf("ok=%v blocks=%d, want the claim and its rate removed:\n%s", ok, blocks, kept)
+	}
+	if strings.Contains(kept, "10%") || !strings.Contains(kept, "wiki.play.eco") {
+		t.Errorf("the rate stayed or the wiki line went:\n%s", kept)
+	}
+}
+
+func TestARateWithNoTermOfTheRemovedClaimStays(t *testing.T) {
+	t.Parallel()
+	reply := bannerClaim + "\n\nPlants regrow at 5% per day in a mild climate.\n\nThe wiki has more."
+	kept, blocks, ok := redact(t, reply)
+	if !ok || blocks != 1 || !strings.Contains(kept, "5% per day") {
+		t.Errorf("ok=%v blocks=%d, an unrelated rate was removed:\n%s", ok, blocks, kept)
+	}
+}
+
+func TestABackedClaimAndItsRateAreLeftAlone(t *testing.T) {
+	t.Parallel()
+	reply := bannerClaim + "\n\nThe default rate is **10%** (0.1) of the total value of items in the banner."
+	backed := ExecutedTool{
+		Name: "eco-game__get_civics", Outcome: ToolOutcomeOK, Result: `{"guild banner":"tax 10%"}`,
+	}
+	if err := ValidateGrounding(reply, "", backed); err != nil {
+		t.Errorf("a claim the tool named was refused: %v", err)
+	}
+}
