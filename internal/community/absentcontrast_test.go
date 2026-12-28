@@ -131,3 +131,27 @@ func TestAHedgedAbsenceAboutAPageOrURLIsNotAMechanicClaim(t *testing.T) {
 		}
 	}
 }
+
+// COI-6285, wiki 0540e94e: the contrast sat in a sentence that never said Eco.
+const contrastDeterminerSentence = "This is a player-created system, not a game-mandated wages feature."
+
+func TestAContrastTailNamingAFeatureIsGatedOnTheReply(t *testing.T) {
+	t.Parallel()
+	reply := "Eco does not have a built-in wages system. " + contrastDeterminerSentence
+	if err := ValidateGrounding(contrastDeterminerSentence+" In Eco, that is normal.", ""); err == nil {
+		t.Error("'not a game-mandated wages feature' shipped in a reply naming Eco")
+	}
+	if err := ValidateGrounding(reply, "", wagePage()); err != nil {
+		t.Errorf("a page naming wages did not back the whole reply: %v", err)
+	}
+	for _, honest := range []string{
+		contrastDeterminerSentence,
+		"They cover live state (prices, trades, progression, etc.), not rules. In Eco, that is live data.",
+		"Eco's rent is monthly, not a weekly charge.",
+		"Prices are set by stores, not by the server. In Eco, that is normal.",
+	} {
+		if err := ValidateGrounding(honest, "", fetchCall("200\n"+strings.Repeat("Stores. ", 8))); err != nil {
+			t.Errorf("%q was refused: %v", honest, err)
+		}
+	}
+}
