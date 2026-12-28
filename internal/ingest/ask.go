@@ -42,7 +42,6 @@ type Subject interface {
 	ID() string
 }
 
-// Ask is one member comment admitted for work.
 type Ask struct {
 	// Seq is assigned at ingress and is monotonic across every surface, so a
 	// flush can order by arrival without consulting a clock that may skew.
