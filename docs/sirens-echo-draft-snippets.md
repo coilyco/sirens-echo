@@ -7,9 +7,10 @@ The head of the draft is now an attribute, cut on a rune at `SIRENS_ECHO_REPLY_S
 replies run to about 2000 runes):
 
 - `draft` on `model.response.refused`, `model.response.repair`, `model.response.grounding_retry` and
-  `model.response.shipped` is the refused or quality-shipped draft as the model wrote it.
+  `model.response.shipped` is the scrubbed head of the refused or quality-shipped draft.
 - A reply that passed every check stays metadata-only in the logs (`TestRunTurn...ReplyTrace` guards it), since
   Discord already holds it.
 
-A refused draft was never posted, so it can quote a member. Read it the way the prompt is read, and cut the knob
-down to shrink what the sink holds.
+A refused draft was never posted and can quote a member, so the snippet is scrubbed before it is cut: Discord user,
+role and channel mentions and bare `@handle` become placeholders, double-quoted spans and blockquote lines become
+`[quoted]` (the tool trailer line stays), and store and item names stay since they are the evidence.
