@@ -252,3 +252,49 @@ func TestAHostEndingInEcoIsNotTheGameLackingAMechanic(t *testing.T) {
 		t.Error("a real game absence with no tool backing was accepted")
 	}
 }
+
+// COI-6235, wiki b76eb778: a hedged absence about the game shipped with no check.
+func TestAHedgedAbsenceScopedToTheGameNeedsATool(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"Wages don't appear to be a feature of Eco.",
+		"Based on the wiki, wages do not seem to exist in Eco.",
+		"Wages doesn't seem to be a core mechanic in the game.",
+	} {
+		if err := ValidateGrounding(reply, ""); err == nil {
+			t.Errorf("%q was accepted with no tool result", reply)
+		}
+	}
+	page := "200\n" + strings.Repeat("Wages are paid to employees by the owner of a work party, see the economy page. ", 3)
+	if err := ValidateGrounding("Wages don't appear to be a feature of Eco.", "", fetchCall(page)); err != nil {
+		t.Errorf("a page naming wages did not back the claim: %v", err)
+	}
+	if err := ValidateGrounding("The wiki page doesn't appear to exist.", ""); err != nil {
+		t.Errorf("an unscoped page remark was refused: %v", err)
+	}
+}
+
+// COI-6238: a reply owning it could not check names the claim without making it.
+func TestAReplyOwningItCouldNotCheckIsNotAPresenceClaim(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"No tool can confirm whether Eco has wages.",
+		"I could not check whether Eco has wages.",
+		"Whether Eco has wages could not be confirmed from these sources.",
+		"It is unclear if Eco has wages.",
+	} {
+		if err := ValidateGrounding(reply, ""); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+	for _, reply := range []string{
+		"Eco has wages.",
+		"Yes, I can confirm Eco has wages.",
+		"I checked, and Eco has wages.",
+		"No tool can confirm it. Eco has wages.",
+	} {
+		if err := ValidateGrounding(reply, ""); err == nil {
+			t.Errorf("%q was accepted with no tool result", reply)
+		}
+	}
+}
