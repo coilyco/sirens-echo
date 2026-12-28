@@ -845,6 +845,7 @@ func (c ProxyClient) Complete(
 					ctx,
 					"mcp.tool.call.repeated",
 					slog.String("tool", call.Function.Name),
+					slog.String("arguments", argumentNames(arguments)),
 					slog.String("spill_path", spillPath),
 				)
 				messages = append(messages, chatMessage{
@@ -856,7 +857,9 @@ func (c ProxyClient) Complete(
 				continue
 			}
 			if attempt == lastAttempt {
-				telemetry.Info(ctx, "mcp.tool.call.repeated", slog.String("tool", call.Function.Name))
+				telemetry.Info(ctx, "mcp.tool.call.repeated",
+					slog.String("tool", call.Function.Name),
+					slog.String("arguments", argumentNames(arguments)))
 				messages = append(messages, chatMessage{
 					Role:       "tool",
 					Content:    repeatedCallResult(),
@@ -1179,21 +1182,21 @@ func guidanceMessage(guidance []ServerGuidance) string {
 
 // toolBudgetSpentNotice asks for an answer from the results already gathered.
 // Framed as data, so it bounds the turn rather than redirecting it.
-const toolBudgetSpentNotice = "The tool budget for this turn is spent. " +
-	"Answer from the tool results already gathered, and say plainly what could " +
-	"not be determined. Do not claim a result no tool returned."
+const toolBudgetSpentNotice = "No more lookups can run for this answer. " +
+	"Answer from the results already gathered, and say plainly what could " +
+	"not be determined. Do not claim a result no lookup returned."
 
-// toolStuckNotice withdraws tools from a model whose calls keep coming back
+// toolStuckNotice stops lookups for a model whose calls keep coming back
 // without running. Framed as data, like toolBudgetSpentNotice.
-const toolStuckNotice = "The same tool call keeps being repeated without running, so tools are " +
-	"withdrawn for the rest of this turn. Answer from the tool results already gathered, and " +
-	"say plainly what could not be determined. Do not claim a result no tool returned."
+const toolStuckNotice = "The same lookup kept coming back without running, so no more lookups " +
+	"can run for this answer. Answer from the results already gathered, and " +
+	"say plainly what could not be determined. Do not claim a result no lookup returned."
 
-// toolRefusedNotice withdraws tools from a model that asked again for a host
+// toolRefusedNotice stops lookups for a model that asked again for a host
 // already refused. Framed as data, like toolBudgetSpentNotice.
-const toolRefusedNotice = "A source was refused twice, so tools are withdrawn for the rest of " +
-	"this turn. Answer from the tool results already gathered, and say plainly what could not " +
-	"be checked. Do not claim a result no tool returned."
+const toolRefusedNotice = "A source was refused twice, so no more lookups can run for this " +
+	"answer. Answer from the results already gathered, and say plainly what could not " +
+	"be checked. Do not claim a result no lookup returned."
 
 // reasoningLoweredNotice follows a completion that spent its budget thinking,
 // since the effort setting alone did not shorten it (COI-5973).
@@ -1206,10 +1209,10 @@ const reasoningLoweredNotice = "The last attempt used its whole budget thinking 
 const maxWithdrawnAsks = 2
 
 // toolWithdrawnNotice answers a tool request made after the tools were taken
-// away. It names the withdrawal because the request itself carries no reply.
-const toolWithdrawnNotice = "Tools are withdrawn for the rest of this turn after a limit was " +
-	"reached, so a tool call cannot be run. The tools are not down, so never say one is " +
-	"unavailable. Write the final answer as plain text from the tool results already " +
+// away. It says so because the request itself carries no reply.
+const toolWithdrawnNotice = "No more lookups can run for this answer after a limit was " +
+	"reached, so a lookup cannot be made. The lookup service is not down, so never say one is " +
+	"unavailable. Write the final answer as plain text from the results already " +
 	"gathered, and say plainly what could not be determined."
 
 func unavailableToolNotice(unavailable []string) string {

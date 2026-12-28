@@ -11,6 +11,7 @@ const (
 	replyCheckNone           = "none"
 	replyCheckParse          = "parse"
 	replyCheckToolCallMarkup = "tool_call_markup"
+	replyCheckToolState      = "tool_state_wording"
 	replyCheckGrounding      = "grounding"
 	replyCheckSelfAttributed = "self_attributed_claim"
 	replyCheckIdentifiers    = "identifier_disclosure"
@@ -105,6 +106,8 @@ func (a *Agent) runReplyChecks(
 		// Nothing else between the model and the member sees this, and a member
 		// reads it verbatim. See docs/sirens-echo-config.md.
 		{replyCheckToolCallMarkup, func() error { return ValidateNoToolCallMarkup(reply) }},
+		// Gates, since a member reading the harness's metering is a leak, not a style.
+		{replyCheckToolState, func() error { return ValidateNoToolStateWording(reply) }},
 		{replyCheckGrounding, func() error {
 			return validateGroundingAs(reply, prompt.Supplied(), a.cfg.SourceAliases, result.ToolCalls)
 		}},

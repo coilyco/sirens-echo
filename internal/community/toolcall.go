@@ -108,3 +108,14 @@ func dropUnboundedLimit(arguments map[string]any) bool {
 	delete(arguments, "limit")
 	return true
 }
+
+// argumentNames lists a call's argument names, sorted. Names only, since a value
+// can carry member text and the repeat is told apart by which fields it set.
+func argumentNames(arguments map[string]any) string {
+	names := make([]string, 0, len(arguments))
+	for name := range arguments {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return strings.Join(names, ",")
+}

@@ -77,14 +77,14 @@ type LimitSummarizer interface {
 }
 
 func limitSummaryNotice(cause error) string {
-	limit := "reached its tool step limit"
+	limit := "used up its lookups"
 	if errors.Is(cause, context.DeadlineExceeded) {
 		limit = "reached its time limit"
 	}
 	if errors.Is(cause, ErrBudgetExhausted) {
 		limit = "ran out of room to answer"
 	}
-	return "This turn " + limit + " and cannot continue, and no tools are available now. " +
+	return "This turn " + limit + " and cannot continue, and no lookups can run now. " +
 		"Write the message to the member directly in your own voice, with no planning first. " +
 		"Two sentences at most: what you found so far and what is still open, then that asking " +
 		"again will pick up from here. Use only the results above and invent nothing."
@@ -141,7 +141,8 @@ func (c ProxyClient) SummarizeLimit(
 				slog.Int("reply_bytes", len(text)))
 		}
 	}
-	telemetry.Info(ctx, "turn.limit.summary", slog.Int("summary_bytes", len(text)))
+	telemetry.Info(ctx, "turn.limit.summary",
+		slog.Int("summary_bytes", len(text)), slog.String("summary_head", replySnippet(text)))
 	return text, nil
 }
 
