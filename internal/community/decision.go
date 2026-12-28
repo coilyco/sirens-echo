@@ -222,8 +222,8 @@ func validateGroundingAs(
 			reason: fmt.Sprintf("model invented version %s", boundInvented(version)),
 		}
 	}
-	for _, match := range claimedAction.FindAllStringSubmatch(masked, -1) {
-		if len(match) == 2 && !actionClaimSupported(match[1], executed) {
+	for _, at := range claimedAction.FindAllStringSubmatchIndex(masked, -1) {
+		if !actionClaimSupported(masked[at[2]:at[3]], masked[at[1]:], executed) {
 			return checkRefusal{
 				rule:   replyCheckClaimedAction,
 				reason: "model claimed an action the runtime has not performed",
@@ -450,15 +450,9 @@ const (
 	trackerCloseTool   = "close_issue"
 )
 
-func actionClaimSupported(verb string, executed []ExecutedTool) bool {
-	// Looking is any completed read, so "I checked the stores" is not refused for
-	// lack of a tracker search. No other verb is a read (COI-6278).
-	if strings.EqualFold(verb, "checked") {
-		for _, tool := range executed {
-			if tool.ReadOnly && tool.Outcome != ToolOutcomeFailed {
-				return true
-			}
-		}
+func actionClaimSupported(verb, rest string, executed []ExecutedTool) bool {
+	if strings.EqualFold(verb, "checked") && checkedClaimSupported(rest, executed) {
+		return true
 	}
 	allowedSuffixes := map[string][]string{
 		"checked":   {"__" + trackerSearchTool, "__get_server_status"},
