@@ -7,10 +7,12 @@ import (
 )
 
 // absentMechanicClaim is the game-scoped absence the prompt already forbids
-// ("Eco has no built-in X"). A bare "there is no X" stays live-state.
+// ("Eco has no built-in X"), hedged or not. A bare "there is no X" stays live-state.
 var absentMechanicClaim = regexp.MustCompile(
 	`(?i)\b(?:(?:eco|the (?:base )?game|vanilla eco)\s+` +
-		`(?:has\s+no|(?:does\s+not|doesn['’]t)\s+(?:have|offer|include|support|feature)|lacks)|` +
+		`(?:has\s+no|(?:does\s+not|doesn['’]t)\s+(?:(?:appear|seem)\s+to\s+)?` +
+		`(?:have|offer|include|support|feature)|(?:appears|seems)\s+(?:not\s+to\s+` +
+		`(?:have|offer|include|support|feature)|to\s+(?:lack|have\s+no))|lacks)|` +
 		`there\s+(?:is|are)\s+no\s+(?:built-in|native|in-game|base-game))\b` +
 		`([^.!?;,\n]{0,80})`,
 )
