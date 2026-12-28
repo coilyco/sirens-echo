@@ -36,6 +36,55 @@ var backReference = regexp.MustCompile(
 		`this|that|these|those|it|they|such|which)\b`,
 )
 
+// statedRate is a percent or a rate beside a figure, what a removed claim leaned on.
+var statedRate = regexp.MustCompile(`(?i)\d\s*%|\bpercent(?:age)?\b|\brate\b[^.\n]{0,40}\d`)
+
+// claimedTerms lists the mechanic words a block's presence or absence claims name.
+func claimedTerms(text string) []string {
+	var terms []string
+	for _, at := range presentMechanicClaim.FindAllStringSubmatchIndex(text, -1) {
+		if at[2] >= 0 {
+			terms = append(terms, absentMechanicTerms(text[at[2]:at[3]])...)
+		} else {
+			terms = append(terms, absentSubjectTerms(text[:at[0]])...)
+		}
+	}
+	for _, match := range absentMechanicClaim.FindAllStringSubmatch(text, -1) {
+		terms = append(terms, absentMechanicTerms(match[1])...)
+	}
+	for _, claim := range []*regexp.Regexp{absentMechanicNegated, absentMechanicHedged} {
+		for _, at := range claim.FindAllStringIndex(text, -1) {
+			terms = append(terms, absentSubjectTerms(text[:at[0]])...)
+		}
+	}
+	return terms
+}
+
+// removeSiblingRates drops a kept block stating a rate about a removed claim's terms.
+func removeSiblingRates(blocks []replyBlock, keep []bool) int {
+	var gone []string
+	for index, block := range blocks {
+		if !keep[index] {
+			gone = append(gone, claimedTerms(block.text)...)
+		}
+	}
+	removed := 0
+	for index, block := range blocks {
+		if !keep[index] || !statedRate.MatchString(block.text) {
+			continue
+		}
+		lower := strings.ToLower(block.text)
+		for _, term := range gone {
+			if strings.Contains(lower, term) {
+				keep[index] = false
+				removed++
+				break
+			}
+		}
+	}
+	return removed
+}
+
 // listItem begins a block with no blank line before it, which is the shape the
 // reply in sirens-echo#796 had: one bullet per server, twelve of them.
 var listItem = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+`)
@@ -159,6 +208,9 @@ func (a *Agent) redactRefusedBlocks(
 			keep[index] = false
 			removed++
 		}
+	}
+	if rule == replyCheckPresentMechanic || rule == replyCheckAbsentMechanic {
+		removed += removeSiblingRates(blocks, keep)
 	}
 	if removed == 0 || removed > maxRedactedBlocks || removed == len(blocks) {
 		return "", 0, false
