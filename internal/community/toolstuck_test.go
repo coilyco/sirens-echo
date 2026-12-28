@@ -22,7 +22,7 @@ func stuckServer(t *testing.T, calls *atomic.Int32) *httptest.Server {
 		calls.Add(1)
 		withdrawn := false
 		for _, message := range body.Messages {
-			if text, ok := message.Content.(string); ok && strings.Contains(text, "keeps being repeated") {
+			if text, ok := message.Content.(string); ok && strings.Contains(text, toolStuckNotice) {
 				withdrawn = true
 			}
 		}

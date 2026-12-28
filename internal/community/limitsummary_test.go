@@ -122,7 +122,7 @@ func TestToolLimitEarnsABoundedSummaryOfTheWorkSoFar(t *testing.T) {
 	// turn ends in ErrToolRoundsExhausted with the withdrawn asks spent.
 	ctx := withTurnBudget(context.Background(), 3)
 	state := stateFor(t, withdrawnClient(server.URL), ctx, ErrToolRoundsExhausted)
-	assertBoundedSummary(t, server, state, "tool step limit")
+	assertBoundedSummary(t, server, state, "used up its lookups")
 }
 
 func TestTimeoutEarnsABoundedSummaryOfTheWorkSoFar(t *testing.T) {

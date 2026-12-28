@@ -128,7 +128,7 @@ func TestTurnBudgetExhaustionCarriesTheSpentNotice(t *testing.T) {
 		if body.ToolChoice == toolChoiceNone {
 			for _, message := range body.Messages {
 				if text, ok := message.Content.(string); ok &&
-					strings.Contains(text, "tool budget for this turn is spent") {
+					strings.Contains(text, toolBudgetSpentNotice) {
 					sawNotice.Store(true)
 				}
 			}
