@@ -16,32 +16,46 @@ var rateSentenceEnd = regexp.MustCompile(`(?:[.!?]+\s+|\n)`)
 // rateClaimRefusal refuses a sentence pairing a rate word with a figure that no
 // evidence line carries beside a rate word or a word of the claim (COI-6197).
 func rateClaimRefusal(reply, suppliedContext string, executed []ExecutedTool) error {
-	sources := []string{suppliedContext}
-	for _, tool := range executed {
-		if tool.Outcome == ToolOutcomeOK && (tool.Original != fetchToolName || fetchPageUsable(tool.Result)) {
-			sources = append(sources, tool.Result)
-		}
-	}
-	var lines []string
-	for _, source := range sources {
-		lines = append(lines, evidenceLines(source)...)
-	}
-	for _, sentence := range rateSentenceEnd.Split(reply, -1) {
-		if !rateWord.MatchString(sentence) {
-			continue
-		}
-		terms := claimTerms(sentence)
-		for _, figure := range rateFigure.FindAllString(sentence, -1) {
-			if !figureCarried(figure, terms, lines) {
-				return checkRefusal{
-					rule:   replyCheckRateClaim,
-					reason: "model stated a rate figure that no evidence line carries beside a rate word or the claim's terms",
-				}
-			}
+	if _, unbacked := rateFigureBackers(reply, suppliedContext, executed); unbacked {
+		return checkRefusal{
+			rule:   replyCheckRateClaim,
+			reason: "model stated a rate figure that no evidence line carries beside a rate word or the claim's terms",
 		}
 	}
 	return nil
 }
+
+// rateFigureBackers names what backed each rate figure, a tool or "supplied", and
+// whether any figure had no backer. The log reads it, so a stray match is traceable.
+func rateFigureBackers(reply, suppliedContext string, executed []ExecutedTool) ([]string, bool) {
+	var lines []evidenceLine
+	for _, line := range evidenceLines(suppliedContext) {
+		lines = append(lines, evidenceLine{text: line, source: "supplied"})
+	}
+	for _, tool := range executed {
+		if tool.Outcome == ToolOutcomeOK && (tool.Original != fetchToolName || fetchPageUsable(tool.Result)) {
+			for _, line := range evidenceLines(tool.Result) {
+				lines = append(lines, evidenceLine{text: line, source: tool.Name})
+			}
+		}
+	}
+	var backers []string
+	for _, sentence := range rateSentenceEnd.Split(reply, -1) {
+		if !rateWord.MatchString(sentence) {
+			continue
+		}
+		for _, at := range rateFigure.FindAllStringIndex(sentence, -1) {
+			source, ok := figureBacker(sentence[at[0]:at[1]], claimTermsAround(sentence, at[0], at[1]), lines)
+			if !ok {
+				return backers, true
+			}
+			backers = append(backers, source)
+		}
+	}
+	return backers, false
+}
+
+type evidenceLine struct{ text, source string }
 
 // evidenceUnitEnd cuts a source at a sentence, a line, or a JSON object edge.
 var evidenceUnitEnd = regexp.MustCompile(`(?:[.!?]+\s+|\n|[{}\[\]])`)
@@ -64,10 +78,29 @@ var rateGenericWord = map[string]struct{}{
 	"price": {}, "prices": {}, "sale": {}, "sales": {}, "taken": {}, "value": {}, "amount": {},
 	"total": {}, "cost": {}, "costs": {}, "item": {}, "items": {}, "player": {}, "players": {},
 	"percent": {}, "percentage": {}, "each": {}, "every": {}, "default": {}, "standard": {},
+	"likely": {}, "running": {}, "server": {}, "servers": {}, "rule": {}, "rules": {},
+	"reference": {}, "list": {}, "lists": {}, "listed": {},
 }
 
-// claimTerms are the content words of the claim sentence, rate words included,
-// so a line naming the claimed thing beside the figure can back it.
+// claimTermsAround is the content words within termWindow words of the figure, so
+// scaffolding elsewhere in the sentence cannot back it (COI-6237, trace c7d5771e).
+func claimTermsAround(sentence string, from, to int) []string {
+	// Five words each side of the figure name what it measures.
+	termWindow := 5
+	words := regexp.MustCompile(`[A-Za-z]+`)
+	before := words.FindAllString(sentence[:from], -1)
+	if len(before) > termWindow {
+		before = before[len(before)-termWindow:]
+	}
+	after := words.FindAllString(sentence[to:], -1)
+	if len(after) > termWindow {
+		after = after[:termWindow]
+	}
+	return claimTerms(strings.Join(append(before, after...), " "))
+}
+
+// claimTerms are the content words of the text, rate words included, so a line
+// naming the claimed thing beside the figure can back it.
 func claimTerms(sentence string) []string {
 	var terms []string
 	for _, word := range regexp.MustCompile(`[a-z]+`).FindAllString(strings.ToLower(sentence), -1) {
@@ -91,16 +124,16 @@ func withoutThousands(text string) string {
 	return text
 }
 
-// figureCarried matches the figure as a whole number, so 10 is not found in
+// figureBacker matches the figure as a whole number, so 10 is not found in
 // 100, on a line that also holds a rate word or a term of the claim.
-func figureCarried(figure string, terms, lines []string) bool {
+func figureBacker(figure string, terms []string, lines []evidenceLine) (string, bool) {
 	whole := regexp.MustCompile(`(?:^|[^0-9.,])` + regexp.QuoteMeta(withoutThousands(figure)) + `(?:[^0-9]|[.,][^0-9]|[.,]?$)`)
 	for _, line := range lines {
-		if whole.MatchString(line) && lineNamesTheClaim(line, terms) {
-			return true
+		if whole.MatchString(line.text) && lineNamesTheClaim(line.text, terms) {
+			return line.source, true
 		}
 	}
-	return false
+	return "", false
 }
 
 func lineNamesTheClaim(line string, terms []string) bool {

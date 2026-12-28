@@ -1637,6 +1637,11 @@ func (a *Agent) runTurn(
 			reply, redacted, err = kept, blocks, nil
 		}
 	}
+	if err == nil {
+		if backers, _ := rateFigureBackers(reply, prompt.Supplied(), result.ToolCalls); len(backers) > 0 {
+			validateSpan.SetAttributes(attribute.StringSlice("response.rate_figure.backers", backers))
+		}
+	}
 	// A quality rule annotates rather than gates: a correct answer discarded over
 	// voice is the worse outcome.
 	shipped := ""
