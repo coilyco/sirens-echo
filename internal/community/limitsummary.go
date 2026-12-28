@@ -84,9 +84,9 @@ func limitSummaryNotice(cause error) string {
 		limit = "ran out of room to answer"
 	}
 	return "This turn " + limit + " and cannot continue, and no tools are available now. " +
-		"Write one short message to the member in your own voice. Say what you checked and found so far, " +
-		"what is still open, and that asking again will pick up from here. " +
-		"Use only the results above and invent nothing."
+		"Write the message to the member directly in your own voice, with no planning first. " +
+		"Two sentences at most: what you found so far and what is still open, then that asking " +
+		"again will pick up from here. Use only the results above and invent nothing."
 }
 
 // SummarizeLimit is the single extra model call after a limit. A failure is
@@ -113,6 +113,13 @@ func (c ProxyClient) SummarizeLimit(
 		return "", err
 	}
 	text := strings.TrimSpace(choice.Message.Content.Text)
+	// Sizes only, so the share of the cap that reasoning spends is measured
+	// where the failures show it (COI-6248).
+	telemetry.Info(ctx, "turn.limit.summary.measured",
+		slog.String("finish_reason", choice.FinishReason),
+		slog.Int("reasoning_bytes", len(strings.TrimSpace(reasoningText(choice.Message.ReasoningContent)))),
+		slog.Int("content_bytes", len(text)),
+		slog.Int("max_tokens", payload.MaxTokens))
 	if text == "" {
 		return "", emptySummaryError(choice)
 	}
