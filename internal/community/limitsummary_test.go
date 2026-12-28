@@ -98,7 +98,10 @@ func assertBoundedSummary(t *testing.T, server *summaryServer, state *LimitState
 	}
 	var gathered bool
 	for _, message := range sent.Messages {
-		if message.Role == "tool" && strings.Contains(message.Content.(string), "a real observation") {
+		if message.Role == "tool" || len(message.ToolCalls) > 0 {
+			t.Errorf("the summary turn carries tool-call history: %+v", message)
+		}
+		if text, _ := message.Content.(string); message.Role == "user" && strings.Contains(text, "a real observation") {
 			gathered = true
 		}
 	}
