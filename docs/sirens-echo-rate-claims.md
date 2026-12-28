@@ -4,9 +4,11 @@
 `percent`, `%`) with a figure that no source carries (COI-6197, trace 9d561de6: a made-up guild fee and
 rate shipped through every claim-phrase check). It keys on evidence, so no wording of the claim avoids it.
 
-* **Backing** - the figure, as a whole number, occurs in a successful tool result (a usable fetch page
-  counts, a 404 does not) or in the turn's supplied text (system text, reference, context, the member's
-  message). `1,000` and `1000` are one figure, and `10` is not found inside `100`.
+* **Backing** - a figure counts only on an evidence line that also holds a rate word or a word of the
+  claim sentence. Evidence is a successful tool result (a usable fetch page counts, a 404 does not) or the
+  turn's supplied text. A line is a sentence, a text line, or a flat JSON object, so a 10 on a date, a range or
+  a row limit backs nothing (probe a1cc6a09). A table row backs its figure for its own subject only.
+  `1,000` and `1000` are one figure, and `10` is not found inside `100`.
 * **Outside it** - prices and counts, since a sentence needs a rate word. A trade answer is untouched.
 * **A rounded or derived figure is refused**, because its digits are not in the evidence. "About 10%"
   from a source saying 0.098 is a refusal, and the retry or the block cut handles it.
