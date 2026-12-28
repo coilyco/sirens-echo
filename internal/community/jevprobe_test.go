@@ -11,7 +11,7 @@ import (
 )
 
 // TestRouteJevQuestionCountAndLatency is the spec's "measure first" step. The
-// live half needs AGENT_PROXY_URL and SIRENS_ECHO_JEV_MODEL; see the allowlist entry.
+// live half needs CHAT_URL and SIRENS_ECHO_JEV_MODEL; see the allowlist entry.
 func TestRouteJevQuestionCountAndLatency(t *testing.T) {
 	agent := testJevAgent(t)
 	// A representative turn: every family with a trigger present, and a
@@ -41,10 +41,10 @@ func TestRouteJevQuestionCountAndLatency(t *testing.T) {
 		t.Errorf("built %d questions, want at least %d for this turn's configured roots", len(questions), floor)
 	}
 
-	baseURL := strings.TrimSpace(os.Getenv("AGENT_PROXY_URL"))
+	baseURL := strings.TrimSpace(os.Getenv("CHAT_URL"))
 	model := strings.TrimSpace(os.Getenv("SIRENS_ECHO_JEV_MODEL"))
 	if baseURL == "" || model == "" {
-		t.Skip("AGENT_PROXY_URL and SIRENS_ECHO_JEV_MODEL are not both set: skipping the live latency and " +
+		t.Skip("CHAT_URL and SIRENS_ECHO_JEV_MODEL are not both set: skipping the live latency and " +
 			"single-request-acceptance measurement. Set both against a reachable model backend deployment " +
 			"to run it for real; see teable:coilyco-gaming/sirens-echo#8050 for the filed follow-up to run " +
 			"this once against a live deployment.")

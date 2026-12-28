@@ -16,7 +16,8 @@ func TestLoadConfigNamesTheLaneToTheBackend(t *testing.T) {
 	useFixtureBundles(t, "ops")
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", "1024000000000000001")
-	t.Setenv("AGENT_PROXY_MODEL", "sirens-echo/default")
+	t.Setenv("CHAT_MODEL", "sirens-echo/default")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 
 	for configured, want := range map[string]string{
 		"":                 "sirens-echo/community",

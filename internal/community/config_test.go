@@ -55,7 +55,8 @@ func TestLoadConfigAllowsHTTPOnlyDeploymentWithoutDiscordSecrets(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_INSTANCE", "sirens-deep")
 	t.Setenv("DISCORD_TOKEN", "")
 	t.Setenv("DISCORD_CHANNEL_ID", "")
-	t.Setenv("AGENT_PROXY_MODEL", "sirens-echo/deepseek")
+	t.Setenv("CHAT_MODEL", "sirens-echo/deepseek")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 
 	cfg, err := LoadConfig()
 	if err != nil {
@@ -82,7 +83,8 @@ func TestLoadConfigAllowsDiscordWithChannelNeutralDefinition(t *testing.T) {
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", "1024000000000000001,1024000000000000002")
 	t.Setenv("DISCORD_GUILD_IDS", "2048000000000000001")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 
 	cfg, err := LoadConfig()
 	if err != nil {
@@ -109,7 +111,8 @@ func TestLoadConfigRejectsAHalfConfiguredPrincipal(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_FORGEJO_MCP_URL", "http://sirens-deep-forgejo-mcp:8080/mcp")
 	t.Setenv("SIRENS_ECHO_DISCORD_ENABLED", "false")
 	t.Setenv("SIRENS_ECHO_INSTANCE", "sirens-deep")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 	t.Setenv("SIRENS_ECHO_PRINCIPAL_HANDLE", "example_handle")
 	t.Setenv("SIRENS_ECHO_PRINCIPAL_USER_ID", "")
 
@@ -149,7 +152,8 @@ func TestLoadConfigRejectsChannelNamesInPlaceOfIDs(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_INSTANCE", "sirens-deep")
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", "#bots")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 
 	_, err := LoadConfig()
 	if err == nil || !strings.Contains(err.Error(), "numeric snowflakes") {
@@ -165,7 +169,8 @@ func TestLoadConfigAcceptsANonLoopbackListener(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_FORGEJO_MCP_URL", "http://sirens-deep-forgejo-mcp:8080/mcp")
 	t.Setenv("SIRENS_ECHO_DISCORD_ENABLED", "false")
 	t.Setenv("SIRENS_ECHO_INSTANCE", "sirens-deep")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 	// The bind address no longer gates startup. Reachability is decided at the
 	// network layer, so the process does not reason about it.
 	t.Setenv("SIRENS_ECHO_HTTP_ADDR", "0.0.0.0:8080")
@@ -226,10 +231,10 @@ func TestLoadConfigRequiresSelectedChatModel(t *testing.T) {
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", "1024000000000000001")
 	t.Setenv("SIRENS_ECHO_FORGEJO_MCP_URL", "http://forgejo-mcp:8080/mcp")
-	t.Setenv("AGENT_PROXY_MODEL", "")
+	t.Setenv("CHAT_MODEL", "")
 
 	_, err := LoadConfig()
-	if err == nil || !strings.Contains(err.Error(), "AGENT_PROXY_MODEL") {
+	if err == nil || !strings.Contains(err.Error(), "CHAT_MODEL") {
 		t.Fatalf("LoadConfig error = %v", err)
 	}
 }
@@ -240,7 +245,8 @@ func TestLoadConfigCarriesTheRosterPath(t *testing.T) {
 	useFixtureBundles(t, "ops")
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", "1024000000000000001")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 	t.Setenv("SIRENS_ECHO_MCP_ROSTER", "/etc/sirens-echo/mcp.json")
 
 	cfg, err := LoadConfig()
@@ -258,7 +264,8 @@ func TestLoadConfigAcceptsNoRoster(t *testing.T) {
 	useFixtureBundles(t, "ops")
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", "1024000000000000001")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 	t.Setenv("SIRENS_ECHO_MCP_ROSTER", "")
 
 	// An absent roster is a valid no-tool boundary. Echo names no server, so it

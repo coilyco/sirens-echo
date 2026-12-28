@@ -32,12 +32,12 @@ type proxyLawChat struct{ client ProxyClient }
 // verb. A bot reads the same three variables through its Config.
 func NewLawChat() (lawChat, error) {
 	cfg := Config{
-		ChatURL:    valueOrDefault(ChatEnv("URL"), DefaultChatURL),
+		ChatURL:    ChatEnv("URL"),
 		ChatAPIKey: ChatEnv("API_KEY"),
 		ChatModel:  ChatEnv("MODEL"),
 	}
-	if cfg.ChatModel == "" {
-		return nil, errors.New("CHAT_MODEL (or AGENT_PROXY_MODEL) names no chat route")
+	if cfg.ChatModel == "" || cfg.ChatURL == "" {
+		return nil, errors.New("CHAT_MODEL and CHAT_URL name no chat route")
 	}
 	return newProxyLawChat(cfg, nil, nil), nil
 }

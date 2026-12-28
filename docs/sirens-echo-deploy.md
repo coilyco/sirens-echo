@@ -37,7 +37,7 @@ skillpack, or SSM parameters**.
 ## The operator gate
 
 Before raising replicas, an authorized operator confirms the private intake tracker records the selected
-Community model, stores it at `/sirens-echo/agent-proxy-model`, confirms LiteLLM advertises it, that
+Community model, stores it at `/sirens-echo/chat-model`, confirms LiteLLM advertises it, that
 `just policy-check` verifies both response policies, and that the reviewed full-SHA image exists in
 GHCR. Then: **the tracker token exists without printing it**, only the private tracker MCP
 ExternalSecret references it, the Discord token and `#bots` identifier resolve **without printing either

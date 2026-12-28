@@ -240,7 +240,8 @@ func discordEnv(t *testing.T, channels string) {
 	t.Setenv("SIRENS_ECHO_INSTANCE", "sirens-deep")
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", channels)
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 }
 
 // Every thread reads whole, with nothing to configure. This is not a

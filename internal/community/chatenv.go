@@ -5,11 +5,7 @@ import (
 	"strings"
 )
 
-// ChatEnv reads CHAT_<suffix>, else the pre-LiteLLM AGENT_PROXY_<suffix>
-// that stays until deploy switches (COI-5922).
+// ChatEnv reads CHAT_<suffix>, the chat route's URL, key and model.
 func ChatEnv(suffix string) string {
-	if value := strings.TrimSpace(os.Getenv("CHAT_" + suffix)); value != "" {
-		return value
-	}
-	return strings.TrimSpace(os.Getenv("AGENT_PROXY_" + suffix))
+	return strings.TrimSpace(os.Getenv("CHAT_" + suffix))
 }

@@ -590,7 +590,7 @@ func TestRunTurnJoinsHistoryModelToolValidationAndReplyTrace(t *testing.T) {
 				}
 			}
 			// The last user message is exactly what the member typed, which is
-			// what agentproxy.user_message reads downstream.
+			// what a downstream reader takes as the user message.
 			if got := body.Messages[3].Content; got != "Can you check now?" {
 				t.Errorf("final user message = %#v", got)
 			}
