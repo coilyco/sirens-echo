@@ -66,3 +66,32 @@ func TestAReadDoesNotGroundAClaimToHaveChangedSomething(t *testing.T) {
 		}
 	}
 }
+
+// The contraction is the same claim, and both apostrophes are written (COI-6288).
+func TestAContractedClaimIsCheckedLikeTheFullForm(t *testing.T) {
+	t.Parallel()
+	stores := read("get_stores", ToolOutcomeOK)
+	for _, apostrophe := range []string{"'", "’"} {
+		have := "I" + apostrophe + "ve"
+		for _, probe := range []struct {
+			reply    string
+			executed []ExecutedTool
+			refused  bool
+		}{
+			{have + " checked the stores so far.", []ExecutedTool{stores}, false},
+			{have + " checked the wiki.", []ExecutedTool{stores}, true},
+			{"So far " + have + " checked 9 stores.", nil, true},
+			{have + " filed an issue for the store list.", []ExecutedTool{stores}, true},
+			{have + " just closed the issue.", []ExecutedTool{stores}, true},
+		} {
+			err := ValidateGrounding(probe.reply, "", probe.executed...)
+			var refusal checkRefusal
+			if probe.refused && (!errors.As(err, &refusal) || refusal.rule != replyCheckClaimedAction) {
+				t.Errorf("%q: err = %v, want the claimed_action refusal", probe.reply, err)
+			}
+			if !probe.refused && err != nil {
+				t.Errorf("%q was refused: %v", probe.reply, err)
+			}
+		}
+	}
+}
