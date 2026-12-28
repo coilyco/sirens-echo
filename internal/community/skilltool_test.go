@@ -152,3 +152,16 @@ func TestARootWithNothingFetchableOffersNoTool(t *testing.T) {
 		t.Error("a tool with nothing to serve accepted a call")
 	}
 }
+
+// COI-6236, trace 3605373c: a reply emptied after read_skill ended as silence.
+func TestAnEmptyReplyAfterOnlyReadingASkillIsNotChosenSilence(t *testing.T) {
+	t.Parallel()
+	tools := skillTool(t).Tools()
+	if len(tools) != 1 || !tools[0].ReadOnly {
+		t.Fatalf("read_skill is not marked read-only: %+v", tools)
+	}
+	read := ExecutedTool{Name: skillToolName, Outcome: ToolOutcomeOK, ReadOnly: tools[0].ReadOnly}
+	if !blankForCaller("", []ExecutedTool{read}) {
+		t.Error("an empty reply after only a skill read counted as the agent having spoken")
+	}
+}
