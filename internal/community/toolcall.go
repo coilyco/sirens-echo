@@ -62,6 +62,14 @@ func repeatedCallResult() string {
 		"previous tool message. Use a different call or answer with what you have."
 }
 
+// spilledCallResult names the file, since the previous tool message is only the
+// cut and sending the model back to it kept the loop going (COI-6242).
+func spilledCallResult(path string) string {
+	return "This exact call already ran and its result was cut at the bound, so it was not run " +
+		"again and would return the same cut. The full result is saved to " + path + ". " +
+		"Read it with scratch_read, search it with scratch_search, or call with narrower arguments."
+}
+
 // toolCallCapResult answers a call past the per-tool cap without running it.
 func toolCallCapResult(tool string) string {
 	return "This turn already used " + tool + " as often as it may, and tools are withdrawn now. " +

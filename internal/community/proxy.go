@@ -551,6 +551,9 @@ func (c ProxyClient) Complete(
 	// The last call run and its result. Only a back-to-back repeat is answered
 	// without running, since any call between could have changed state.
 	lastAttempt := ""
+	// A saved call's repeat gets the file's path, not a rerun (COI-6242).
+	// A call that may have changed state empties it.
+	spilledCalls := map[string]string{}
 	callsByTool := map[string]int{}
 	// spills numbers saved results so a second call to one tool cannot overwrite
 	// what the first one saved.
@@ -837,6 +840,21 @@ func (c ProxyClient) Complete(
 				telemetry.Info(ctx, "mcp.tool.limit.unbounded.dropped", slog.String("tool", definition.Original))
 			}
 			attempt := callKey(call.Function.Name, arguments)
+			if spillPath, saved := spilledCalls[attempt]; saved {
+				telemetry.Info(
+					ctx,
+					"mcp.tool.call.repeated",
+					slog.String("tool", call.Function.Name),
+					slog.String("spill_path", spillPath),
+				)
+				messages = append(messages, chatMessage{
+					Role:       "tool",
+					Content:    spilledCallResult(spillPath),
+					ToolCallID: call.ID,
+					Name:       call.Function.Name,
+				})
+				continue
+			}
 			if attempt == lastAttempt {
 				telemetry.Info(ctx, "mcp.tool.call.repeated", slog.String("tool", call.Function.Name))
 				messages = append(messages, chatMessage{
@@ -884,6 +902,11 @@ func (c ProxyClient) Complete(
 			reactFromContext(toolCtx, reactionTool)
 			calledAt := time.Now()
 			ranCalls++
+			// Before the call, so what it saves below is the one thing kept. A tool
+			// that is not read-only may have changed what a saved result describes.
+			if !definition.ReadOnly && definition.Server != scratchServer {
+				clear(spilledCalls)
+			}
 			result, err := toolSession.Call(toolCtx, call.Function.Name, arguments)
 			elapsed := time.Since(calledAt)
 			if err != nil {
@@ -971,6 +994,7 @@ func (c ProxyClient) Complete(
 				)
 				if spilled != "" {
 					reinjected += "\n" + fmt.Sprintf(spillNotice, len(result.Text), spilled)
+					spilledCalls[attempt] = spilled
 					spills++
 				}
 				telemetry.Info(
@@ -1048,10 +1072,12 @@ type reservedWriter interface {
 // leaves refetching the same window a rational move.
 const truncationNotice = "\n[truncated by the runtime, %d of %d bytes delivered]"
 
-// spillNotice tells the model where the rest of a result went. Without it a
-// trimmed result reads as the whole result.
-const spillNotice = "[full %d byte result saved to %s, read it with " +
-	"scratch_read or search it with scratch_search]"
+// spillNotice says the result is cut, where the rest went, and that asking again
+// returns the same cut. A bare pointer let the model ask again (COI-6242).
+const spillNotice = "[this result is cut. The full %d byte result is saved to %s. " +
+	"Calling this tool again with the same arguments returns the same cut. Read the " +
+	"file with scratch_read, search it with scratch_search, or call again with " +
+	"narrower arguments]"
 
 // spillToolResult saves a trimmed result to the requester's scratchpad and
 // returns the path it took. An empty return means nothing was saved.
