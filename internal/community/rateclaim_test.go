@@ -95,3 +95,60 @@ func TestOnlyTheBlockWithTheUnbackedRateIsRedacted(t *testing.T) {
 		t.Errorf("ok=%v blocks=%d:\n%s", ok, blocks, kept)
 	}
 }
+
+func skillResult(text string) []ExecutedTool {
+	return []ExecutedTool{{Name: "skills__read_skill", Outcome: ToolOutcomeOK, Result: text}}
+}
+
+// COI-6197, probe a1cc6a09: a 10 on a date, a range or a row limit is not a rate.
+func TestAFigureOnLinesNamingNeitherARateNorTheClaimBacksNothing(t *testing.T) {
+	t.Parallel()
+	skill := skillResult("Eco guide\\nUpdated 2026-12-10\\nRank 1-10 by price\\nReturn at most 10 rows per query")
+	if rateRefusal(t, "Rate: 10% of the sale price is taken as tax.", "", skill...) == nil {
+		t.Error("a 10 on unrelated lines backed a rate")
+	}
+	draft := "The Guild Banner Tax is a vanilla Eco mechanic.\\n\\nRate: 10% of the sale price is taken as tax.\\n\\n" +
+		"The Sirens server does not override this setting."
+	agent := redactor()
+	result := CompletionResult{ToolCalls: skill}
+	_, rule, err := agent.runReplyChecks(draft, TurnPrompt{}, result)
+	if err == nil {
+		t.Fatal("the draft was accepted")
+	}
+	if kept, _, _ := agent.redactRefusedBlocks(draft, rule, TurnPrompt{}, result); strings.Contains(kept, "10%") {
+		t.Errorf("the unbacked rate shipped:\\n%s", kept)
+	}
+}
+
+func TestASkillLineThatStatesTheRateBacksIt(t *testing.T) {
+	t.Parallel()
+	skill := skillResult("Eco guide\\nGuild tax rate: 10%\\nReturn at most 3 rows per query")
+	if err := rateRefusal(t, "Rate: 10% of the sale price is taken as tax.", "", skill...); err != nil {
+		t.Errorf("a line stating the rate was refused: %v", err)
+	}
+}
+
+// A table row backs its figure when it names the claim's subject, and does not
+// when it is another item's row, because the row is the unit of evidence.
+func TestATableRowBacksAFigureOnlyForItsOwnSubject(t *testing.T) {
+	t.Parallel()
+	table := skillResult("| item | stock |\\n| Guild Store | 10 |\\n| Wheat | 7 |")
+	if err := rateRefusal(t, "The Guild Store takes a 10 percent fee.", "", table...); err != nil {
+		t.Errorf("the row naming the subject was refused: %v", err)
+	}
+	other := skillResult("| item | stock |\\n| Wheat | 10 |")
+	if rateRefusal(t, "The Guild Store takes a 10 percent fee.", "", other...) == nil {
+		t.Error("another item's row backed the figure")
+	}
+}
+
+func TestAFlatJSONObjectIsOneLineOfEvidence(t *testing.T) {
+	t.Parallel()
+	data := skillResult(`{"limit":10,"name":"rows"},{"name":"Guild Banner","rate":0.05}`)
+	if rateRefusal(t, "The tax is 10%.", "", data...) == nil {
+		t.Error("a 10 in a row limit backed a tax")
+	}
+	if err := rateRefusal(t, "The Guild Banner rate is 0.05.", "", data...); err != nil {
+		t.Errorf("the object stating the rate was refused: %v", err)
+	}
+}
