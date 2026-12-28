@@ -252,12 +252,14 @@ func (c ProxyClient) budget() ModelBudget { return c.Budget.resolved() }
 // chatRequest names no response_format. The reply contract is plain text, so a
 // JSON completion would reach the member as a serialized object.
 type chatRequest struct {
-	Model       string        `json:"model"`
-	Messages    []chatMessage `json:"messages"`
-	Tools       []chatTool    `json:"tools,omitempty"`
-	Stream      bool          `json:"stream"`
-	Temperature float64       `json:"temperature"`
-	MaxTokens   int           `json:"max_tokens"`
+	Model    string        `json:"model"`
+	Messages []chatMessage `json:"messages"`
+	Tools    []chatTool    `json:"tools,omitempty"`
+	// "none" on repair and spent rounds, with the same tools block. See toolchoice.go.
+	ToolChoice  any     `json:"tool_choice,omitempty"`
+	Stream      bool    `json:"stream"`
+	Temperature float64 `json:"temperature"`
+	MaxTokens   int     `json:"max_tokens"`
 	// Empty on every request but the retry after a truncated completion.
 	ReasoningEffort string       `json:"reasoning_effort,omitempty"`
 	Metadata        chatMetadata `json:"metadata"`
@@ -568,7 +570,7 @@ func (c ProxyClient) Complete(
 	maxModelCalls := budget.ToolRounds + maxResponseRepairs + 1 + 1 + maxWithdrawnAsks + 1
 	// One retry with tools still offered, for a mechanic claim made before any tool ran.
 	groundingRetried := false
-	withdrawnAsks := 0
+	withdrawnAsks, discarded := 0, 0
 	kind := roundKindInitial
 	// Shared with every other completion this turn makes, so a turn cannot
 	// restart the ceiling above by asking a second time.
@@ -582,9 +584,9 @@ func (c ProxyClient) Complete(
 			messages = append(messages, chatMessage{Role: "system", Content: toolBudgetSpentNotice})
 		}
 		turn.spend()
-		requestTools := tools
+		var toolChoice any
 		if repairAttempts > 0 || toolsSpent {
-			requestTools = nil
+			toolChoice = toolChoiceFor(tools)
 		}
 		effort := ""
 		// Tools withdrawn means the answer is a summary of results in hand.
@@ -592,9 +594,10 @@ func (c ProxyClient) Complete(
 			effort = reasoningEffortLow
 		}
 		payload := chatRequest{
-			Model:    c.Model,
-			Messages: messages,
-			Tools:    requestTools,
+			Model:      c.Model,
+			Messages:   messages,
+			Tools:      tools,
+			ToolChoice: toolChoice,
 			// Heartbeats have nowhere to go on a non-streaming request, so the
 			// idle timeout needs this. See docs/sirens-echo-model-call.md.
 			Stream:      true,
@@ -636,11 +639,14 @@ func (c ProxyClient) Complete(
 			continue
 		}
 		message := choice.Message
-		if repairAttempts > 0 && len(message.ToolCalls) > 0 {
-			return CompletionResult{}, fmt.Errorf(
-				"model backend returned a tool call during response repair: %w",
-				ErrRepairToolCall,
-			)
+		if (repairAttempts > 0 || toolsSpent) && len(message.ToolCalls) > 0 {
+			discarded += len(message.ToolCalls)
+			spanDiscardedToolCalls(ctx, kind, discarded)
+			telemetry.Info(ctx, "model.tool_calls.discarded", slog.String("round", kind), slog.Int("calls", len(message.ToolCalls)))
+			// A repair round takes the text it returned, and a spent round is asked again below.
+			if repairAttempts > 0 {
+				message.ToolCalls = nil
+			}
 		}
 		if len(message.ToolCalls) == 0 {
 			content := strings.TrimSpace(message.Content.Text)
