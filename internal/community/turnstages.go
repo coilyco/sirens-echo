@@ -41,6 +41,7 @@ const (
 	replyCheckCategoryAbsence = replyCheckGrounding + ".category_absence"
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
 	replyCheckSuperlative     = replyCheckGrounding + ".superlative"
+	replyCheckRateClaim       = replyCheckGrounding + ".rate_claim"
 	// replyCheckSuperlativeUnsourced has no count to retry for: a truncated read lost it.
 	replyCheckSuperlativeUnsourced = replyCheckGrounding + ".superlative_unsourced"
 )
@@ -126,7 +127,7 @@ func groundingRetryRefusal(err error, executed []ExecutedTool) bool {
 		return false
 	}
 	switch refusal.rule {
-	case replyCheckAbsentMechanic, replyCheckPresentMechanic:
+	case replyCheckAbsentMechanic, replyCheckPresentMechanic, replyCheckRateClaim:
 		return len(executed) == 0
 	case replyCheckCategoryAbsence, replyCheckSuperlative:
 		return true
@@ -149,6 +150,11 @@ func groundingRetryPrompt(refused error) string {
 			"back (" + refused.Error() + "). Read the field that answers it: byStore for the most items, " +
 			"the lowest price row for cheapest, atStoreQuantity for stock at a store. Call find_trade " +
 			"again if that field was not read. If it still does not show it, drop the claim."
+	}
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckRateClaim {
+		return "The reply states a rate or percent that no tool result names (" + refused.Error() +
+			"). Call a tool that could confirm it, such as a wiki fetch, then answer from the result. " +
+			"If no tool can, say the figure could not be checked and give no figure."
 	}
 	return "No tool result backs the claim about a game mechanic (" + refused.Error() +
 		"). Call a tool that could confirm it, then answer from the result. " +

@@ -249,6 +249,9 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 	if err := presentMechanicRefusal(masked, backing); err != nil {
 		return err
 	}
+	if err := rateClaimRefusal(masked, suppliedContext, executed); err != nil {
+		return err
+	}
 	if err := categoryAbsenceRefusal(masked, executed); err != nil {
 		return err
 	}
