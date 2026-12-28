@@ -6,6 +6,27 @@ import (
 	"unicode/utf8"
 )
 
+var (
+	addressTail    = regexp.MustCompile(`(?i)^\s*(?:at|on|in|under)\s+(?:that|this|the|those)?\s*(?:url|address|link|page|path|site)\b`)
+	addressContext = regexp.MustCompile(`(?i)\b(?:url|address|link|page|path|site|404|not found)\b`)
+)
+
+// hedgedAboutAddress reports a "may not exist" said about a page or URL, which is
+// the fetch notice's own wording and claims nothing of the game (COI-6263).
+func hedgedAboutAddress(reply string, at []int, terms []string) bool {
+	if addressTail.MatchString(reply[at[1]:]) {
+		return true
+	}
+	if len(terms) > 0 {
+		return false
+	}
+	before := reply[:at[0]]
+	if cut := strings.LastIndexAny(before, "\n"); cut >= 0 {
+		before = before[cut:]
+	}
+	return addressContext.MatchString(before)
+}
+
 // absentMechanicClaim is the game-scoped absence the prompt already forbids
 // ("Eco has no built-in X"), hedged or not. A host ending in .eco names no game.
 var absentMechanicClaim = regexp.MustCompile(
@@ -35,6 +56,48 @@ var absentMechanicHedged = regexp.MustCompile(
 		`(?:don['’]t|doesn['’]t)\s+(?:appear|seem)\s+to\s+(?:be\s+(?:a|an)\s+(?:\w+\s+){0,2}` +
 		`(?:feature|mechanic|system)s?\s+(?:of|in)\s+(?:eco|the\s+game)|exist\s+in\s+(?:eco|the\s+game)))\b`,
 )
+
+// absentMechanicContrast is the absence said as a contrast: "player-created, not wages".
+var absentMechanicContrast = regexp.MustCompile(`(?i),\s+not\s+([a-z][a-z'’ -]{0,60})`)
+
+// contrastNotNoun are the words that open a ", not" tail naming a manner or a
+// quantity rather than a mechanic ("not by the server", "not just wages").
+var contrastNotNoun = map[string]struct{}{
+	"by": {}, "through": {}, "via": {}, "from": {}, "on": {}, "in": {}, "at": {}, "to": {},
+	"with": {}, "the": {}, "a": {}, "an": {}, "per": {}, "for": {}, "of": {}, "as": {},
+	"only": {}, "just": {}, "that": {}, "this": {}, "these": {}, "those": {}, "because": {},
+	"when": {}, "if": {}, "since": {}, "so": {}, "all": {}, "every": {}, "any": {}, "your": {},
+	"their": {}, "its": {}, "my": {}, "our": {}, "it": {}, "he": {}, "she": {}, "they": {},
+	"something": {}, "anything": {}, "nothing": {}, "everything": {}, "someone": {},
+}
+
+// absentContrastTerms lists the claimed mechanic of each ", not <noun>" in a sentence
+// that names Eco, so only a sentence about the game can claim a game absence.
+func absentContrastTerms(reply string) [][]string {
+	var sets [][]string
+	for _, sentence := range regexp.MustCompile(`[^.!?\n]+`).FindAllString(reply, -1) {
+		lower := strings.ToLower(sentence)
+		if !strings.Contains(lower, "eco") && !strings.Contains(lower, "the game") {
+			continue
+		}
+		for _, match := range absentMechanicContrast.FindAllStringSubmatch(sentence, -1) {
+			first, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(match[1])), " ")
+			if _, manner := contrastNotNoun[first]; manner {
+				continue
+			}
+			var terms []string
+			for _, term := range absentMechanicTerms(match[1]) {
+				if !strings.HasSuffix(term, "ly") {
+					terms = append(terms, term)
+				}
+			}
+			if len(terms) > 0 {
+				sets = append(sets, terms)
+			}
+		}
+	}
+	return sets
+}
 
 // absentSubjectEnd cuts the subject where it starts describing, and the
 // preamble words name no mechanic.
@@ -145,6 +208,7 @@ func absenceBackingLines(reply string, executed []ExecutedTool) []string {
 			termSets = append(termSets, absentSubjectTerms(reply[:at[0]]))
 		}
 	}
+	termSets = append(termSets, absentContrastTerms(reply)...)
 	var backing []string
 	for _, terms := range termSets {
 		for _, tool := range executed {
@@ -198,10 +262,21 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 	}
 	for _, at := range absentMechanicHedged.FindAllStringIndex(reply, -1) {
 		terms := absentSubjectTerms(reply[:at[0]])
+		if hedgedAboutAddress(reply, at, terms) {
+			continue
+		}
 		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
 			return checkRefusal{
 				rule:   replyCheckAbsentMechanic,
 				reason: "model hedged that the game lacks a mechanic no tool result names",
+			}
+		}
+	}
+	for _, terms := range absentContrastTerms(reply) {
+		if !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckAbsentMechanic,
+				reason: "model contrasted the game with a mechanic no tool result names",
 			}
 		}
 	}
