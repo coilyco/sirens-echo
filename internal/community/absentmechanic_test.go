@@ -2,6 +2,7 @@ package community
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -25,6 +26,11 @@ func TestValidateGroundingRefusesAnAbsentMechanicNoToolNamed(t *testing.T) {
 		"If referring to a salary or wage system tied to professions, that is not a standard Eco mechanic.",
 		"A wage system is not a standard Eco mechanic or feature.",
 		"Paying wages isn't a built-in game feature.",
+		// COI-6170, trace 23a56b6f on c7281e45: a hedged absence after two wiki 404s.
+		"Eco does not appear to have wages.",
+		"Eco doesn't seem to have a wage system.",
+		"The game appears not to have wages.",
+		"Eco seems to lack a payroll feature.",
 	} {
 		err := ValidateGrounding(reply, "", ecoGameTools()...)
 		var refusal checkRefusal
@@ -141,6 +147,30 @@ func TestValidateGroundingAllowsAPresenceTheToolNamedAndPlainPresentWording(t *t
 	} {
 		if err := ValidateGrounding(reply, "", ecoGameTools()...); err != nil {
 			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
+// COI-6170: the two 404 pages in 23a56b6f echoed the word "wages" and backed nothing.
+func TestAHedgedAbsenceBehindTwo404PagesIsRefusedAndBehindARealPageIsNot(t *testing.T) {
+	t.Parallel()
+	missing := []ExecutedTool{fetchCall(wikiMissBody), fetchCall(wikiMissBody)}
+	reply := "Eco does not appear to have wages."
+	var refusal checkRefusal
+	if err := ValidateGrounding(reply, "", missing...); !errors.As(err, &refusal) ||
+		refusal.rule != replyCheckAbsentMechanic {
+		t.Errorf("a hedged absence behind two 404s passed: %v", err)
+	}
+	page := "200\n" + strings.Repeat("Wages are paid by a business to its employees in the currency. ", 3)
+	if err := ValidateGrounding(reply, "", fetchCall(page)); err != nil {
+		t.Errorf("a hedged absence a real page names was refused: %v", err)
+	}
+	for _, honest := range []string{
+		"I could not confirm wages in Eco, so treat that as unchecked.",
+		"The wiki pages I tried did not load, so I cannot say.",
+	} {
+		if err := ValidateGrounding(honest, "", missing...); err != nil {
+			t.Errorf("%q was refused: %v", honest, err)
 		}
 	}
 }
