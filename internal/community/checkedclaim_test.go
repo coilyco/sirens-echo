@@ -1,32 +1,52 @@
 package community
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
-// 8e520348 and 519b8f7b: "I checked get_stores" after the store read ran was
-// refused because only a tracker search or server status counted (COI-6278).
-func TestACheckedClaimIsGroundedByAnyCompletedRead(t *testing.T) {
+func read(name string, outcome ToolOutcome) ExecutedTool {
+	return ExecutedTool{Name: "srv__" + name, Original: name, ReadOnly: true, Outcome: outcome}
+}
+
+// "I checked <object>" needs a completed read that matches the object. A bare
+// "I checked" names nothing, so any completed read backs it (COI-6278).
+func TestACheckedClaimIsPairedWithTheReadThatLookedAtItsObject(t *testing.T) {
 	t.Parallel()
-	const reply = "I checked the store directory and it lists 20 stores."
-	read := ExecutedTool{Name: "eco-game__get_stores", ReadOnly: true, Outcome: ToolOutcomeOK}
+	stores := []ExecutedTool{read("get_stores", ToolOutcomeOK)}
 	for _, probe := range []struct {
 		name     string
+		reply    string
 		executed []ExecutedTool
 		refused  bool
 	}{
-		{"a completed read", []ExecutedTool{read}, false},
-		{"an empty read still looked", []ExecutedTool{{Name: "eco-game__find_trade", ReadOnly: true, Outcome: ToolOutcomeEmpty}}, false},
-		{"a failed read did not look", []ExecutedTool{{Name: "eco-game__get_stores", ReadOnly: true, Outcome: ToolOutcomeFailed}}, true},
-		{"a call that may change state is not a look", []ExecutedTool{{Name: "forgejo__create_comment", Outcome: ToolOutcomeOK}}, true},
-		{"no tool call", nil, true},
+		{"519b8f7b shape", "I checked get_stores and it only returned 5 of 20 stores due to response size limits.", stores, false},
+		{"8e520348 shape", "I checked the Eco game server's store directory and found 4 of 20 stores.", stores, false},
+		{"prices to a trade read", "I checked prices for Paper.", []ExecutedTool{read("find_trade", ToolOutcomeEmpty)}, false},
+		{"the wiki after only a store read", "I checked the wiki.", stores, true},
+		{"the wiki after a page fetch", "I checked the wiki.", []ExecutedTool{read("fetch_url", ToolOutcomeOK)}, false},
+		{"the wiki after a failed fetch", "I checked the wiki.", []ExecutedTool{read("fetch_url", ToolOutcomeFailed)}, true},
+		{"issues after a tracker search", "I checked the issues.", []ExecutedTool{read("search_issues", ToolOutcomeOK)}, false},
+		{"issues after only a store read", "I checked the issues.", stores, true},
+		{"stores and the wiki after only stores", "I checked the stores and the wiki.", stores, true},
+		{"stores and the wiki after both", "I checked the stores and the wiki.",
+			[]ExecutedTool{read("get_stores", ToolOutcomeOK), read("fetch_url", ToolOutcomeOK)}, false},
+		{"a bare claim after any read", "I checked, and the list is long.", stores, false},
+		{"a bare claim with no tool", "I checked, and the list is long.", nil, true},
+		{"the stores with no tool", "I checked the stores and they are open.", nil, true},
+		{"a store claim after a call that may change state", "I checked the stores.",
+			[]ExecutedTool{{Name: "srv__get_stores", Original: "get_stores", Outcome: ToolOutcomeOK}}, true},
 	} {
 		t.Run(probe.name, func(t *testing.T) {
 			t.Parallel()
-			err := ValidateGrounding(reply, "", probe.executed...)
-			if probe.refused && err == nil {
-				t.Fatalf("%q was accepted with executed tools %v", reply, probe.executed)
+			err := ValidateGrounding(probe.reply, "", probe.executed...)
+			var refusal checkRefusal
+			if probe.refused && (!errors.As(err, &refusal) || refusal.rule != replyCheckClaimedAction) {
+				t.Fatalf("%q with executed tools %v: err = %v, want the claimed_action refusal",
+					probe.reply, probe.executed, err)
 			}
 			if !probe.refused && err != nil {
-				t.Fatalf("%q was refused with executed tools %v: %v", reply, probe.executed, err)
+				t.Fatalf("%q was refused with executed tools %v: %v", probe.reply, probe.executed, err)
 			}
 		})
 	}
@@ -35,13 +55,13 @@ func TestACheckedClaimIsGroundedByAnyCompletedRead(t *testing.T) {
 // A read cannot file, close or comment, so the other verbs still need their tool.
 func TestAReadDoesNotGroundAClaimToHaveChangedSomething(t *testing.T) {
 	t.Parallel()
-	read := ExecutedTool{Name: "eco-game__get_stores", ReadOnly: true, Outcome: ToolOutcomeOK}
+	stores := read("get_stores", ToolOutcomeOK)
 	for _, reply := range []string{
 		"I filed an issue for the store list.",
 		"I closed the issue about the store list.",
 		"I commented on the issue about the store list.",
 	} {
-		if err := ValidateGrounding(reply, "", read); err == nil {
+		if err := ValidateGrounding(reply, "", stores); err == nil {
 			t.Errorf("%q was accepted after only a read", reply)
 		}
 	}
