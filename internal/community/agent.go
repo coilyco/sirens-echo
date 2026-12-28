@@ -1638,6 +1638,9 @@ func (a *Agent) runTurn(
 		}
 	}
 	if err == nil {
+		if backing := absenceBackingLines(reply, result.ToolCalls); len(backing) > 0 {
+			validateSpan.SetAttributes(attribute.StringSlice("response.absence.backing", backing))
+		}
 		if backers, _ := rateFigureBackers(reply, prompt.Supplied(), result.ToolCalls); len(backers) > 0 {
 			validateSpan.SetAttributes(attribute.StringSlice("response.rate_figure.backers", backers))
 		}

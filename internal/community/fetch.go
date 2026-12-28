@@ -105,6 +105,15 @@ func (s *fetchSession) Close() error { return nil }
 // reference material the way a server's resources do.
 func (s *fetchSession) Grounding() []GroundingDocument { return nil }
 
+// fetchedHead is the scrubbed head of a fetched page, the one tool result whose text
+// backs a claim and is otherwise logged by size only (COI-6251).
+func fetchedHead(tool, text string) string {
+	if tool != fetchToolName {
+		return ""
+	}
+	return replySnippet(text)
+}
+
 func (s *fetchSession) Guidance() []ServerGuidance { return nil }
 
 func (s *fetchSession) Unavailable() []string { return nil }

@@ -319,3 +319,31 @@ func TestAnAbsenceNamingNoGameStillNeedsATool(t *testing.T) {
 		t.Error("the fragment quoted from wiki 3f151633 was accepted with no tool result")
 	}
 }
+
+// COI-6251: what a page said when it backed an absence has to reach the log.
+func TestAnAbsenceBackedByAPageLogsTheLineThatNamedTheTerm(t *testing.T) {
+	t.Parallel()
+	page := "200\n" + strings.Repeat("Intro text about the economy of Eco and its currency. ", 3) +
+		"\nWages are paid to employees by the owner of a work party, @someone said so.\nMore text here."
+	got := absenceBackingLines("Eco does not have a built-in wage mechanic.", []ExecutedTool{{
+		Name: "web__fetch_url", Original: fetchToolName, Outcome: ToolOutcomeOK, Result: page,
+	}})
+	if len(got) != 1 || !strings.HasPrefix(got[0], "web__fetch_url: Wages are paid") ||
+		strings.Contains(got[0], "@someone") {
+		t.Errorf("backing = %q, want the wage line, scrubbed", got)
+	}
+	if got := absenceBackingLines("Iron trades at 3.", nil); len(got) != 0 {
+		t.Errorf("a reply with no absence claim logged backing: %q", got)
+	}
+}
+
+func TestAFetchedPageHeadIsLoggedForFetchOnly(t *testing.T) {
+	t.Parallel()
+	if got := fetchedHead(fetchToolName, "200\nA page. Ask @someone."); !strings.Contains(got, "A page.") ||
+		strings.Contains(got, "@someone") {
+		t.Errorf("fetched head = %q", got)
+	}
+	if got := fetchedHead("get_market", "iron 3"); got != "" {
+		t.Errorf("a non-fetch result was logged: %q", got)
+	}
+}
