@@ -63,10 +63,18 @@ var absentMechanicClauseEnd = regexp.MustCompile(
 	`\b(?:so|but|because|since|and|while|which|that|documented|mentioned|listed|described|` +
 		`covered|noted|stated|according)\b`)
 
-// absentMechanicTerms lists the stemmed content words of the claimed mechanic.
+// absentMechanicTerms lists the stemmed words of the claimed noun phrase, cut where it
+// starts describing, so "a wage system tied to its economy" claims wages (COI-6251).
 func absentMechanicTerms(tail string) []string {
-	var terms []string
 	phrase := absentMechanicClauseEnd.Split(strings.ToLower(tail), 2)[0]
+	if terms := contentTerms(absentSubjectEnd.Split(phrase, 2)[0]); len(terms) > 0 {
+		return terms
+	}
+	return contentTerms(phrase)
+}
+
+func contentTerms(phrase string) []string {
+	var terms []string
 	for _, word := range regexp.MustCompile(`[a-z]+`).FindAllString(phrase, -1) {
 		if _, filler := absentMechanicFiller[word]; filler || len(word) < 4 {
 			continue
@@ -74,6 +82,19 @@ func absentMechanicTerms(tail string) []string {
 		terms = append(terms, strings.TrimSuffix(word, "s"))
 	}
 	return terms
+}
+
+var camelJoin = regexp.MustCompile(`([a-z])([A-Z])`)
+
+// termText lowercases a result and splits CamelCase, so "PayWages" names wages.
+func termText(text string) string {
+	return strings.ToLower(camelJoin.ReplaceAllString(text, "$1 $2"))
+}
+
+// namesTerm finds a claim term as a word with its plural or past form, so "wage"
+// matches "wages" and not "wager" or a stem inside a longer word.
+func namesTerm(text, term string) bool {
+	return regexp.MustCompile(`\b` + regexp.QuoteMeta(term) + `(?:e?s|e?d)?\b`).MatchString(text)
 }
 
 // absentSubjectTerms lists the claimed mechanic's words from the clause ahead of
@@ -102,9 +123,9 @@ func absenceSupportedByTool(terms []string, executed []ExecutedTool) bool {
 		if tool.Outcome != ToolOutcomeOK || (tool.Original == fetchToolName && !fetchPageUsable(tool.Result)) {
 			continue
 		}
-		result := strings.ToLower(tool.Result)
+		result := termText(tool.Result)
 		for _, term := range terms {
-			if strings.Contains(result, term) {
+			if namesTerm(result, term) {
 				return true
 			}
 		}
@@ -141,9 +162,9 @@ func absenceBackingLines(reply string, executed []ExecutedTool) []string {
 
 func firstLineNaming(result string, terms []string) (string, bool) {
 	for _, line := range strings.Split(result, "\n") {
-		lower := strings.ToLower(line)
+		lower := termText(line)
 		for _, term := range terms {
-			if strings.Contains(lower, term) {
+			if namesTerm(lower, term) {
 				runes := []rune(scrubSnippet(strings.TrimSpace(line)))
 				if len(runes) > 240 {
 					runes = runes[:240]
