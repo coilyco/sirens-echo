@@ -193,6 +193,13 @@ func boundInvented(token string) string {
 // ValidateGrounding rejects invented channels, invented release numbers,
 // action claims no completed tool call supports, and unsupported absences.
 func ValidateGrounding(reply string, suppliedContext string, executed ...ExecutedTool) error {
+	return validateGroundingAs(reply, suppliedContext, nil, executed)
+}
+
+// validateGroundingAs is ValidateGrounding with the deployment's source aliases.
+func validateGroundingAs(
+	reply, suppliedContext string, aliases map[string][]string, executed []ExecutedTool,
+) error {
 	masked := maskURLs(reply)
 	allowedChannels := make(map[string]struct{})
 	for _, channel := range channelPattern.FindAllString(maskURLs(suppliedContext), -1) {
@@ -253,6 +260,9 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 		return err
 	}
 	if err := categoryAbsenceRefusal(masked, executed); err != nil {
+		return err
+	}
+	if err := unfetchedSourceRefusal(masked, aliases, executed); err != nil {
 		return err
 	}
 	return superlativeRefusal(masked, executed)

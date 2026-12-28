@@ -506,3 +506,16 @@ func fetchHosts(raw string) []string {
 	}
 	return hosts
 }
+
+// sourceAliases reads "name=host,name=host". A name may repeat to give several hosts.
+func sourceAliases(raw string) map[string][]string {
+	aliases := map[string][]string{}
+	for _, field := range strings.Split(raw, ",") {
+		name, host, ok := strings.Cut(strings.TrimSpace(field), "=")
+		name, host = strings.ToLower(strings.TrimSpace(name)), strings.ToLower(strings.TrimSpace(host))
+		if ok && name != "" && host != "" {
+			aliases[name] = append(aliases[name], host)
+		}
+	}
+	return aliases
+}
