@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"strings"
 )
 
@@ -119,7 +120,9 @@ func (c ProxyClient) SummarizeLimit(
 		slog.String("finish_reason", choice.FinishReason),
 		slog.Int("reasoning_bytes", len(strings.TrimSpace(reasoningText(choice.Message.ReasoningContent)))),
 		slog.Int("content_bytes", len(text)),
-		slog.Int("max_tokens", payload.MaxTokens))
+		slog.Int("max_tokens", payload.MaxTokens),
+		slog.Int("result_count", len(state.Executed)),
+		slog.String("result_sizes", resultSizes(state.Executed)))
 	if text == "" {
 		return "", emptySummaryError(choice)
 	}
@@ -227,4 +230,14 @@ func (a *Agent) limitSummary(ctx context.Context, turn turnIO, cause error) (str
 		return limitFallback(cause, state.Executed), true
 	}
 	return text, true
+}
+
+// resultSizes lists each executed result's size in bytes, in order, so the
+// summary transcript cut is picked from a measured spread. Never the text.
+func resultSizes(executed []ExecutedTool) string {
+	parts := make([]string, 0, len(executed))
+	for _, call := range executed {
+		parts = append(parts, call.Label()+"="+strconv.Itoa(len(call.Result)))
+	}
+	return strings.Join(parts, ",")
 }

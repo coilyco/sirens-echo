@@ -207,7 +207,8 @@ func TestASummaryRefusedOnlyForVoiceShips(t *testing.T) {
 		"yourock17's Store, Paper at 0.1 Nettyrium. Asking again will pick up from here."
 	body := `{"choices":[{"finish_reason":"stop","message":{"content":"` + draft + `"}}]}`
 	checks := checkingAgent().repairableReplyChecks
-	if err := checks(draft, TurnPrompt{}, nil); err == nil {
+	executed := []ExecutedTool{{Name: "eco__get_stores", Original: "get_stores", ReadOnly: true, Outcome: ToolOutcomeOK}}
+	if err := checks(draft, TurnPrompt{}, executed); err == nil {
 		t.Fatal("the draft passed the checks, so this test asserts nothing")
 	}
 	telemetry, _, logs := jobTelemetry(t)
@@ -217,7 +218,7 @@ func TestASummaryRefusedOnlyForVoiceShips(t *testing.T) {
 	client.ValidateReply = checks
 	client.Telemetry = telemetry
 
-	got, err := client.SummarizeLimit(t.Context(), &LimitState{Err: ErrBudgetExhausted}, "request")
+	got, err := client.SummarizeLimit(t.Context(), &LimitState{Err: ErrBudgetExhausted, Executed: executed}, "request")
 
 	if err != nil || got != draft {
 		t.Fatalf("summary = %q, err = %v, want the draft shipped", got, err)
@@ -287,5 +288,32 @@ func TestTheSummaryCallLogsSizesAndNeverTheText(t *testing.T) {
 	}
 	if strings.Contains(logged, "thinking about the stores") {
 		t.Error("the reasoning text reached the log")
+	}
+}
+
+// The cut for the summary transcript is chosen from these sizes (COI-6248).
+func TestTheSummaryCallLogsEachResultSizeAndNeverTheResult(t *testing.T) {
+	t.Parallel()
+	telemetry, _, logs := jobTelemetry(t)
+	server := newSummaryServer(t, rawAnswer(
+		`{"choices":[{"finish_reason":"length","message":{"content":"","reasoning_content":"x"}}]}`))
+	defer server.Close()
+	client := withdrawnClient(server.URL)
+	client.Telemetry = telemetry
+	state := &LimitState{Err: ErrBudgetExhausted, Executed: []ExecutedTool{
+		{Name: "eco__get_stores", Server: "eco", Original: "get_stores", Result: strings.Repeat("a", 13000)},
+		{Name: "eco__find_trade", Server: "eco", Original: "find_trade", Result: "secret store row"},
+	}}
+
+	_, _ = client.SummarizeLimit(t.Context(), state, "request")
+
+	logged := logs.String()
+	for _, want := range []string{`"result_count":2`, "eco.get_stores=13000", "eco.find_trade=16"} {
+		if !strings.Contains(logged, want) {
+			t.Errorf("log lacks %s:\n%s", want, logged)
+		}
+	}
+	if strings.Contains(logged, "secret store row") {
+		t.Error("a result text reached the log")
 	}
 }

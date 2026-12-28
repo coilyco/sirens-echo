@@ -10,7 +10,7 @@ import (
 var (
 	channelPattern = regexp.MustCompile(`#[A-Za-z_][A-Za-z0-9_-]*`)
 	// An adverb between the pronoun and the verb used to defeat this.
-	claimedAction     = regexp.MustCompile(`(?i)\bI (?:have )?(?:already |just |now |since )?(sent|posted|opened|filed|created|escalated|contacted|checked|changed|updated|pinned|deleted|edited|messaged|closed|commented|labeled)\b`)
+	claimedAction     = regexp.MustCompile(`(?i)\bI(?:['’]ve| have)? (?:already |just |now |since )?(sent|posted|opened|filed|created|escalated|contacted|checked|changed|updated|pinned|deleted|edited|messaged|closed|commented|labeled)\b`)
 	firstPersonVoice  = regexp.MustCompile(`(?i)(?:^|[^A-Za-z0-9_])(?:i|i['’](?:m|ve|d|ll)|me|my|mine|myself|we|we['’](?:re|ve|d|ll)|us|our|ours|ourselves)(?:$|[^A-Za-z0-9_])`)
 	socialOpening     = regexp.MustCompile(`(?i)^\s*(?:hi|hello|hey|greetings|thanks|thank you|sorry|sure|absolutely|of course)\b`)
 	personalityPhrase = regexp.MustCompile(`(?i)\b(?:happy to help|glad to help|let me know|what can I help|how can I help|would you like|hope that helps|here['’]s the thing|no worries|community host|my toolset|my tools)\b`)
