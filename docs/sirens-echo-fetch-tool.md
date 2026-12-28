@@ -53,3 +53,8 @@ The allowed form has the pages as the subject: "the pages I read do not mention 
 **What a page said is logged** (COI-6251). The `mcp.tool.result` event carries `result_head`, the scrubbed
 head of a fetched page, and a reply that passes an absence check carries `response.absence.backing` on the
 `response.validate` span: the tool and first line that held a claim term.
+
+**A claim is backed by its mechanic noun** (COI-6251). Presence and absence checks take the claimed noun
+phrase up to where it starts describing ("a wage system tied to its economy" claims wages), and a result backs
+it only by naming that noun as a word with its plural or past form, or as CamelCase. A generic word of the
+claim, such as "economy" in a link, backs nothing.

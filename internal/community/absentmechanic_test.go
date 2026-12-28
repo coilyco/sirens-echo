@@ -347,3 +347,54 @@ func TestAFetchedPageHeadIsLoggedForFetchOnly(t *testing.T) {
 		t.Errorf("a non-fetch result was logged: %q", got)
 	}
 }
+
+// COI-6251, trace ec68ee04: line 23 of the eco links skill. It names the Economy page
+// and no wage, and it backed "Eco has a wage system tied to its economy mechanics".
+const ecoLinksLine = "* Stores, contracts, work parties, banking, currency: " +
+	"https://wiki.play.eco/en/index.php?stable=1&title=Economy"
+
+func linksResult(text string) ExecutedTool {
+	return ExecutedTool{Name: "skills__read_skill", Original: "read_skill", Outcome: ToolOutcomeOK, Result: text}
+}
+
+func TestAClaimNeedsItsMechanicNounInTheResultNotAGenericWordOfTheClaim(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"Eco has a wage system tied to its economy mechanics, and work parties are on the Economy page.",
+		"Eco does not have a built-in wage mechanic, players handle compensation through contracts.",
+		"Wages are not a built-in wage system.",
+	} {
+		if err := ValidateGrounding(reply, "", linksResult(ecoLinksLine)); err == nil {
+			t.Errorf("%q was backed by a line naming no wage", reply)
+		}
+	}
+}
+
+func TestAResultNamingTheMechanicNounBacksBothSides(t *testing.T) {
+	t.Parallel()
+	page := "200\n" + strings.Repeat("Wages are paid to employees by the owner of a work party, see the economy page. ", 3)
+	for _, reply := range []string{
+		"Eco has a wage system tied to its economy mechanics.",
+		"Eco does not have a built-in wage mechanic, players handle compensation through contracts.",
+		"Wages are not a built-in wage system.",
+		"Yes, Eco has wages.",
+	} {
+		if err := ValidateGrounding(reply, "", fetchCall(page)); err != nil {
+			t.Errorf("%q was refused with a page naming wages: %v", reply, err)
+		}
+	}
+}
+
+func TestATermMatchesItsPluralAndCamelCaseNotALongerWord(t *testing.T) {
+	t.Parallel()
+	for _, text := range []string{"Wages are paid", "a wage", "PayWages", `{"datasets":["PayWages"]}`} {
+		if !namesTerm(termText(text), "wage") {
+			t.Errorf("%q did not name wage", text)
+		}
+	}
+	for _, text := range []string{"a wager on the table", "wagelike", "stage"} {
+		if namesTerm(termText(text), "wage") {
+			t.Errorf("%q named wage", text)
+		}
+	}
+}
