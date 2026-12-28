@@ -114,6 +114,8 @@ var (
 	minUsableFetchBody int
 	// unusableFetchRepeats is how often one URL may answer unusably before it is withdrawn.
 	unusableFetchRepeats int
+	// fetchCallsBeforeStop withdraws fetch when the Nth call of a turn answers unusably.
+	fetchCallsBeforeStop int
 	// fetchTimeout bounds a slow host, which would otherwise spend the turn.
 	fetchTimeout time.Duration
 	// fetchGatewayTimeout bounds one read through the web fetch service (COI-6110).
@@ -577,6 +579,7 @@ func knobs() []knob {
 		overridable(&maxFetchBytes, "SIRENS_ECHO_FETCH_BYTES", 32*1024),
 		overridable(&minUsableFetchBody, "SIRENS_ECHO_FETCH_MIN_BODY", 80),
 		overridable(&unusableFetchRepeats, "SIRENS_ECHO_FETCH_UNUSABLE_REPEATS", 2),
+		overridable(&fetchCallsBeforeStop, "SIRENS_ECHO_FETCH_CALLS_BEFORE_STOP", 3),
 		overridable(&fetchTimeout, "SIRENS_ECHO_FETCH_TIMEOUT", 10*time.Second),
 		overridable(&fetchGatewayTimeout, "SIRENS_ECHO_FETCH_GATEWAY_TIMEOUT", 30*time.Second),
 

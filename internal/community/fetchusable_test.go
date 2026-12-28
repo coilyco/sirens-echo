@@ -79,3 +79,36 @@ func TestAURLThatAnsweredUnusablyTwiceIsWithdrawn(t *testing.T) {
 		t.Errorf("result = %+v, want a withdrawing error", result)
 	}
 }
+
+// Traces 5517fe68 and 067a83dd on f192f94d: two real pages, then 45-byte answers.
+func TestATinyAnswerOnTheThirdFetchEndsFetchingForTheTurn(t *testing.T) {
+	t.Parallel()
+	page := "200\n" + strings.Repeat("Wages are paid by a business to its employees in the currency. ", 3)
+	const tiny = "404\nNot found"
+	session := &fetchSession{}
+	for _, text := range []string{page, page} {
+		session.countCall()
+		session.recordUnusable("https://wiki.play.eco/en/Wages", text)
+		if session.stopAfter(text) {
+			t.Fatal("a usable page ended fetching")
+		}
+	}
+	session.countCall()
+	session.recordUnusable("https://wiki.play.eco/en/Jobs", tiny)
+	if !session.stopAfter(tiny) {
+		t.Error("the third fetch answering tiny did not end fetching")
+	}
+}
+
+func TestTwoTinyAnswersFromDifferentURLsEndFetching(t *testing.T) {
+	t.Parallel()
+	const tiny = "404\nNot found"
+	session := &fetchSession{}
+	for i, target := range []string{"https://wiki.play.eco/en/A", "https://wiki.play.eco/en/B"} {
+		session.countCall()
+		session.recordUnusable(target, tiny)
+		if got, want := session.stopAfter(tiny), i == 1; got != want {
+			t.Errorf("after tiny answer %d stop = %v, want %v", i+1, got, want)
+		}
+	}
+}
