@@ -228,10 +228,10 @@ var (
 	// failureNoticeTimeout bounds the notice's own send. It is short because the
 	// member has already waited out whatever failed.
 	failureNoticeTimeout time.Duration
-	// limitSummaryTokens, limitSummaryRunes and limitSummaryTimeout bound the one
-	// extra model turn a timeout or the tool limit earns (COI-635).
-	limitSummaryTokens, limitSummaryRunes int
-	limitSummaryTimeout                   time.Duration
+	// The limit summary turn is bounded in tokens, runes, result bytes and time
+	// (COI-635, COI-6248).
+	limitSummaryTokens, limitSummaryRunes, limitSummaryResultBytes int
+	limitSummaryTimeout                                            time.Duration
 	// reactionClearTimeout bounds the tidy-up, which detaches from the turn for
 	// the same reason the failure notice does.
 	reactionClearTimeout time.Duration
@@ -638,6 +638,7 @@ func knobs() []knob {
 		overridable(&failureNoticeTimeout, "SIRENS_ECHO_FAILURE_NOTICE_TIMEOUT", 10*time.Second),
 		overridable(&limitSummaryTokens, "SIRENS_ECHO_LIMIT_SUMMARY_TOKENS", 500),
 		overridable(&limitSummaryRunes, "SIRENS_ECHO_LIMIT_SUMMARY_RUNES", 1500),
+		overridable(&limitSummaryResultBytes, "SIRENS_ECHO_LIMIT_SUMMARY_RESULT_BYTES", 4000),
 		overridable(&limitSummaryTimeout, "SIRENS_ECHO_LIMIT_SUMMARY_TIMEOUT", 20*time.Second),
 		overridable(&reactionClearTimeout, "SIRENS_ECHO_REACTION_CLEAR_TIMEOUT", 10*time.Second),
 
