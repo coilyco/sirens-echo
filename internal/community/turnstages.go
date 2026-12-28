@@ -42,6 +42,7 @@ const (
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
 	replyCheckSuperlative     = replyCheckGrounding + ".superlative"
 	replyCheckRateClaim       = replyCheckGrounding + ".rate_claim"
+	replyCheckUnfetchedSource = replyCheckGrounding + ".unfetched_source"
 	// replyCheckSuperlativeUnsourced has no count to retry for: a truncated read lost it.
 	replyCheckSuperlativeUnsourced = replyCheckGrounding + ".superlative_unsourced"
 )
@@ -105,7 +106,7 @@ func (a *Agent) runReplyChecks(
 		// reads it verbatim. See docs/sirens-echo-config.md.
 		{replyCheckToolCallMarkup, func() error { return ValidateNoToolCallMarkup(reply) }},
 		{replyCheckGrounding, func() error {
-			return ValidateGrounding(reply, prompt.Supplied(), result.ToolCalls...)
+			return validateGroundingAs(reply, prompt.Supplied(), a.cfg.SourceAliases, result.ToolCalls)
 		}},
 		{replyCheckSelfAttributed, func() error {
 			return ValidateSelfAttributedClaim(

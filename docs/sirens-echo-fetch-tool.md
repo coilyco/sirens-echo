@@ -66,3 +66,8 @@ read as a page that exists and is empty. The tool outcome logs as failed.
 **An absence said as a contrast is an absence** (COI-6263). In a sentence naming Eco, ", not wages" claims
 wages absent and needs a result naming the noun. A tail opening on a manner word ("not by the server") is
 left alone, and so is a hedged "may not exist" about a page, URL or address, which is the fetch notice's own wording.
+
+**A statement attributed to a source needs a fetch of it** (COI-6262, `grounding.unfetched_source`). "The Steam
+store page does not mention wages" needs a usable `fetch_url` whose URL host or path holds a distinctive word of
+that name. `SIRENS_ECHO_SOURCE_HOSTS` (`name=host,name=host`) adds hosts where the two differ, and a configured
+name alone is also read as a source. "Players say", "the pages read" and a source read by another tool are not checked.

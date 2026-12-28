@@ -1103,6 +1103,9 @@ type Config struct {
 	// the allowlisted hosts it reads instead of a direct dial. Either empty disables it.
 	FetchGatewayURL   string
 	FetchGatewayHosts []string
+	// SourceAliases name a source whose phrase differs from its host, as
+	// "steam=steampowered.com". The check also matches a host to the phrase's own words.
+	SourceAliases map[string][]string
 	// GameRoles are the games a member's role names are matched against. Empty
 	// reads no roles. See docs/sirens-echo-seed.md.
 	GameRoles []string
@@ -1266,6 +1269,7 @@ func LoadConfig() (Config, error) {
 		FetchUserAgent:        strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_USER_AGENT")),
 		FetchGatewayURL:       strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_GATEWAY_URL")),
 		FetchGatewayHosts:     fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_GATEWAY_HOSTS")),
+		SourceAliases:         sourceAliases(os.Getenv("SIRENS_ECHO_SOURCE_HOSTS")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		JobStoreDir:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE")),
 		JobStoreDSN:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE_DSN")),
