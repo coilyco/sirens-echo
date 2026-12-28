@@ -198,3 +198,56 @@ func TestTheFailedSummaryEventCarriesWhatRefusedIt(t *testing.T) {
 		}
 	}
 }
+
+// The 24badb25 shape: an accurate summary in first person. response_style alone
+// refused it, and a quality rule annotates rather than gates (COI-6248).
+func TestASummaryRefusedOnlyForVoiceShips(t *testing.T) {
+	t.Parallel()
+	draft := "I've checked 5 of the 20 stores so far. The cheapest in-stock item at each: " +
+		"yourock17's Store, Paper at 0.1 Nettyrium. Asking again will pick up from here."
+	body := `{"choices":[{"finish_reason":"stop","message":{"content":"` + draft + `"}}]}`
+	checks := checkingAgent().repairableReplyChecks
+	if err := checks(draft, TurnPrompt{}, nil); err == nil {
+		t.Fatal("the draft passed the checks, so this test asserts nothing")
+	}
+	telemetry, _, logs := jobTelemetry(t)
+	server := newSummaryServer(t, rawAnswer(body))
+	defer server.Close()
+	client := withdrawnClient(server.URL)
+	client.ValidateReply = checks
+	client.Telemetry = telemetry
+
+	got, err := client.SummarizeLimit(t.Context(), &LimitState{Err: ErrBudgetExhausted}, "request")
+
+	if err != nil || got != draft {
+		t.Fatalf("summary = %q, err = %v, want the draft shipped", got, err)
+	}
+	if !strings.Contains(logs.String(), `"msg":"response.check.shipped"`) ||
+		!strings.Contains(logs.String(), `"check":"response_style"`) {
+		t.Errorf("the shipped refusal left no response.check.shipped event:\n%s", logs.String())
+	}
+}
+
+// A gating check still blocks, so the turn falls back to the receipt.
+func TestASummaryRefusedByAGroundingCheckStillFallsBack(t *testing.T) {
+	t.Parallel()
+	server := newSummaryServer(t, rawAnswer(
+		`{"choices":[{"finish_reason":"stop","message":{"content":"Eco has no built-in wage mechanic."}}]}`))
+	defer server.Close()
+	client := withdrawnClient(server.URL)
+	client.ValidateReply = checkingAgent().repairableReplyChecks
+
+	_, err := client.SummarizeLimit(t.Context(), &LimitState{Err: ErrBudgetExhausted}, "request")
+
+	if !errors.Is(err, ErrLimitSummaryRefused) {
+		t.Fatalf("error = %v, want the summary refused", err)
+	}
+	executed := []ExecutedTool{{Name: "eco__get_stores", Server: "eco", Original: "get_stores", Outcome: ToolOutcomeOK}}
+	turn := &httpTurn{requestID: "limit-turn"}
+	_ = limitedAgent(&summarizingClient{err: err}).failTurn(
+		t.Context(), turn, stageModel, &LimitState{Err: ErrBudgetExhausted, Executed: executed})
+	first, _, _ := strings.Cut(turn.reply, "\n")
+	if !noticeShape.MatchString(first) || !strings.Contains(turn.reply, "eco.get_stores") {
+		t.Errorf("reply %q is not the receipt fallback", turn.reply)
+	}
+}

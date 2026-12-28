@@ -121,7 +121,14 @@ func (c ProxyClient) SummarizeLimit(
 	}
 	if c.ValidateReply != nil {
 		if err := c.ValidateReply(text, state.prompt, state.Executed); err != nil {
-			return "", newSummaryRefusal(text, err)
+			refusal := newSummaryRefusal(text, err)
+			// A quality rule annotates here as it does on a normal reply (COI-6248).
+			if checkGates(refusal.check) {
+				return "", refusal
+			}
+			telemetry.Info(ctx, "response.check.shipped",
+				slog.String("check", refusal.check), slog.String("refused", refusal.reason),
+				slog.Int("reply_bytes", len(text)))
 		}
 	}
 	telemetry.Info(ctx, "turn.limit.summary", slog.Int("summary_bytes", len(text)))
