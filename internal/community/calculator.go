@@ -40,6 +40,7 @@ func (s *calculatorSession) Tools() []ToolDefinition {
 		Name:     calculatorToolName,
 		Original: calculatorToolName,
 		Server:   calculatorToolServer,
+		ReadOnly: true,
 		Description: "Evaluate arithmetic exactly and return the result. Use this for " +
 			"every number in a reply that was not already in a tool result: totals, " +
 			"rates, unit prices, scaling a recipe, and comparing two figures. " +

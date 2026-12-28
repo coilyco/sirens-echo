@@ -117,6 +117,7 @@ func (s *fetchSession) Tools() []ToolDefinition {
 		Name:     fetchToolName,
 		Original: fetchToolName,
 		Server:   fetchToolServer,
+		ReadOnly: true,
 		Description: "Fetch a page over HTTPS and return its text. Only these hosts " +
 			"are reachable: " + strings.Join(s.hosts, ", ") + ". Nothing else is.",
 		InputSchema: scratchObjectSchema(map[string]any{

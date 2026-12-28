@@ -165,3 +165,33 @@ func TestAnEmptyReplyAfterOnlyReadingASkillIsNotChosenSilence(t *testing.T) {
 		t.Error("an empty reply after only a skill read counted as the agent having spoken")
 	}
 }
+
+// COI-6236 audit: only a tool that changes something may go unmarked, because an
+// unmarked one lets an empty reply after it pass as silence.
+func TestEveryLocalToolThatOnlyReadsIsMarkedReadOnly(t *testing.T) {
+	t.Parallel()
+	refresh := &mcpToolSession{}
+	if err := refresh.registerRefresh(func() int { return 0 }); err != nil {
+		t.Fatalf("registerRefresh: %v", err)
+	}
+	var tools []ToolDefinition
+	for _, session := range []ToolSession{
+		&calculatorSession{},
+		&fetchSession{hosts: []string{"example.org"}},
+		&scratchSession{enabled: true},
+		&weekendSpreadSession{},
+		skillTool(t),
+		refresh,
+	} {
+		tools = append(tools, session.Tools()...)
+	}
+	for _, tool := range tools {
+		writes := tool.Original == "scratch_write"
+		if tool.ReadOnly == writes {
+			t.Errorf("%s ReadOnly = %v, want %v", tool.Original, tool.ReadOnly, !writes)
+		}
+	}
+	if len(tools) < 9 {
+		t.Errorf("audited %d tools, want every local one", len(tools))
+	}
+}

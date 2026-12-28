@@ -281,6 +281,7 @@ func (s *mcpToolSession) registerRefresh(refresh func() int) error {
 		Name:        name,
 		Server:      refreshToolServer,
 		Original:    refreshToolTool,
+		ReadOnly:    true,
 		Description: refreshToolDescription,
 		InputSchema: map[string]any{
 			"type":       "object",

@@ -38,6 +38,7 @@ func (s *weekendSpreadSession) Tools() []ToolDefinition {
 		Name:     weekendSpreadTool,
 		Original: weekendSpreadTool,
 		Server:   weekendSpreadServer,
+		ReadOnly: true,
 		Description: "Render the Pacific Friday to Sunday scheduling spread: bold day headers and " +
 			"one numbered line per slot, each a Discord timestamp. Paste the result into the reply " +
 			"exactly as returned, outside any code block, so every reader sees their own local time. " +
