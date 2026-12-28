@@ -16,3 +16,7 @@ rate shipped through every claim-phrase check). It keys on evidence, so no wordi
   The rule is redactable, so one sentence's block goes and the rest ships.
 
 Code: `internal/community/rateclaim.go`. Tests: `rateclaim_test.go`.
+
+**A dangling rate goes with its claim.** When redaction removes a mechanic claim, a kept block with no
+figure that refers to "the (default) rate", "the tax" or "this setting" goes too, since its antecedent is
+gone (COI-6237). Removals stay under the existing cap, so a reply that would need more is refused whole.
