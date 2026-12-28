@@ -132,3 +132,69 @@ func TestTheFallbackNamesTheLimitThatEndedTheTurn(t *testing.T) {
 		}
 	}
 }
+
+// The refusal names the check, as the label the other refusal events use, so a
+// refused summary is attributable (COI-6248).
+func TestARefusedSummaryNamesTheCheckThatRefusedIt(t *testing.T) {
+	t.Parallel()
+	server := newSummaryServer(t, rawAnswer(
+		`{"choices":[{"finish_reason":"stop","message":{"content":"Eco has no built-in wage mechanic."}}]}`))
+	defer server.Close()
+	client := withdrawnClient(server.URL)
+	client.ValidateReply = checkingAgent().repairableReplyChecks
+
+	_, err := client.SummarizeLimit(t.Context(), &LimitState{Err: ErrToolRoundsExhausted}, "request")
+
+	var refusal summaryRefusal
+	if !errors.As(err, &refusal) {
+		t.Fatalf("error = %v, want a summaryRefusal", err)
+	}
+	if refusal.check != replyCheckAbsentMechanic {
+		t.Errorf("check = %q, want %q", refusal.check, replyCheckAbsentMechanic)
+	}
+	if !errors.Is(err, ErrLimitSummaryRefused) {
+		t.Errorf("error %v lost the limit_summary_refused sentinel", err)
+	}
+	if !strings.Contains(errorSummary(err), "reason=limit_summary_refused") {
+		t.Errorf("error_summary = %q, want the refused label kept", errorSummary(err))
+	}
+}
+
+// The failed event carries the check, the reason and the scrubbed draft, and
+// only a refusal carries them.
+func TestTheFailedSummaryEventCarriesWhatRefusedIt(t *testing.T) {
+	t.Parallel()
+	refusal := newSummaryRefusal(
+		"Ask <@123456789> about it.",
+		refusedReply{check: replyCheckIdentityClaim, err: errors.New("claims to be a person")})
+	for name, tc := range map[string]struct {
+		err  error
+		want []string
+		not  string
+	}{
+		"refused": {
+			err: refusal,
+			want: []string{
+				`"refused_by":"identity_claim"`, `"refused":"claims to be a person"`,
+				`"draft":"Ask <@user> about it."`,
+			},
+		},
+		"length": {err: ErrLimitSummaryLength, not: `"refused_by"`},
+	} {
+		telemetry, _, logs := jobTelemetry(t)
+		agent := limitedAgent(&summarizingClient{err: tc.err})
+		agent.telemetry = telemetry
+
+		_ = agent.failTurn(t.Context(), &httpTurn{requestID: "limit-turn"}, stageModel,
+			&LimitState{Err: ErrToolRoundsExhausted, Executed: []ExecutedTool{{Name: "t", Outcome: ToolOutcomeOK}}})
+
+		for _, want := range tc.want {
+			if !strings.Contains(logs.String(), want) {
+				t.Errorf("%s: log lacks %s:\n%s", name, want, logs.String())
+			}
+		}
+		if tc.not != "" && strings.Contains(logs.String(), tc.not) {
+			t.Errorf("%s: log carries %s on a failure that is not a refusal", name, tc.not)
+		}
+	}
+}
