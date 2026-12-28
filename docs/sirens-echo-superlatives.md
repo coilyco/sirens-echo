@@ -1,0 +1,27 @@
+# Superlative claims
+
+`grounding.superlative` (COI-6095) holds a "cheapest", "most expensive", "pays the most", "most stock" or
+"carries the most items" claim to the fields the turn's own `find_trade` results carried. It reads both result
+shapes: `cheapest[].offers[]` rows and the category `forSale[]`, `wanted[]` and `byStore[]` lists.
+
+## What refuses
+
+- **Cheapest or most expensive food** - a sentence naming an item beside a category word ("cheapest food is
+  Beet Campfire Salad 0.34") refuses when another item read, in the same currency, is cheaper (or dearer). A
+  store named in the sentence limits the comparison to that store.
+- **Cheapest store for one item** - "cheapest Corn is at S" refuses when S holds a worse price than another store.
+- **Pays the most** - refuses when the named store's buy price for the item is not the highest buy row read.
+- **Most stock** - refuses when the named store's `atStoreQuantity` is not the largest read for that item.
+- **Carries the most items** - needs `byStore` (distinct items per store). Without it the claim has no source and
+  refuses. With it, the named store must hold the largest `forSaleItems`, or `wantedItems` for a buying claim.
+
+## What passes
+
+A claim the read cannot decide. No item or store named, one currency per side, or a store absent from the data.
+The check refutes and never guesses, so a missing row never refuses a claim.
+
+## What happens on a refusal
+
+The rule is redactable, so the block carrying the claim is dropped and the rest of the reply ships. A reply
+that is one block is refused and retried once with tools, the retry prompt naming `byStore`, the lowest price
+row and `atStoreQuantity`.
