@@ -65,9 +65,6 @@ func rankingRefusal(reply string, executed []ExecutedTool) error {
 		if reason, rule := ordinalMismatch(sentence, raw, read, stores); reason != "" {
 			return checkRefusal{rule: rule, reason: reason}
 		}
-		if !categoryScope.MatchString(sentence) {
-			continue
-		}
 		if reason := ownListPriceMismatch(sentence, reply); reason != "" {
 			return checkRefusal{rule: replyCheckRanking, reason: reason}
 		}
@@ -163,8 +160,8 @@ func rankedListMismatch(reply string, read tradeRead, stores []string) string {
 	return ""
 }
 
-// ownListPriceMismatch holds a category claim ("cheapest food ... 0.22") to the
-// priced lines in the reply. A per-row "cheapest 0.2 at <store>" is not one.
+// ownListPriceMismatch holds "cheapest ... 0.22" to the priced lines in the reply:
+// a cheaper line in the same currency makes the claim false on its face.
 func ownListPriceMismatch(sentence, reply string) string {
 	low := lowPrice.MatchString(sentence)
 	if !low && !highPrice.MatchString(sentence) {

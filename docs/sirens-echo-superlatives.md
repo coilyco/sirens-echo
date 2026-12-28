@@ -33,8 +33,7 @@ The rules are redactable, so the block carrying the claim is dropped and the res
 
 - **An ordinal** ("second biggest with 8 items") must sit where byStore puts that store, ties included.
 - **A "biggest sellers" list** must carry each store's own count, in descending order, with no larger store left out.
-- **A category "cheapest" or "highest"** ("the cheapest food items ... 0.22") is refused when a priced line in the
-  same reply beats the claimed price. A per-row "cheapest 0.2 at <store>" is a claim about that row only.
+- **"Cheapest" or "highest"** is refused when a priced line in the same reply beats the claimed price.
 - **A server-wide question** ("on the server") answered only from store-filtered find_trade reads is refused
   as `grounding.scope`, and retries once with tools toward an item read.
 
