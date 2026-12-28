@@ -1,0 +1,134 @@
+package community
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+)
+
+// rawAnswer serves one fixed completion body, so a case can set the finish
+// reason and the reasoning the way the traces showed them (COI-6240).
+func rawAnswer(body string) func(http.ResponseWriter, *http.Request, chatRequest) {
+	return func(w http.ResponseWriter, _ *http.Request, _ chatRequest) {
+		_, _ = w.Write([]byte(body))
+	}
+}
+
+// The 12-28 shapes: reasoning spent the cap (a418e305), a tool call (e307bf97)
+// and text the check refused (79573889). Each names its own reason.
+func TestEachFailedSummaryNamesItsOwnReason(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct {
+		body   string
+		refuse bool
+		want   error
+		label  string
+	}{
+		"length": {
+			body:  `{"choices":[{"finish_reason":"length","message":{"content":"","reasoning_content":"thinking about the stores"}}]}`,
+			want:  ErrLimitSummaryLength,
+			label: "reason=limit_summary_length",
+		},
+		"tool calls": {
+			body: `{"choices":[{"finish_reason":"tool_calls","message":{"content":"","tool_calls":[{"id":"c1",` +
+				`"type":"function","function":{"name":"probe__look","arguments":"{}"}}]}}]}`,
+			want:  ErrLimitSummaryToolCalls,
+			label: "reason=limit_summary_tool_calls",
+		},
+		"refused": {
+			body:   `{"choices":[{"finish_reason":"stop","message":{"content":"Found two clues."}}]}`,
+			refuse: true,
+			want:   ErrLimitSummaryRefused,
+			label:  "reason=limit_summary_refused",
+		},
+		"empty": {
+			body:  `{"choices":[{"finish_reason":"stop","message":{"content":"  "}}]}`,
+			want:  ErrLimitSummaryEmpty,
+			label: "reason=limit_summary_empty",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			server := newSummaryServer(t, rawAnswer(tc.body))
+			defer server.Close()
+			client := withdrawnClient(server.URL)
+			if tc.refuse {
+				client.ValidateReply = func(string, TurnPrompt, []ExecutedTool) error { return errors.New("ungrounded") }
+			}
+			_, err := client.SummarizeLimit(
+				t.Context(), &LimitState{Err: ErrToolRoundsExhausted}, "request")
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("error = %v, want %v", err, tc.want)
+			}
+			if summary := errorSummary(err); !strings.Contains(summary, tc.label) {
+				t.Errorf("error_summary = %q, want %q and never unlabelled", summary, tc.label)
+			}
+		})
+	}
+}
+
+// A failed summary after the turn read something says what ran, in the notice
+// shape so it cannot pass for the model's words, rather than the fixed notice.
+func TestAFailedSummaryAfterResultsListsWhatWasGathered(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{
+		{Name: "eco__get_stores", Server: "eco", Original: "get_stores", Outcome: ToolOutcomeOK},
+		{Name: "eco__find_trade", Server: "eco", Original: "find_trade", Outcome: ToolOutcomeEmpty},
+		{Name: "eco__get_market", Server: "eco", Original: "get_market", Outcome: ToolOutcomeFailed},
+	}
+	for name, failure := range map[string]error{
+		"length":     ErrLimitSummaryLength,
+		"tool calls": ErrLimitSummaryToolCalls,
+		"refused":    ErrLimitSummaryRefused,
+	} {
+		client := &summarizingClient{err: failure}
+		turn := &httpTurn{requestID: "limit-turn"}
+
+		_ = limitedAgent(client).failTurn(
+			t.Context(), turn, stageModel, &LimitState{Err: ErrToolRoundsExhausted, Executed: executed})
+
+		if turn.reply == noticeRoundsSpent {
+			t.Errorf("%s: the fixed notice replaced the gathered results", name)
+		}
+		for _, label := range []string{"eco.get_stores", "eco.find_trade", "eco.get_market"} {
+			if !strings.Contains(turn.reply, label) {
+				t.Errorf("%s: reply %q does not list %s", name, turn.reply, label)
+			}
+		}
+		first, _, _ := strings.Cut(turn.reply, "\n")
+		if !noticeShape.MatchString(first) || !strings.Contains(first, "ran out of steps") {
+			t.Errorf("%s: first line %q is not a harness notice naming the limit", name, first)
+		}
+	}
+}
+
+// With nothing gathered there is nothing to list, so the fixed notice stays.
+func TestAFailedSummaryWithNoResultsKeepsTheFixedNotice(t *testing.T) {
+	t.Parallel()
+	turn := &httpTurn{requestID: "limit-turn"}
+
+	_ = limitedAgent(&summarizingClient{err: ErrLimitSummaryEmpty}).failTurn(
+		t.Context(), turn, stageModel, &LimitState{Err: ErrToolRoundsExhausted})
+
+	if turn.reply != noticeRoundsSpent {
+		t.Errorf("reply = %q, want the fixed notice", turn.reply)
+	}
+}
+
+func TestTheFallbackNamesTheLimitThatEndedTheTurn(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{{Name: "t", Outcome: ToolOutcomeOK}}
+	for cause, want := range map[error]string{
+		ErrToolRoundsExhausted:   "ran out of steps",
+		ErrBudgetExhausted:       "ran out of room",
+		context.DeadlineExceeded: "ran out of time",
+	} {
+		first, _, _ := strings.Cut(limitFallback(cause, executed), "\n")
+		if !strings.Contains(first, want) {
+			t.Errorf("cause %v: first line %q lacks %q", cause, first, want)
+		}
+	}
+}
