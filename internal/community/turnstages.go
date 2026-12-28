@@ -40,6 +40,7 @@ const (
 	replyCheckAbsentMechanic  = replyCheckGrounding + ".absent_mechanic"
 	replyCheckCategoryAbsence = replyCheckGrounding + ".category_absence"
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
+	replyCheckSuperlative     = replyCheckGrounding + ".superlative"
 )
 
 // checkRefusal is a refusal that names the rule behind it. Ordinary errors stay
@@ -125,7 +126,7 @@ func groundingRetryRefusal(err error, executed []ExecutedTool) bool {
 	switch refusal.rule {
 	case replyCheckAbsentMechanic, replyCheckPresentMechanic:
 		return len(executed) == 0
-	case replyCheckCategoryAbsence:
+	case replyCheckCategoryAbsence, replyCheckSuperlative:
 		return true
 	}
 	return false
@@ -140,6 +141,12 @@ func groundingRetryPrompt(refused error) string {
 			"find_trade filtered by an item name, which matches names and not categories. Call " +
 			"find_trade for concrete item names, or with store set to a store from the results, " +
 			"then answer from those. If you cannot, say what the one filter could not show."
+	}
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckSuperlative {
+		return "The reply makes a cheapest, most, highest or largest claim the tool results do not " +
+			"back (" + refused.Error() + "). Read the field that answers it: byStore for the most items, " +
+			"the lowest price row for cheapest, atStoreQuantity for stock at a store. Call find_trade " +
+			"again if that field was not read. If it still does not show it, drop the claim."
 	}
 	return "No tool result backs the claim about a game mechanic (" + refused.Error() +
 		"). Call a tool that could confirm it, then answer from the result. " +
