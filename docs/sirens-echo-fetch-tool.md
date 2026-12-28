@@ -62,3 +62,7 @@ claim, such as "economy" in a link, backs nothing.
 **An HTTP error status is an error result** (COI-6260). A 4xx or 5xx answer reaches the model as a
 tool error naming the status, never as the page body, so a wiki's "no text in this page" 404 cannot be
 read as a page that exists and is empty. The tool outcome logs as failed.
+
+**An absence said as a contrast is an absence** (COI-6263). In a sentence naming Eco, ", not wages" claims
+wages absent and needs a result naming the noun. A tail opening on a manner word ("not by the server") is
+left alone, and so is a hedged "may not exist" about a page, URL or address, which is the fetch notice's own wording.
