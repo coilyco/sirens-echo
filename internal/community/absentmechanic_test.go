@@ -214,6 +214,12 @@ func TestAMechanicStatedAsXInEcoIsAPresenceClaimNoToolNamed(t *testing.T) {
 		"The Territory Upkeep Fee in Eco is a flat 5 percent charge on claimed land.",
 		"Guild Banners in Eco are the way players mark shared territory.",
 		"The banner decay timer in the game is a 3 day countdown.",
+		// COI-6195 trace 495ac7f5: the verb form of the same claim.
+		"Guild Banner Tax in Eco allows guilds to set a percentage tax on trades conducted through their banner. " +
+			"The tax is deducted from each trade and goes to the guild treasury.",
+		"The Territory Fee in Eco charges owners a flat rate each week.",
+		"Guild banners in the game let members share a claim.",
+		"The Banner Tax in Eco applies to every trade.",
 	} {
 		err := ValidateGrounding(reply, "", ecoGameTools()...)
 		var refusal checkRefusal
@@ -229,6 +235,7 @@ func TestAMechanicStatedAsXInEcoIsAPresenceClaimNoToolNamed(t *testing.T) {
 	}
 	for _, plain := range []string{
 		"Nothing in Eco is a free lunch.",
+		"Nothing in Eco allows that.",
 		"Wheat is a crop.",
 		"The cheapest wheat right now is 0.1 Nettyrium.",
 	} {

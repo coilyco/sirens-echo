@@ -141,12 +141,13 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 }
 
 // presentMechanicClaim is the mirror of an absence: "the wage system is a core
-// mechanic of the game", "Yes, Eco has wages", or "The Banner Tax in Eco is a 1% tax".
+// mechanic of the game", "Yes, Eco has wages", or "The Banner Tax in Eco allows ...".
 var presentMechanicClaim = regexp.MustCompile(
 	`(?i)\b(?:(?:is|are)\s+(?:a|an)\s+(?:core|standard|built-in|native|vanilla|base)\s+` +
 		`(?:(?:eco|game)\s+)?(?:mechanic|feature|system)s?\b)` +
 		`|\b(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})` +
-		`|\bin\s+(?:eco|the\s+game)\s+(?:is|are)\s+(?:an?|the|\d)\b`,
+		`|\bin\s+(?:eco|the\s+game)\s+(?:(?:is|are)\s+(?:an?|the|\d)|` +
+		`(?:allows?|lets?|applies|apply|charges?|takes?|uses?))\b`,
 )
 
 // presentTailSkipped is a tail the presence rule leaves to other rules: an
