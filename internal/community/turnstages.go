@@ -65,15 +65,28 @@ func refusedBy(family string, err error) string {
 	return family
 }
 
+// refusedReply is a refusal that carries the check behind it, so a caller that
+// only sees the error can still say which check refused (COI-6248).
+type refusedReply struct {
+	check string
+	err   error
+}
+
+func (r refusedReply) Error() string { return r.err.Error() }
+func (r refusedReply) Unwrap() error { return r.err }
+
 // repairableReplyChecks is runReplyChecks as the completion layer's repair loop
-// consumes it. The error alone, because a refusal already carries its rule.
+// consumes it. The error keeps its text and its type, and gains the check.
 func (a *Agent) repairableReplyChecks(
 	reply string,
 	prompt TurnPrompt,
 	executed []ExecutedTool,
 ) error {
-	_, _, err := a.runReplyChecks(reply, prompt, CompletionResult{ToolCalls: executed})
-	return err
+	_, check, err := a.runReplyChecks(reply, prompt, CompletionResult{ToolCalls: executed})
+	if err != nil {
+		return refusedReply{check: check, err: err}
+	}
+	return nil
 }
 
 // runReplyChecks runs the checks in order and reports which one refused. The

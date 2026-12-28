@@ -121,12 +121,36 @@ func (c ProxyClient) SummarizeLimit(
 	}
 	if c.ValidateReply != nil {
 		if err := c.ValidateReply(text, state.prompt, state.Executed); err != nil {
-			return "", fmt.Errorf("%w: %w", ErrLimitSummaryRefused, err)
+			return "", newSummaryRefusal(text, err)
 		}
 	}
 	telemetry.Info(ctx, "turn.limit.summary", slog.Int("summary_bytes", len(text)))
 	return text, nil
 }
+
+// summaryRefusal is a summary the response check refused. It carries what the
+// failed event needs to say which check refused and on what text (COI-6248).
+type summaryRefusal struct {
+	check, reason, draft string
+	cause                error
+}
+
+func newSummaryRefusal(text string, cause error) summaryRefusal {
+	var refused refusedReply
+	check := "unknown"
+	if errors.As(cause, &refused) && refused.check != "" {
+		check = refused.check
+	}
+	return summaryRefusal{
+		check: check, reason: boundedErrorText(cause.Error()), draft: replySnippet(text), cause: cause,
+	}
+}
+
+func (r summaryRefusal) Error() string {
+	return ErrLimitSummaryRefused.Error() + " (" + r.check + "): " + r.reason
+}
+
+func (r summaryRefusal) Unwrap() []error { return []error{ErrLimitSummaryRefused, r.cause} }
 
 // emptySummaryError names why a summary call wrote no text. Tool calls come
 // first because a model that asked for a tool also finished with that reason.
@@ -166,12 +190,21 @@ func (a *Agent) limitSummary(ctx context.Context, turn turnIO, cause error) (str
 	defer cancel()
 	text, err := summarizer.SummarizeLimit(summaryCtx, state, turn.RequestID())
 	if err != nil {
-		a.telemetry.Error(
-			ctx,
-			"turn.limit.summary.failed",
+		attrs := []slog.Attr{
 			slog.String("error_type", "limit_summary_failed"),
 			slog.String("error_summary", errorSummary(err)),
-		)
+		}
+		// The check as its closed label, then its reason and the scrubbed head of
+		// the draft, the way the other refusal events say why (COI-6185).
+		var refusal summaryRefusal
+		if errors.As(err, &refusal) {
+			attrs = append(attrs,
+				slog.String("refused_by", refusal.check),
+				slog.String("refused", refusal.reason),
+				slog.String("draft", refusal.draft),
+			)
+		}
+		a.telemetry.Error(ctx, "turn.limit.summary.failed", attrs...)
 		// The fixed notice says nothing about the work, and the results are held.
 		if len(state.Executed) == 0 {
 			return "", false
