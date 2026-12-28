@@ -16,6 +16,15 @@ var (
 	ErrModelTransport = errors.New("model backend request failed in transport")
 )
 
+// The four ways the one summary call after a limit returns nothing usable, kept
+// apart so the event says which (COI-6240).
+var (
+	ErrLimitSummaryLength    = errors.New("limit summary hit its completion cap before any text")
+	ErrLimitSummaryToolCalls = errors.New("limit summary asked for tools and wrote no text")
+	ErrLimitSummaryEmpty     = errors.New("limit summary came back empty")
+	ErrLimitSummaryRefused   = errors.New("limit summary refused by the response check")
+)
+
 // summaryReasons is the closed set a summary may name. Error text is never
 // copied, because it can carry member text, URLs and tokens.
 var summaryReasons = []struct {
@@ -36,6 +45,10 @@ var summaryReasons = []struct {
 	{ErrNoChoices, "no_choices"},
 	{ErrModelTransport, "model_transport"},
 	{ErrReplySilent, "reply_silent"},
+	{ErrLimitSummaryLength, "limit_summary_length"},
+	{ErrLimitSummaryToolCalls, "limit_summary_tool_calls"},
+	{ErrLimitSummaryEmpty, "limit_summary_empty"},
+	{ErrLimitSummaryRefused, "limit_summary_refused"},
 }
 
 // errorSummary names what failed without quoting it: a closed reason, any HTTP

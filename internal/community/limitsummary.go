@@ -114,18 +114,44 @@ func (c ProxyClient) SummarizeLimit(
 	}
 	text := strings.TrimSpace(choice.Message.Content.Text)
 	if text == "" {
-		return "", errors.New("limit summary came back empty")
+		return "", emptySummaryError(choice)
 	}
 	if runes := []rune(text); len(runes) > limitSummaryRunes {
 		text = strings.TrimSpace(string(runes[:limitSummaryRunes])) + "..."
 	}
 	if c.ValidateReply != nil {
 		if err := c.ValidateReply(text, state.prompt, state.Executed); err != nil {
-			return "", fmt.Errorf("limit summary refused by the response check: %w", err)
+			return "", fmt.Errorf("%w: %w", ErrLimitSummaryRefused, err)
 		}
 	}
 	telemetry.Info(ctx, "turn.limit.summary", slog.Int("summary_bytes", len(text)))
 	return text, nil
+}
+
+// emptySummaryError names why a summary call wrote no text. Tool calls come
+// first because a model that asked for a tool also finished with that reason.
+func emptySummaryError(choice chatChoice) error {
+	reasoning := len(strings.TrimSpace(reasoningText(choice.Message.ReasoningContent)))
+	switch {
+	case len(choice.Message.ToolCalls) > 0:
+		return fmt.Errorf("%w: %d calls", ErrLimitSummaryToolCalls, len(choice.Message.ToolCalls))
+	case choice.FinishReason == finishReasonLength:
+		return fmt.Errorf("%w: %d bytes of reasoning", ErrLimitSummaryLength, reasoning)
+	}
+	return fmt.Errorf("%w: finish %q, %d bytes of reasoning", ErrLimitSummaryEmpty, choice.FinishReason, reasoning)
+}
+
+// limitFallback is a notice plus the receipt of what ran, so it says only what
+// the service knows and cannot pass for the model's words (COI-6240).
+func limitFallback(cause error, executed []ExecutedTool) string {
+	phrase := "ran out of steps before writing up, these lookups ran, ask again to pick up from here"
+	switch {
+	case errors.Is(cause, context.DeadlineExceeded):
+		phrase = "ran out of time before writing up, these lookups ran, ask again to pick up from here"
+	case errors.Is(cause, ErrBudgetExhausted):
+		phrase = "ran out of room before writing up, these lookups ran, ask again to pick up from here"
+	}
+	return harnessNotice(phrase) + "\n" + toolDisclosure(executed)
 }
 
 // limitSummary is the reply for a turn a limit ended, and false keeps the
@@ -146,7 +172,12 @@ func (a *Agent) limitSummary(ctx context.Context, turn turnIO, cause error) (str
 			slog.String("error_type", "limit_summary_failed"),
 			slog.String("error_summary", errorSummary(err)),
 		)
-		return "", false
+		// The fixed notice says nothing about the work, and the results are held.
+		if len(state.Executed) == 0 {
+			return "", false
+		}
+		a.telemetry.Info(ctx, "turn.limit.summary.fallback", slog.Int("calls", len(state.Executed)))
+		return limitFallback(cause, state.Executed), true
 	}
 	return text, true
 }
