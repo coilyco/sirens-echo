@@ -284,7 +284,15 @@ func TestARateAboutARemovedClaimsTermsGoesWithIt(t *testing.T) {
 func TestARateWithNoTermOfTheRemovedClaimStays(t *testing.T) {
 	t.Parallel()
 	reply := bannerClaim + "\n\nPlants regrow at 5% per day in a mild climate.\n\nThe wiki has more."
-	kept, blocks, ok := redact(t, reply)
+	result := CompletionResult{ToolCalls: []ExecutedTool{{
+		Name: "eco-game__get_climate", Outcome: ToolOutcomeOK, Result: `{"regrowth":"5% per day"}`,
+	}}}
+	agent := redactor()
+	_, rule, err := agent.runReplyChecks(reply, TurnPrompt{}, result)
+	if err == nil {
+		t.Fatal("the banner claim was accepted")
+	}
+	kept, blocks, ok := agent.redactRefusedBlocks(reply, rule, TurnPrompt{}, result)
 	if !ok || blocks != 1 || !strings.Contains(kept, "5% per day") {
 		t.Errorf("ok=%v blocks=%d, an unrelated rate was removed:\n%s", ok, blocks, kept)
 	}
@@ -294,7 +302,7 @@ func TestABackedClaimAndItsRateAreLeftAlone(t *testing.T) {
 	t.Parallel()
 	reply := bannerClaim + "\n\nThe default rate is **10%** (0.1) of the total value of items in the banner."
 	backed := ExecutedTool{
-		Name: "eco-game__get_civics", Outcome: ToolOutcomeOK, Result: `{"guild banner":"tax 10%"}`,
+		Name: "eco-game__get_civics", Outcome: ToolOutcomeOK, Result: `{"guild banner":"tax 10% (0.1)"}`,
 	}
 	if err := ValidateGrounding(reply, "", backed); err != nil {
 		t.Errorf("a claim the tool named was refused: %v", err)

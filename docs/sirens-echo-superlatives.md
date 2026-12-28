@@ -35,3 +35,5 @@ Refused and repaired drafts are logged: [draft snippets](sirens-echo-draft-snipp
 
 Ranking claims ("second biggest", "Cod 956 followed by Wheat 1051") and get_market history presented as current
 prices are not checked here.
+
+Rates stated without a source are refused: [rate claims](sirens-echo-rate-claims.md).
