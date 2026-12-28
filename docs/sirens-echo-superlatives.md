@@ -22,6 +22,14 @@ The check refutes and never guesses, so a missing row never refuses a claim.
 
 ## What happens on a refusal
 
-The rule is redactable, so the block carrying the claim is dropped and the rest of the reply ships. A reply
-that is one block is refused and retried once with tools, the retry prompt naming `byStore`, the lowest price
-row and `atStoreQuantity`.
+The rules are redactable, so the block carrying the claim is dropped and the rest of the reply ships.
+
+- **A count contradicts the claim** - `grounding.superlative` retries once with tools. The retry reads the same fields.
+- **No count was read** - `grounding.superlative_unsourced` never retries. A find_trade result is cut at 16 KB and
+  `byStore` follows `forSale` and `wanted`, so a retry reads the same cut result, repeats its call, and ends in
+  the failure notice (trace 5a9c72d4 on f192f94d). The block is dropped, and a one-block reply is refused whole.
+
+## Known gaps
+
+Ranking claims ("second biggest", "Cod 956 followed by Wheat 1051") and get_market history presented as current
+prices are not checked here.
