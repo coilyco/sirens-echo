@@ -39,7 +39,8 @@ var absentSubjectEnd = regexp.MustCompile(
 
 var absentSubjectFiller = map[string]struct{}{
 	"referring": {}, "refer": {}, "refers": {}, "meaning": {}, "means": {}, "asking": {},
-	"about": {}, "like": {}, "such": {}, "something": {}, "whether": {},
+	"about": {}, "like": {}, "such": {}, "something": {}, "whether": {}, "nothing": {},
+	"everything": {}, "anything": {},
 }
 
 // absentMechanicFiller is the qualifier and category words that name no mechanic.
@@ -140,11 +141,12 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 }
 
 // presentMechanicClaim is the mirror of an absence: "the wage system is a core
-// mechanic of the game", "Yes, Eco has wages", or a bare "Eco has a wage system".
+// mechanic of the game", "Yes, Eco has wages", or "The Banner Tax in Eco is a 1% tax".
 var presentMechanicClaim = regexp.MustCompile(
 	`(?i)\b(?:(?:is|are)\s+(?:a|an)\s+(?:core|standard|built-in|native|vanilla|base)\s+` +
 		`(?:(?:eco|game)\s+)?(?:mechanic|feature|system)s?\b)` +
-		`|\b(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})`,
+		`|\b(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})` +
+		`|\bin\s+(?:eco|the\s+game)\s+(?:is|are)\s+(?:an?|the|\d)\b`,
 )
 
 // presentTailSkipped is a tail the presence rule leaves to other rules: an
@@ -166,6 +168,11 @@ func presentMechanicRefusal(reply string, executed []ExecutedTool) error {
 			terms = absentMechanicTerms(reply[at[2]:at[3]])
 		} else {
 			terms = absentSubjectTerms(reply[:at[0]])
+		}
+		// "Nothing in Eco is a free lunch" names no mechanic, so the subject-first
+		// shape has nothing to hold against a tool result.
+		if len(terms) == 0 && at[2] < 0 && strings.HasPrefix(strings.ToLower(reply[at[0]:]), "in ") {
+			continue
 		}
 		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
 			return checkRefusal{
