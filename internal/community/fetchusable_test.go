@@ -1,6 +1,9 @@
 package community
 
 import (
+	"context"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -110,5 +113,35 @@ func TestTwoTinyAnswersFromDifferentURLsEndFetching(t *testing.T) {
 		if got, want := session.stopAfter(tiny), i == 1; got != want {
 			t.Errorf("after tiny answer %d stop = %v, want %v", i+1, got, want)
 		}
+	}
+}
+
+// COI-6260, trace 8098939a: a wiki 404 read as "a Wages page that is empty".
+func TestAMissingPageIsAnErrorResultNotAnEmptyPage(t *testing.T) {
+	t.Parallel()
+	body := strings.TrimPrefix(wikiMissBody, "404\n")
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+	host, _, _ := strings.Cut(strings.TrimPrefix(server.URL, "https://"), ":")
+	session, err := (&FetchProvider{Hosts: []string{host}, Client: server.Client()}).Open(context.Background())
+	if err != nil {
+		t.Fatalf("open fetch: %v", err)
+	}
+	result, err := session.Call(context.Background(), fetchToolName, map[string]any{"url": server.URL + "/Wages"})
+	if err != nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	if !result.IsError || !strings.HasPrefix(result.Text, "404\n") || strings.Contains(result.Text, "no text in this page") {
+		t.Errorf("a 404 reached the model as content: %+v", result)
+	}
+	if fetchPageUsable(result.Text) {
+		t.Error("the error result counts as a usable page")
+	}
+	if page := statusErrorResult(ToolResult{Text: "200\n" + body}); page.IsError {
+		t.Error("a 200 page was turned into an error")
 	}
 }

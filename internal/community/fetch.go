@@ -151,7 +151,7 @@ func (s *fetchSession) Call(
 		return unusableAgainResult(), nil
 	}
 	s.countCall()
-	result := s.fetchOnce(ctx, target)
+	result := statusErrorResult(s.fetchOnce(ctx, target))
 	s.recordUnusable(target, result.Text)
 	result.Withdraw = result.Withdraw || s.stopAfter(result.Text)
 	return result, nil

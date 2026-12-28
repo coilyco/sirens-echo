@@ -32,6 +32,21 @@ func fetchPageUsable(text string) bool {
 	return true
 }
 
+// statusErrorResult turns an HTTP error status into an error result, so a wiki's
+// "no text in this page" 404 is not read as a page that exists and is empty.
+func statusErrorResult(result ToolResult) ToolResult {
+	head, _, _ := strings.Cut(result.Text, "\n")
+	status, err := strconv.Atoi(strings.TrimSpace(head))
+	if result.IsError || err != nil || status < http.StatusBadRequest {
+		return result
+	}
+	result.IsError = true
+	result.Text = strconv.Itoa(status) + "\nThe server answered " + strconv.Itoa(status) +
+		" for that address, so there is no page there to read. A missing page is not an " +
+		"empty page: say it could not be read."
+	return result
+}
+
 // unusableAsked reports whether a URL already answered unusably often enough
 // that asking again is withdrawn.
 func (s *fetchSession) unusableAsked(target string) bool {
