@@ -49,7 +49,7 @@ func main() {
 
 	stale := make([]string, 0, len(trackedDefinitions))
 	for _, path := range trackedDefinitions {
-		// Beside its own definition, since every agent's file is now named
+		// Beside its own definition, since every agent's file is named
 		// definition.yaml and a shared directory would collide.
 		target := filepath.Join(filepath.Dir(path), renderedName)
 		rendered, err := render(path)
@@ -112,8 +112,8 @@ func checkRoleBundles(bundleDir string) error {
 		return err
 	}
 	for _, bundle := range loaded {
-		// The prompt size is the early warning issue 98 asked for. It moves with
-		// upstream wording, so it is reported and never gated.
+		// The prompt size is an early warning. It moves with upstream wording,
+		// so it is reported and never gated.
 		fmt.Printf("role %s: %d skills, prompt %d bytes\n",
 			bundle.Role, len(bundle.Skills), len(bundle.SystemPrompt))
 	}

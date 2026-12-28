@@ -93,8 +93,6 @@ func TestEveryInvalidEntryIsReportedInOnePass(t *testing.T) {
 	}
 }
 
-// "Reporting the offending name and the pattern it failed would have made this
-// a 30-second fix" is the record's own sentence.
 func TestTheFailureNamesThePatternItFailed(t *testing.T) {
 	_, _, stderr := run1(t, write(t, underscored))
 	if !strings.Contains(stderr, "^[a-z][a-z0-9-]*$") {
@@ -132,7 +130,6 @@ func TestNoArgumentsIsAUsageError(t *testing.T) {
 	}
 }
 
-// deploy pipes the extracted ConfigMap key rather than a file.
 func TestStdinIsAccepted(t *testing.T) {
 	path := write(t, interpolated)
 	body, err := os.ReadFile(path)

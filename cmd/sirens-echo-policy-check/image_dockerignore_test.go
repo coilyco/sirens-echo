@@ -143,8 +143,6 @@ func TestImageContextPathsStillMirrorTheDockerfile(t *testing.T) {
 	}
 }
 
-// The cases are the two regressions that reached main plus the negation that
-// keeps the compose script reachable today.
 func TestDockerignoreMatchingCoversTheFaultsThatShipped(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
