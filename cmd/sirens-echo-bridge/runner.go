@@ -10,8 +10,6 @@ import (
 	"github.com/coilyco/sirens-echo/internal/community"
 )
 
-// Sink is where a turn's visible output goes: the one-line plan posted before
-// the work, and the summary that marks every covered ask done.
 type Sink interface {
 	Plan(ctx context.Context, batch coalesce.Batch, plan string) error
 	Done(ctx context.Context, batch coalesce.Batch, summary string) error

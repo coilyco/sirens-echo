@@ -74,8 +74,6 @@ func (s *stream) Plan(_ context.Context, batch coalesce.Batch, plan string) erro
 	})
 }
 
-// Done marks every ask the batch covered, one summary for the batch and the
-// full list of comments it answers.
 func (s *stream) Done(_ context.Context, batch coalesce.Batch, summary string) error {
 	return s.write(record{
 		Event:   "done",
