@@ -193,7 +193,8 @@ func TestAClosedGatewayWithNoQueueIsRefused(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_INSTANCE", "sirens-deep")
 	t.Setenv("DISCORD_TOKEN", "discord-token")
 	t.Setenv("DISCORD_CHANNEL_ID", "1024000000000000001")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 	t.Setenv("SIRENS_ECHO_DISCORD_GATEWAY", "false")
 	if _, err := LoadConfig(); err == nil || !strings.Contains(err.Error(), "SIRENS_ECHO_DISCORD_QUEUE") {
 		t.Fatalf("a closed gateway with no queue hears nothing, got %v", err)

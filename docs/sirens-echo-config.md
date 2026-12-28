@@ -9,7 +9,7 @@ response style, optional channel, history budget, local policy roots, and option
 audit role never reaches the model prompt.
 
 The model backend (LiteLLM) is the inference transport: deployment reads the selected `<namespace>/<alias>` route from
-`/sirens-echo/agent-proxy-model` and passes it through **without a source default**, and Echo uses that
+`/sirens-echo/chat-model` and passes it through **without a source default**, and Echo uses that
 value for inference and route readiness alike. Every model round runs at **temperature zero** over the
 selected policy, bounded history, and the current request, and Echo attempts one same-conversation,
 style-aware repair with tools disabled, **then fails closed before Discord delivery**.

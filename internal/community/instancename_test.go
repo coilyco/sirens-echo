@@ -29,7 +29,8 @@ func TestEchosDefinitionIsRecognisedByAnyPath(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_DEFINITION", filepath.Join("..", "..", "agents", "echo", "definition.yaml"))
 	useFixtureBundles(t, "ops")
 	t.Setenv("SIRENS_ECHO_DISCORD_ENABLED", "false")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 	cfg, err := LoadConfig()
 	if err != nil {
 		t.Fatalf("Echo's definition by a relative path was refused: %v", err)
@@ -125,7 +126,8 @@ func TestAForeignDefinitionInAnEchoNamedFileIsRefused(t *testing.T) {
 	t.Setenv("SIRENS_ECHO_DEFINITION", decoy)
 	useFixtureBundles(t, "creator")
 	t.Setenv("SIRENS_ECHO_DISCORD_ENABLED", "false")
-	t.Setenv("AGENT_PROXY_MODEL", "model")
+	t.Setenv("CHAT_MODEL", "model")
+	t.Setenv("CHAT_URL", "http://model-backend:8080")
 
 	if _, err := LoadConfig(); err == nil {
 		t.Fatal("Deep's definition took Echo's service name because the file was named sirens-echo.yaml")

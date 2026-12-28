@@ -123,7 +123,7 @@ func resolveRunner(o options, out *stream) coalesce.Runner {
 	}
 	return &proxyRunner{
 		base: community.ProxyClient{
-			BaseURL: valueOr(community.ChatEnv("URL"), community.DefaultChatURL),
+			BaseURL: community.ChatEnv("URL"),
 			APIKey:  community.ChatEnv("API_KEY"),
 			Model:   community.ChatEnv("MODEL"),
 			Origin:  valueOr(os.Getenv("AGENT_ORIGIN"), "sirens-echo/bridge"),

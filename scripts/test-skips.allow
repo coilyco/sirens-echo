@@ -49,7 +49,7 @@ TestThePostgresLawTemplateSurvivesThePurgesAndARestart
 # either way). The live half - one real request against the model backend's
 # /v1/systemone route, checking latency and whether the full batch is accepted
 # in one call rather than needing the two-parallel-requests split - needs
-# AGENT_PROXY_URL and SIRENS_ECHO_JEV_MODEL pointed at a reachable deployment,
+# CHAT_URL and SIRENS_ECHO_JEV_MODEL pointed at a reachable deployment,
 # which no CI runner or this sandbox has. Filed as its own follow-up to run
 # once against a live deployment; this entry stays until that measurement has
 # a permanent home (a nightly job against a real endpoint, most likely).
