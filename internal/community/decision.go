@@ -252,10 +252,7 @@ func ValidateGrounding(reply string, suppliedContext string, executed ...Execute
 	if err := categoryAbsenceRefusal(masked, executed); err != nil {
 		return err
 	}
-	if err := superlativeRefusal(masked, executed); err != nil {
-		return err
-	}
-	return rankingRefusal(masked, executed)
+	return superlativeRefusal(masked, executed)
 }
 
 // channelToolName captures the channel a guardfile fixed into one message
