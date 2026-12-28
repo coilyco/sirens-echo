@@ -129,7 +129,6 @@ func (p *Pool) serve(ctx context.Context, batch Batch) {
 	p.shelve(ctx, batch, cause)
 }
 
-// attempt runs one turn under the hard deadline and records what it cost.
 func (p *Pool) attempt(ctx context.Context, batch Batch) error {
 	started := p.now()
 	turnCtx, cancel := context.WithTimeout(ctx, p.policy.Deadline)

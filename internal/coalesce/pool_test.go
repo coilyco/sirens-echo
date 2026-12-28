@@ -250,8 +250,8 @@ type runnerFunc func(context.Context, Batch) error
 
 func (f runnerFunc) Run(ctx context.Context, batch Batch) error { return f(ctx, batch) }
 
-// A chatty member's second batch once parked a second worker on their lock, so
-// everyone queued behind it waited out the first turn. COI-655.
+// A chatty member's second batch must not park a second worker on their lock, or
+// everyone queued behind it waits out the first turn.
 func TestABusyTenantDefersWithoutHoldingAWorker(t *testing.T) {
 	t.Parallel()
 	release := make(chan struct{})
