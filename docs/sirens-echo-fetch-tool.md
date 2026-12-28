@@ -71,3 +71,6 @@ left alone, and so is a hedged "may not exist" about a page, URL or address, whi
 store page does not mention wages" needs a usable `fetch_url` whose URL host or path holds a distinctive word of
 that name. `SIRENS_ECHO_SOURCE_HOSTS` (`name=host,name=host`) adds hosts where the two differ, and a configured
 name alone is also read as a source. "Players say", "the pages read" and a source read by another tool are not checked.
+
+**Two more absence openings are absences** (COI-6271). "There's no native X" and "There're no" read like "There is no",
+and a sentence opening "No built-in|native|in-game|standard|vanilla X in Eco" needs a result naming X, 404 pages excluded.
