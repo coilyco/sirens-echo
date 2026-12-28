@@ -259,6 +259,7 @@ func superlativeRefusal(reply string, executed []ExecutedTool) error {
 	for _, raw := range claimSentenceBreak.Split(reply, -1) {
 		sentence := strings.ToLower(markup.Replace(raw))
 		var reason string
+		rule := replyCheckSuperlative
 		switch {
 		case lowPrice.MatchString(sentence):
 			reason = priceClaim(sentence, lowPrice, true, read, items, stores)
@@ -269,10 +270,10 @@ func superlativeRefusal(reply string, executed []ExecutedTool) error {
 		case mostStock.MatchString(sentence):
 			reason = stockClaim(sentence, read, items, stores)
 		case mostItems.MatchString(sentence):
-			reason = itemCountClaim(sentence, raw, read, stores)
+			reason, rule = itemCountClaim(sentence, raw, read, stores)
 		}
 		if reason != "" {
-			return checkRefusal{rule: replyCheckSuperlative, reason: reason}
+			return checkRefusal{rule: rule, reason: reason}
 		}
 	}
 	return nil
@@ -404,13 +405,14 @@ func stockClaim(sentence string, read tradeRead, items, stores []string) string 
 
 // itemCountClaim holds a "carries the most items" claim to byStore, the only
 // field that counts distinct items per store. No byStore read leaves it unbacked.
-func itemCountClaim(sentence, raw string, read tradeRead, stores []string) string {
+func itemCountClaim(sentence, raw string, read tradeRead, stores []string) (string, string) {
 	named := storesNamed(sentence, stores)
 	if !read.hasCount {
 		if len(named) == 0 && !possessive.MatchString(raw) {
-			return ""
+			return "", ""
 		}
-		return "model said a store carries the most items with no find_trade byStore count behind it"
+		return "model said a store carries the most items with no find_trade byStore count behind it",
+			replyCheckSuperlativeUnsourced
 	}
 	wanted := buyingWords.MatchString(sentence)
 	count := func(row storeCount) int {
@@ -431,7 +433,8 @@ func itemCountClaim(sentence, raw string, read tradeRead, stores []string) strin
 		}
 	}
 	if holds && !holdsMost {
-		return "model said a store carries the most items but byStore shows another store with more"
+		return "model said a store carries the most items but byStore shows another store with more",
+			replyCheckSuperlative
 	}
-	return ""
+	return "", ""
 }

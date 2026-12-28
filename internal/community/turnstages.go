@@ -41,6 +41,8 @@ const (
 	replyCheckCategoryAbsence = replyCheckGrounding + ".category_absence"
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
 	replyCheckSuperlative     = replyCheckGrounding + ".superlative"
+	// replyCheckSuperlativeUnsourced has no count to retry for: a truncated read lost it.
+	replyCheckSuperlativeUnsourced = replyCheckGrounding + ".superlative_unsourced"
 )
 
 // checkRefusal is a refusal that names the rule behind it. Ordinary errors stay

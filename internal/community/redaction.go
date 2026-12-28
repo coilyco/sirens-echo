@@ -14,17 +14,18 @@ var noticeRedacted = harnessNotice("content removed by a response check")
 // redactableRules are the refusals one block can carry by itself. An allowlist
 // rather than a default.
 var redactableRules = map[string]struct{}{
-	replyCheckInventedChannel: {},
-	replyCheckInventedVersion: {},
-	replyCheckClaimedAction:   {},
-	replyCheckTrackerAction:   {},
-	replyCheckContinuingWork:  {},
-	replyCheckAbsentMechanic:  {},
-	replyCheckPresentMechanic: {},
-	replyCheckCategoryAbsence: {},
-	replyCheckSuperlative:     {},
-	replyCheckToolCallMarkup:  {},
-	replyCheckSelfAttributed:  {},
+	replyCheckInventedChannel:      {},
+	replyCheckInventedVersion:      {},
+	replyCheckClaimedAction:        {},
+	replyCheckTrackerAction:        {},
+	replyCheckContinuingWork:       {},
+	replyCheckAbsentMechanic:       {},
+	replyCheckPresentMechanic:      {},
+	replyCheckCategoryAbsence:      {},
+	replyCheckSuperlative:          {},
+	replyCheckSuperlativeUnsourced: {},
+	replyCheckToolCallMarkup:       {},
+	replyCheckSelfAttributed:       {},
 }
 
 // backReference opens a block that leans on the one before it, such as "so the

@@ -32,6 +32,11 @@ func findTradeRead(arguments, result string) ExecutedTool {
 	}
 }
 
+func isUnsourcedSuperlative(err error) bool {
+	var refusal checkRefusal
+	return errors.As(err, &refusal) && refusal.rule == replyCheckSuperlativeUnsourced
+}
+
 func isSuperlative(err error) bool {
 	var refusal checkRefusal
 	return errors.As(err, &refusal) && refusal.rule == replyCheckSuperlative
@@ -95,8 +100,8 @@ func TestAMostItemsClaimNeedsByStoreAndTheLeader(t *testing.T) {
 			t.Errorf("%q passed against a byStore leader of 58: %v", reply, err)
 		}
 		noCount := []ExecutedTool{findTradeRead(`{"item":"fish"}`, itemResult("Raw Fish", "Scuba Steve's Steve'sSteaks&Mistakes", 0.2, "sell", 1002))}
-		if err := superlativeRefusal(reply, noCount); !isSuperlative(err) {
-			t.Errorf("%q passed with no byStore read: %v", reply, err)
+		if err := superlativeRefusal(reply, noCount); !isUnsourcedSuperlative(err) {
+			t.Errorf("%q was not refused as unsourced with no byStore read: %v", reply, err)
 		}
 	}
 	for _, reply := range []string{
@@ -176,5 +181,31 @@ func TestASuperlativeRefusalRetriesWithTools(t *testing.T) {
 	refusal := checkRefusal{rule: replyCheckSuperlative, reason: "x"}
 	if !groundingRetryRefusal(refusal, nil) || !strings.Contains(groundingRetryPrompt(refusal), "byStore") {
 		t.Error("a superlative refusal should retry with a prompt naming byStore")
+	}
+}
+
+// Trace 5a9c72d4 on f192f94d: both find_trade results were cut at 16 KB before byStore,
+// so the retry could never see a count. A retry there ended in a failure notice.
+func TestAMostItemsClaimOverTruncatedReadsIsDroppedNotRetried(t *testing.T) {
+	t.Parallel()
+	cut := foodCategoryResult[:len(foodCategoryResult)/2]
+	executed := []ExecutedTool{
+		findTradeRead(`{"store":"Scuba"}`, foodCategoryResult[:0]),
+		findTradeRead(`{"item":"food","limit":0}`, cut),
+	}
+	reply := "Wheat is 0.1 Nettyrium at thejaxx's Botulism Central.\n\n" +
+		"Scuba Steve's carries the most food items."
+	err := superlativeRefusal(reply, executed)
+	if !isUnsourcedSuperlative(err) {
+		t.Fatalf("an unsourced most-items claim was not flagged: %v", err)
+	}
+	if groundingRetryRefusal(err, executed) {
+		t.Error("an unsourced superlative was retried, and the retry cannot supply a count")
+	}
+	result := CompletionResult{ToolCalls: executed}
+	got, removed, ok := redactor().redactRefusedBlocks(
+		reply, replyCheckSuperlativeUnsourced, TurnPrompt{}, result)
+	if !ok || removed != 1 || !strings.Contains(got, "Wheat is 0.1") || strings.Contains(got, "most food") {
+		t.Fatalf("the claim block was not the only thing dropped: %q removed %d ok %v", got, removed, ok)
 	}
 }
