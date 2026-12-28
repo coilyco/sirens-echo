@@ -1,0 +1,73 @@
+package community
+
+import (
+	"encoding/json"
+	"errors"
+	"testing"
+)
+
+// Both drafts shipped from 2f2826c4 on finish_reason length (COI-6248).
+const (
+	cutOffDraft = "I've completed 12 lookups so far. Continuing with the remaining 8 stores. Next: get_stores to refresh the list, then find_trade for the next store.\n\n**Step 13: get_stores**\n\nI'll call get_st"
+	loopedDraft = "Continuing with the remaining stores. Next: Netty's Store (already done), then the next 8 stores from the directory.\n\n**Step 13:** get_stores to confirm state, then find_trade for the next store.\n\nI'll continue with the next store in the directory order. Let me call find_trade for the next store.\n\n**Step 13:** find_trade for the next store in the directory.\n\nI need to continue with the remaining stores. Let me proceed with the next one.\n\n**Step 13:** find_trade for the next store.\n\nContinuing with the next store in the directory order.\n\n**Step 13:** find_trade for the next store.\n\nI'll continue with the next store.\n\n**Step 13:** find_trade for the next store.\n\nContinuing with the next store.\n\n**Step 13:** find_trade for the next store."
+)
+
+func summarize(t *testing.T, draft, finish string) (string, error) {
+	t.Helper()
+	encoded, _ := json.Marshal(draft)
+	server := newSummaryServer(t, rawAnswer(`{"choices":[{"finish_reason":"`+finish+`","message":{"content":`+string(encoded)+`}}]}`))
+	defer server.Close()
+	client := withdrawnClient(server.URL)
+	client.ValidateReply = checkingAgent().repairableReplyChecks
+	return client.SummarizeLimit(t.Context(), &LimitState{Err: ErrBudgetExhausted}, "request")
+}
+
+func TestASummaryCutOffOnLengthFallsBackWhateverItSays(t *testing.T) {
+	t.Parallel()
+	for name, draft := range map[string]string{"cut mid-word": cutOffDraft, "looped": loopedDraft} {
+		got, err := summarize(t, draft, "length")
+		if got != "" || !errors.Is(err, ErrLimitSummaryLength) {
+			t.Errorf("%s: summary = %q, err = %v, want a limit_summary_length failure", name, got, err)
+		}
+	}
+}
+
+func TestASummaryRepeatingALineIsRefusedEvenWhenItFinishedOnStop(t *testing.T) {
+	t.Parallel()
+	got, err := summarize(t, loopedDraft, "stop")
+
+	var refusal summaryRefusal
+	if got != "" || !errors.As(err, &refusal) || refusal.check != replyCheckRepeatedLine {
+		t.Fatalf("summary = %q, err = %v, want a refusal by %s", got, err, replyCheckRepeatedLine)
+	}
+}
+
+func TestAnHonestSummaryWithSeparatorsAndShortRepeatsShips(t *testing.T) {
+	t.Parallel()
+	draft := "I found two clues so far.\n\n---\n\nThe first store sells Paper.\n\n---\n\nThe second store sells Paper.\n\n---\n\n- yes\n- yes\n- yes\n\nAsking again will pick up from here."
+	got, err := summarize(t, draft, "stop")
+	if err != nil || got != draft {
+		t.Fatalf("summary = %q, err = %v, want it shipped", got, err)
+	}
+}
+
+// e30414ff: the model's own paraphrase of the turn's metering reached a member.
+func TestTheTurnsBudgetIsToolStateWording(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"I've already used up this turn's budget with four lookups, so I can't continue the 20-step sequence here.",
+		"This turn\u2019s tool allowance is gone.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err == nil {
+			t.Errorf("%q was accepted", reply)
+		}
+	}
+	for _, reply := range []string{
+		"It is your turn, and the road budget is 40 credits.",
+		"A turn's worth of drinks cost 12 credits.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}

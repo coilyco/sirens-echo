@@ -9,7 +9,7 @@ import (
 // asked a question and has no use for how a turn is metered (COI-6298).
 var toolStateWording = regexp.MustCompile(
 	`(?i)\bwithdrawn for the rest of this turn\b|\btools? (?:are|were|is|was) (?:now |been )?withdrawn\b|` +
-		`\btool budget\b|\btool rounds?\b|\brounds? per turn\b`)
+		`\btool budget\b|\btool rounds?\b|\brounds? per turn\b|\bturn['’]s (?:tool )?(?:budget|allowance)\b`)
 
 // ValidateNoToolStateWording refuses a reply that repeats the harness's wording
 // about tools, rounds or budgets, whether it came from a notice or from the model.
