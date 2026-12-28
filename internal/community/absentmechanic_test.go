@@ -204,3 +204,36 @@ func TestAHedgedAbsenceScopedToTheWikiIsStillAnAbsenceClaim(t *testing.T) {
 		}
 	}
 }
+
+// COI-6195, trace 5b079f89: a made-up mechanic with a rate shipped, since
+// "X in Eco is a ..." matched no presence shape.
+func TestAMechanicStatedAsXInEcoIsAPresenceClaimNoToolNamed(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"The Guild Banner Tax in Eco is a 1% tax on the value of any item traded through the guild banner.",
+		"The Territory Upkeep Fee in Eco is a flat 5 percent charge on claimed land.",
+		"Guild Banners in Eco are the way players mark shared territory.",
+		"The banner decay timer in the game is a 3 day countdown.",
+	} {
+		err := ValidateGrounding(reply, "", ecoGameTools()...)
+		var refusal checkRefusal
+		if !errors.As(err, &refusal) || refusal.rule != replyCheckPresentMechanic {
+			t.Errorf("%q: err = %v, want %s", reply, err, replyCheckPresentMechanic)
+		}
+	}
+	named := append(ecoGameTools(), ExecutedTool{
+		Name: "eco-game__get_civics", Outcome: ToolOutcomeOK, Result: `{"guild banner":"marks territory"}`,
+	})
+	if err := ValidateGrounding("Guild Banners in Eco are the way players mark shared territory.", "", named...); err != nil {
+		t.Errorf("a claim the tool result names was refused: %v", err)
+	}
+	for _, plain := range []string{
+		"Nothing in Eco is a free lunch.",
+		"Wheat is a crop.",
+		"The cheapest wheat right now is 0.1 Nettyrium.",
+	} {
+		if err := ValidateGrounding(plain, "", ecoGameTools()...); err != nil {
+			t.Errorf("%q was refused: %v", plain, err)
+		}
+	}
+}
