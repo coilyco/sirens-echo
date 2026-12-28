@@ -1,7 +1,9 @@
 package community
 
 import (
+	"encoding/json"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -10,15 +12,21 @@ import (
 var checkedObjects = []struct {
 	stems []string
 	tools []string
+	// each is the tool that reads one item, so a stated count is held to it.
+	each, key string
 }{
 	{
 		[]string{"store", "price", "trade", "market", "listing", "offer", "stock", "inventory"},
 		[]string{"get_stores", "find_trade", "get_trades", "get_market", "price_by_stage", "price_recipe"},
+		"find_trade", "store",
 	},
-	{[]string{"wiki", "page", "doc", "article", "site", "link"}, []string{"fetch_url"}},
-	{[]string{"issue", "ticket", "tracker"}, []string{trackerSearchTool}},
-	{[]string{"status", "uptime"}, []string{"get_server_status"}},
+	{[]string{"wiki", "page", "doc", "article", "site", "link"}, []string{"fetch_url"}, "", ""},
+	{[]string{"issue", "ticket", "tracker"}, []string{trackerSearchTool}, "", ""},
+	{[]string{"status", "uptime"}, []string{"get_server_status"}, "", ""},
 }
+
+// checkedCount is the number a claim leads with, as in "checked 10 of 20 stores".
+var checkedCount = regexp.MustCompile(`^\s*(?:about |around |roughly |the |all )?(\d+)\b`)
 
 var checkedSentenceEnd = regexp.MustCompile(`[.!?](?:\s|$)|\n`)
 
@@ -38,7 +46,7 @@ func checkedClaimSupported(rest string, executed []ExecutedTool) bool {
 			continue
 		}
 		named = true
-		if !completedRead(executed, object.tools) {
+		if !completedRead(executed, object.tools) || exceedsItemReads(clause, object.each, object.key, executed) {
 			return false
 		}
 	}
@@ -86,4 +94,35 @@ func toolIs(tool ExecutedTool, names []string) bool {
 		}
 	}
 	return false
+}
+
+// exceedsItemReads is a stated count above the distinct items read one at a
+// time. A turn that read none keeps the listing grounds (COI-6278, 79b6fe5e).
+func exceedsItemReads(clause, each, key string, executed []ExecutedTool) bool {
+	match := checkedCount.FindStringSubmatch(clause)
+	if each == "" || match == nil {
+		return false
+	}
+	claimed, err := strconv.Atoi(match[1])
+	if err != nil {
+		return false
+	}
+	items := map[string]bool{}
+	for _, tool := range executed {
+		if tool.ReadOnly && tool.Outcome != ToolOutcomeFailed && toolIs(tool, []string{each}) {
+			items[itemKey(tool.Arguments, key)] = true
+		}
+	}
+	return len(items) > 0 && claimed > len(items)
+}
+
+// itemKey names the item a call read, by the argument that picks it.
+func itemKey(arguments, key string) string {
+	var parsed map[string]any
+	if json.Unmarshal([]byte(arguments), &parsed) == nil {
+		if value, ok := parsed[key].(string); ok {
+			return strings.ToLower(value)
+		}
+	}
+	return arguments
 }

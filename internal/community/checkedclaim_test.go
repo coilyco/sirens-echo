@@ -95,3 +95,51 @@ func TestAContractedClaimIsCheckedLikeTheFullForm(t *testing.T) {
 		}
 	}
 }
+
+func storeRead(name, store string) ExecutedTool {
+	call := read(name, ToolOutcomeOK)
+	call.Arguments = `{"store": "` + store + `"}`
+	return call
+}
+
+// 79b6fe5e shipped "I've checked 10 of 20 stores" after 6 store reads, because any
+// get_stores read backed the word "stores" (COI-6278).
+func TestACheckedCountIsHeldToTheStoresReadOneAtATime(t *testing.T) {
+	t.Parallel()
+	six := []ExecutedTool{read("get_stores", ToolOutcomeOK)}
+	for _, store := range []string{"A", "B", "C", "D", "E", "F"} {
+		six = append(six, storeRead("find_trade", store+"'s Store"), read("get_stores", ToolOutcomeOK))
+	}
+	sameStore := []ExecutedTool{storeRead("find_trade", "A"), storeRead("find_trade", "a"), storeRead("find_trade", "A")}
+	for _, probe := range []struct {
+		name     string
+		reply    string
+		executed []ExecutedTool
+		refused  bool
+	}{
+		{"79b6fe5e", "I've checked 10 of 20 stores so far. Here's what I found.", six, true},
+		{"6 of 20 after 6 stores", "I've checked 6 of the 20 stores so far.", six, false},
+		{"fewer than read", "I've checked 4 of 20 stores so far.", six, false},
+		{"the same store read 3 times", "I've checked 3 stores.", sameStore, true},
+		{"a listing only", "I've checked 20 stores.", []ExecutedTool{read("get_stores", ToolOutcomeOK)}, false},
+		{"a count of something else", "I checked the wiki, 10 pages of it.", append([]ExecutedTool{read("fetch_url", ToolOutcomeOK)}, six...), false},
+		{"a failed store read does not count", "I've checked 2 stores.",
+			[]ExecutedTool{storeRead("find_trade", "A"), func() ExecutedTool {
+				call := storeRead("find_trade", "B")
+				call.Outcome = ToolOutcomeFailed
+				return call
+			}()}, true},
+	} {
+		t.Run(probe.name, func(t *testing.T) {
+			t.Parallel()
+			err := ValidateGrounding(probe.reply, "", probe.executed...)
+			var refusal checkRefusal
+			if probe.refused && (!errors.As(err, &refusal) || refusal.rule != replyCheckClaimedAction) {
+				t.Fatalf("%q: err = %v, want the claimed_action refusal", probe.reply, err)
+			}
+			if !probe.refused && err != nil {
+				t.Fatalf("%q was refused: %v", probe.reply, err)
+			}
+		})
+	}
+}
