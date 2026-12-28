@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -143,5 +144,29 @@ func TestAMissingPageIsAnErrorResultNotAnEmptyPage(t *testing.T) {
 	}
 	if page := statusErrorResult(ToolResult{Text: "200\n" + body}); page.IsError {
 		t.Error("a 200 page was turned into an error")
+	}
+}
+
+// COI-6286, wiki 474a3ef6: a 403 called "no page" drew "not in the allowed hosts".
+func TestAnErrorStatusIsDescribedByWhatItMeans(t *testing.T) {
+	t.Parallel()
+	for status, want := range map[int]string{
+		404: "no page at that address", 410: "no page at that address",
+		401: "a page may exist", 403: "a page may exist",
+		429: "could not serve that address now", 500: "could not serve that address now", 503: "could not serve that address now",
+		418: "nothing could be read",
+	} {
+		result := statusErrorResult(ToolResult{Text: strconv.Itoa(status) + "\nbody"})
+		if !result.IsError || !strings.HasPrefix(result.Text, strconv.Itoa(status)+"\n") || !strings.Contains(result.Text, want) {
+			t.Errorf("status %d: %+v, want it to say %q", status, result, want)
+		}
+		if fetchPageUsable(result.Text) {
+			t.Errorf("status %d counts as a usable page", status)
+		}
+	}
+	for _, status := range []int{401, 403} {
+		if text := statusErrorResult(ToolResult{Text: strconv.Itoa(status) + "\nx"}).Text; strings.Contains(text, "no page") {
+			t.Errorf("status %d says the page is missing: %q", status, text)
+		}
 	}
 }
