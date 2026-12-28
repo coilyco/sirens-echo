@@ -27,7 +27,11 @@ case "$1" in
   push) echo pushed >>"${STUB_DIR}/pushes" ;;
   manifest)
     case "${MANIFEST:-absent}" in
-      absent) [ -f "${STUB_DIR}/pushes" ] && exit 0
+      absent) if [ -f "${STUB_DIR}/pushes" ]; then
+          # LAG: the first read-back after the push misses, as ghcr did on 12-28.
+          if [ -n "${LAG:-}" ] && [ ! -f "${STUB_DIR}/lagged" ]; then touch "${STUB_DIR}/lagged"; exit 1; fi
+          exit 0
+        fi
         echo "no such manifest: ghcr.io/coilyco/sirens-echo:tag" >&2; exit 1 ;;
       error) echo "Get ghcr.io: unauthorized" >&2; exit 1 ;;
     esac
@@ -42,10 +46,10 @@ STUB
 chmod +x "${work}/bin/docker" "${work}/bin/git"
 
 run() {
-  rm -f "${work}/builds" "${work}/nonces" "${work}/pushes"
+  rm -f "${work}/builds" "${work}/nonces" "${work}/pushes" "${work}/lagged"
   PATH="${work}/bin:${PATH}" STUB_DIR="${work}" GITHUB_TOKEN=t AGENT_COMPOSE_TOKEN=t \
     GITHUB_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb GITHUB_RUN_ID=7 FIRST_BUILD_OUTPUT="$1" \
-    MANIFEST="${MANIFEST:-absent}" \
+    MANIFEST="${MANIFEST:-absent}" LAG="${LAG:-}" PUBLISH_VERIFY_WAIT=0 \
     bash "${script_dir}/publish-image.sh" >"${work}/out" 2>&1
 }
 
@@ -70,5 +74,11 @@ grep -q 'catalogue change needs a source commit' "${work}/out" || { echo "skip d
 # A registry error is not "absent", so nothing is built and the run fails.
 if MANIFEST=error run ''; then echo "a registry error was read as an absent tag" >&2; exit 1; fi
 [ ! -f "${work}/builds" ] || { echo "a registry error still built" >&2; exit 1; }
+
+# A read-back that misses right after the push is retried, so a published image passes.
+LAG=1 run ''
+[ -f "${work}/lagged" ] || { echo "the lag case never missed" >&2; exit 1; }
+grep -q 'manifest not readable yet (1/5)' "${work}/out" || { echo "the miss was not retried" >&2; exit 1; }
+grep -q 'verified immutable manifest' "${work}/out" || { echo "a lagging registry failed a published image" >&2; exit 1; }
 
 echo "publish-image retry and skip rules hold"
