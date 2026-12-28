@@ -84,5 +84,16 @@ fi
 echo "==> publishing ${image}"
 docker push "${image}"
 
-docker manifest inspect "${image}" >/dev/null
-echo "verified immutable manifest ${image}"
+# ghcr answered "manifest unknown" 1.5 s after a finished push (12-28, 55c68e44), so the
+# read-back waits for the registry instead of failing a published image.
+attempts=${PUBLISH_VERIFY_ATTEMPTS:-5}
+for attempt in $(seq 1 "${attempts}"); do
+  if docker manifest inspect "${image}" >/dev/null; then
+    echo "verified immutable manifest ${image}"
+    exit 0
+  fi
+  echo "==> manifest not readable yet (${attempt}/${attempts})" >&2
+  sleep "${PUBLISH_VERIFY_WAIT:-3}"
+done
+echo "published ${image} but the manifest never became readable" >&2
+exit 1
