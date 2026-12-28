@@ -115,6 +115,8 @@ func TestAHedgedAbsenceAboutAPageOrURLIsNotAMechanicClaim(t *testing.T) {
 		"The fetch returned a 404, so the page could not be read. It may not exist at that URL.",
 		"That address returned a 404. The page might not exist on the wiki.",
 		"The link may not exist at that URL, so I could not check it.",
+		"It returned a 404 — the page could not be read. It may not exist at that URL, " +
+			"or the path may be different.",
 	} {
 		if err := ValidateGrounding(reply, ""); err != nil {
 			t.Errorf("%q was refused: %v", reply, err)
