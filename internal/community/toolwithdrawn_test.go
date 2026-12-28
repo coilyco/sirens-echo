@@ -24,7 +24,7 @@ func withdrawnServer(t *testing.T, askUntil int, calls *atomic.Int32) *httptest.
 		calls.Add(1)
 		told := 0
 		for _, message := range body.Messages {
-			if text, ok := message.Content.(string); ok && strings.Contains(text, "No tools are available now") {
+			if text, ok := message.Content.(string); ok && strings.Contains(text, "Tools are withdrawn for the rest of this turn") {
 				told++
 			}
 		}

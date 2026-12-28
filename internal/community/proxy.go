@@ -1180,9 +1180,10 @@ const maxWithdrawnAsks = 2
 
 // toolWithdrawnNotice answers a tool request made after the tools were taken
 // away. It names the withdrawal because the request itself carries no reply.
-const toolWithdrawnNotice = "No tools are available now, and a tool call cannot be run. " +
-	"Write the final answer as plain text from the tool results already gathered, and " +
-	"say plainly what could not be determined."
+const toolWithdrawnNotice = "Tools are withdrawn for the rest of this turn after a limit was " +
+	"reached, so a tool call cannot be run. The tools are not down, so never say one is " +
+	"unavailable. Write the final answer as plain text from the tool results already " +
+	"gathered, and say plainly what could not be determined."
 
 func unavailableToolNotice(unavailable []string) string {
 	return "These tool surfaces are unavailable this turn and were not consulted: " +

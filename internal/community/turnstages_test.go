@@ -380,3 +380,21 @@ func TestARefusedOrRedactedReplyLogsItsScrubbedDraft(t *testing.T) {
 		}
 	}
 }
+
+// COI-6215, trace 398a4a06: "state no mechanic" came back as the claim "No mechanic."
+func TestTheMechanicRetryPromptNeverAsksToStateNoMechanic(t *testing.T) {
+	t.Parallel()
+	prompt := groundingRetryPrompt(checkRefusal{rule: replyCheckPresentMechanic, reason: "x"})
+	if strings.Contains(prompt, "no mechanic") || !strings.Contains(prompt, "nothing about whether it exists") {
+		t.Errorf("the prompt can be read as an instruction to claim absence:\n%s", prompt)
+	}
+}
+
+// COI-6215: a call cap read as "the fetch tool is down", so the notice names a limit.
+func TestTheWithdrawnNoticeNamesALimitNotAnOutage(t *testing.T) {
+	t.Parallel()
+	if strings.Contains(toolWithdrawnNotice, "No tools are available") ||
+		!strings.Contains(toolWithdrawnNotice, "limit") || !strings.Contains(toolWithdrawnNotice, "not down") {
+		t.Errorf("the notice reads as an outage:\n%s", toolWithdrawnNotice)
+	}
+}

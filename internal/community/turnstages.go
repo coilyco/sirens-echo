@@ -152,5 +152,5 @@ func groundingRetryPrompt(refused error) string {
 	}
 	return "No tool result backs the claim about a game mechanic (" + refused.Error() +
 		"). Call a tool that could confirm it, then answer from the result. " +
-		"If no tool can, say that it could not be checked and state no mechanic."
+		"If no tool can, say that it could not be checked, and say nothing about whether it exists."
 }

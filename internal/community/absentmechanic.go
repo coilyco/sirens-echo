@@ -7,9 +7,9 @@ import (
 )
 
 // absentMechanicClaim is the game-scoped absence the prompt already forbids
-// ("Eco has no built-in X"), hedged or not. A bare "there is no X" stays live-state.
+// ("Eco has no built-in X"), hedged or not. A host ending in .eco names no game.
 var absentMechanicClaim = regexp.MustCompile(
-	`(?i)\b(?:(?:eco|the (?:base )?game|vanilla eco)\s+` +
+	`(?i)(?:^|[^.\w-])(?:(?:eco|the (?:base )?game|vanilla eco)\s+` +
 		`(?:has\s+no|(?:does\s+not|doesn['’]t)\s+(?:(?:appear|seem)\s+to\s+)?` +
 		`(?:have|offer|include|support|feature)|(?:appears|seems)\s+(?:not\s+to\s+` +
 		`(?:have|offer|include|support|feature)|to\s+(?:lack|have\s+no))|lacks)|` +
@@ -145,7 +145,7 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 var presentMechanicClaim = regexp.MustCompile(
 	`(?i)\b(?:(?:is|are)\s+(?:a|an)\s+(?:core|standard|built-in|native|vanilla|base)\s+` +
 		`(?:(?:eco|game)\s+)?(?:mechanic|feature|system)s?\b)` +
-		`|\b(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})` +
+		`|(?:^|[^.\w-])(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})` +
 		`|\bin\s+(?:eco|the\s+game)\s+(?:is|are)\s+(?:an?|the|\d)\b`,
 )
 

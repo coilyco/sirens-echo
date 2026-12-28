@@ -237,3 +237,18 @@ func TestAMechanicStatedAsXInEcoIsAPresenceClaimNoToolNamed(t *testing.T) {
 		}
 	}
 }
+
+// COI-6215, trace 66701111: "wiki.play.eco has no page for wages" names a host.
+func TestAHostEndingInEcoIsNotTheGameLackingAMechanic(t *testing.T) {
+	t.Parallel()
+	page := "200\n" + strings.Repeat("The Eco wiki covers skills, the economy and laws in many pages. ", 3)
+	tools := []ExecutedTool{fetchCall(page), fetchCall(wikiMissBody), fetchCall(wikiMissBody)}
+	reply := "The Eco wiki at wiki.play.eco has no page for wages or salary, both return 404. " +
+		"The FAQ does not mention wages."
+	if err := ValidateGrounding(reply, "", tools...); err != nil {
+		t.Errorf("a missing wiki page was read as the game lacking wages: %v", err)
+	}
+	if err := ValidateGrounding("Eco has no wage system.", "", tools...); err == nil {
+		t.Error("a real game absence with no tool backing was accepted")
+	}
+}
