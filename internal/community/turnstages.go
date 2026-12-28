@@ -41,6 +41,8 @@ const (
 	replyCheckCategoryAbsence = replyCheckGrounding + ".category_absence"
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
 	replyCheckSuperlative     = replyCheckGrounding + ".superlative"
+	replyCheckRanking         = replyCheckGrounding + ".ranking"
+	replyCheckScope           = replyCheckGrounding + ".scope"
 	// replyCheckSuperlativeUnsourced has no count to retry for: a truncated read lost it.
 	replyCheckSuperlativeUnsourced = replyCheckGrounding + ".superlative_unsourced"
 )
@@ -91,7 +93,10 @@ func (a *Agent) runReplyChecks(
 		// reads it verbatim. See docs/sirens-echo-config.md.
 		{replyCheckToolCallMarkup, func() error { return ValidateNoToolCallMarkup(reply) }},
 		{replyCheckGrounding, func() error {
-			return ValidateGrounding(reply, prompt.Supplied(), result.ToolCalls...)
+			if err := ValidateGrounding(reply, prompt.Supplied(), result.ToolCalls...); err != nil {
+				return err
+			}
+			return serverWideScopeRefusal(prompt.Message, result.ToolCalls)
 		}},
 		{replyCheckSelfAttributed, func() error {
 			return ValidateSelfAttributedClaim(
@@ -128,7 +133,7 @@ func groundingRetryRefusal(err error, executed []ExecutedTool) bool {
 	switch refusal.rule {
 	case replyCheckAbsentMechanic, replyCheckPresentMechanic:
 		return len(executed) == 0
-	case replyCheckCategoryAbsence, replyCheckSuperlative:
+	case replyCheckCategoryAbsence, replyCheckSuperlative, replyCheckScope:
 		return true
 	}
 	return false
@@ -149,6 +154,10 @@ func groundingRetryPrompt(refused error) string {
 			"back (" + refused.Error() + "). Read the field that answers it: byStore for the most items, " +
 			"the lowest price row for cheapest, atStoreQuantity for stock at a store. Call find_trade " +
 			"again if that field was not read. If it still does not show it, drop the claim."
+	}
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckScope {
+		return "The question was about the whole server, but only one owner's store was read. Call " +
+			"find_trade with item set (item=food for food) and answer from its byStore and rows."
 	}
 	return "No tool result backs the claim about a game mechanic (" + refused.Error() +
 		"). Call a tool that could confirm it, then answer from the result. " +
