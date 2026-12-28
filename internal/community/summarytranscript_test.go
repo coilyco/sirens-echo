@@ -63,7 +63,7 @@ func TestTheSummaryReadsFlatResultsNotToolCallHistory(t *testing.T) {
 		t.Errorf("request = %d bytes after 12 results of 13000, want at most %d", len(encoded), bound)
 	}
 	results, _ := sent.Messages[2].Content.(string)
-	if got := strings.Count(results, "(cut: first 4000 of 13000 bytes)"); got != 12 {
+	if got := strings.Count(results, "first 4000 of 13000 bytes"); got != 12 {
 		t.Errorf("%d of 12 results carry the cut marker:\n%.300s", got, results)
 	}
 }
@@ -82,15 +82,15 @@ func TestAResultCutAtTheBoundStaysOnARuneBoundary(t *testing.T) {
 		t.Fatal("a cut split a rune")
 	}
 	for _, want := range []string{
-		"1. eco.a (ok)", "(cut: first 3998 of 6002 bytes)",
-		"2. eco.b (empty)", "short result",
-		"3. eco.c (failed)", "no such page",
+		"Lookup 1 ran eco.a and succeeded", "first 3998 of 6002 bytes",
+		"Lookup 2 ran eco.b and found nothing", "short result",
+		"Lookup 3 ran eco.c and failed", "no such page",
 	} {
 		if !strings.Contains(block, want) {
 			t.Errorf("block lacks %q:\n%.400s", want, block)
 		}
 	}
-	if strings.Count(block, "(cut:") != 1 {
+	if strings.Count(block, " bytes:\n") != 1 {
 		t.Error("a result under the bound was marked cut")
 	}
 }

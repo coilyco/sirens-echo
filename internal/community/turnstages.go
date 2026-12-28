@@ -12,6 +12,7 @@ const (
 	replyCheckParse          = "parse"
 	replyCheckToolCallMarkup = "tool_call_markup"
 	replyCheckToolState      = "tool_state_wording"
+	replyCheckResultEcho     = "tool_result_echo"
 	replyCheckGrounding      = "grounding"
 	replyCheckSelfAttributed = "self_attributed_claim"
 	replyCheckIdentifiers    = "identifier_disclosure"
@@ -108,6 +109,7 @@ func (a *Agent) runReplyChecks(
 		{replyCheckToolCallMarkup, func() error { return ValidateNoToolCallMarkup(reply) }},
 		// Gates, since a member reading the harness's metering is a leak, not a style.
 		{replyCheckToolState, func() error { return ValidateNoToolStateWording(reply) }},
+		{replyCheckResultEcho, func() error { return ValidateNoToolResultEcho(reply) }},
 		{replyCheckGrounding, func() error {
 			return validateGroundingAs(reply, prompt.Supplied(), a.cfg.SourceAliases, result.ToolCalls)
 		}},
