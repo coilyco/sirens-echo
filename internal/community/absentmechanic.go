@@ -25,6 +25,13 @@ var absentMechanicNegated = regexp.MustCompile(
 		`(?:mechanic|feature|system)s?\b`,
 )
 
+// absentMechanicHedged is an absence hedged away from the "Eco has no X" shape:
+// "is not a prominent feature", "may not exist". The subject comes before it.
+var absentMechanicHedged = regexp.MustCompile(
+	`(?i)\b(?:(?:is|are)\s+not\s+(?:a|an)\s+(?:prominent|major|core|significant|real|main|official)\s+` +
+		`(?:\w+\s+)?(?:mechanic|feature|system)s?|(?:may|might|could)\s+not\s+exist)\b`,
+)
+
 // absentSubjectEnd cuts the subject where it starts describing, and the
 // preamble words name no mechanic.
 var absentSubjectEnd = regexp.MustCompile(
@@ -42,10 +49,14 @@ var absentMechanicFiller = map[string]struct{}{
 	"that": {}, "with": {}, "this": {}, "from": {}, "which": {}, "there": {}, "have": {},
 	"they": {}, "their": {}, "into": {}, "only": {}, "ever": {}, "real": {}, "true": {},
 	"dedicated": {}, "direct": {}, "ingame": {}, "anything": {}, "function": {}, "functionality": {},
+	"wiki": {}, "page": {}, "pages": {}, "site": {}, "website": {}, "docs": {}, "documented": {},
+	"documentation": {}, "source": {}, "sources": {}, "suggests": {}, "suggest": {},
 }
 
 // absentMechanicClauseEnd cuts the claimed phrase where the sentence moves on.
-var absentMechanicClauseEnd = regexp.MustCompile(`\b(?:so|but|because|since|and|while|which|that)\b`)
+var absentMechanicClauseEnd = regexp.MustCompile(
+	`\b(?:so|but|because|since|and|while|which|that|documented|mentioned|listed|described|` +
+		`covered|noted|stated|according)\b`)
 
 // absentMechanicTerms lists the stemmed content words of the claimed mechanic.
 func absentMechanicTerms(tail string) []string {
@@ -113,6 +124,15 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 			return checkRefusal{
 				rule:   replyCheckAbsentMechanic,
 				reason: "model said the game lacks a mechanic no tool result names",
+			}
+		}
+	}
+	for _, at := range absentMechanicHedged.FindAllStringIndex(reply, -1) {
+		terms := absentSubjectTerms(reply[:at[0]])
+		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckAbsentMechanic,
+				reason: "model hedged that the game lacks a mechanic no tool result names",
 			}
 		}
 	}

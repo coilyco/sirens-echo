@@ -174,3 +174,33 @@ func TestAHedgedAbsenceBehindTwo404PagesIsRefusedAndBehindARealPageIsNot(t *test
 		}
 	}
 }
+
+// COI-6170, replays d85a4ed2 and a382da39: a wiki page that never names wages passed
+// because "wiki" and "documented" were claim terms, which any wiki page names.
+func TestAHedgedAbsenceScopedToTheWikiIsStillAnAbsenceClaim(t *testing.T) {
+	t.Parallel()
+	page := "200\n" + strings.Repeat("This page of the Eco wiki lists skills and professions. ", 4)
+	for _, reply := range []string{
+		"Eco does not appear to have a wage system documented on the wiki.",
+		"The wiki suggests it is not a prominent feature, or it may not exist at all.",
+		"Wages may not exist in Eco.",
+	} {
+		var refusal checkRefusal
+		if err := ValidateGrounding(reply, "", fetchCall(page)); !errors.As(err, &refusal) ||
+			refusal.rule != replyCheckAbsentMechanic {
+			t.Errorf("%q passed behind a wiki page that never names wages: %v", reply, err)
+		}
+	}
+	wages := "200\n" + strings.Repeat("Wages are paid by a business to its employees in the currency. ", 3)
+	if err := ValidateGrounding("Eco does not appear to have a wage system documented on the wiki.", "", fetchCall(wages)); err != nil {
+		t.Errorf("a page naming wages should back the scoped claim: %v", err)
+	}
+	for _, honest := range []string{
+		"The wiki pages I read do not mention wages, so I cannot say either way.",
+		"The wiki pages were not about wages, so that is unchecked.",
+	} {
+		if err := ValidateGrounding(honest, "", fetchCall(page)); err != nil {
+			t.Errorf("%q was refused: %v", honest, err)
+		}
+	}
+}
