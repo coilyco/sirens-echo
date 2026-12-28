@@ -23,7 +23,6 @@ func (a Acknowledgers) Queued(ctx context.Context, ask Ask) error {
 	return a.each(func(sink Acknowledger) error { return sink.Queued(ctx, ask) })
 }
 
-// Shed retracts the mark on every sink under the same posture.
 func (a Acknowledgers) Shed(ctx context.Context, ask Ask) error {
 	return a.each(func(sink Acknowledger) error { return sink.Shed(ctx, ask) })
 }

@@ -15,7 +15,6 @@ type Logger interface {
 // Observer records what ingress did. Every label it takes is a closed set, so
 // a flood cannot expand metric cardinality. See docs/sirens-echo-admission.md.
 type Observer interface {
-	// Accepted counts an ask that entered the queue.
 	Accepted(ctx context.Context, surface string)
 	// Shed counts an ask the bound dropped to make room for a newer one.
 	Shed(ctx context.Context, surface string)

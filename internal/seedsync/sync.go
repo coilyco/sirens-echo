@@ -20,7 +20,6 @@ type Discord interface {
 	) (*discordgo.ThreadsList, error)
 }
 
-// Sync is one wiring of a forum to a Notion page.
 type Sync struct {
 	Discord Discord
 	Notion  *Notion
@@ -59,7 +58,6 @@ func (s *Sync) archived(ctx context.Context) ([]*discordgo.Channel, error) {
 	}
 }
 
-// readForum is every post in the forum, with its tag names.
 func (s *Sync) readForum(ctx context.Context) ([]Thread, error) {
 	forum, err := s.Discord.Channel(s.ForumID, discordgo.WithContext(ctx))
 	if err != nil {

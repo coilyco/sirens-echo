@@ -10,7 +10,6 @@ import (
 
 var categoryTag = regexp.MustCompile(`(?i)^(?:category|categories):\s*`)
 
-// Thread is one forum post with its tag names.
 type Thread struct {
 	ID, Name string
 	Tags     []string
@@ -25,7 +24,6 @@ type Business struct {
 	CategoryIDs        []string
 }
 
-// CategoryChange sets one business to exactly these categories.
 type CategoryChange struct {
 	ID, Name    string
 	CategoryIDs []string
