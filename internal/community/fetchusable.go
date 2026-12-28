@@ -32,18 +32,31 @@ func fetchPageUsable(text string) bool {
 	return true
 }
 
-// statusErrorResult turns an HTTP error status into an error result, so a wiki's
-// "no text in this page" 404 is not read as a page that exists and is empty.
+// statusErrorResult turns an HTTP error status into an error result that says what the
+// status means: a 403 called "no page" drew a host-allowlist excuse (COI-6286).
 func statusErrorResult(result ToolResult) ToolResult {
 	head, _, _ := strings.Cut(result.Text, "\n")
 	status, err := strconv.Atoi(strings.TrimSpace(head))
 	if result.IsError || err != nil || status < http.StatusBadRequest {
 		return result
 	}
+	code := strconv.Itoa(status)
 	result.IsError = true
-	result.Text = strconv.Itoa(status) + "\nThe server answered " + strconv.Itoa(status) +
-		" for that address, so there is no page there to read. A missing page is not an " +
-		"empty page: say it could not be read."
+	switch {
+	case status == http.StatusNotFound || status == http.StatusGone:
+		result.Text = code + "\nThe server answered " + code + ": there is no page at that address. " +
+			"A missing page is not an empty page, so say it could not be read."
+	case status == http.StatusUnauthorized || status == http.StatusForbidden:
+		result.Text = code + "\nThe server answered " + code + ": it refused the request for that address. " +
+			"The host is reachable and a page may exist there, so say it could not be read " +
+			"and do not say the host is unavailable or not allowed."
+	case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:
+		result.Text = code + "\nThe server answered " + code + " and could not serve that address now. " +
+			"Say it could not be read this time."
+	default:
+		result.Text = code + "\nThe server answered " + code + " for that address, so nothing could " +
+			"be read from it. Say it could not be read."
+	}
 	return result
 }
 

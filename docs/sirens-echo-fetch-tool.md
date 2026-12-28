@@ -62,6 +62,8 @@ claim, such as "economy" in a link, backs nothing.
 **An HTTP error status is an error result** (COI-6260). A 4xx or 5xx answer reaches the model as a
 tool error naming the status, never as the page body, so a wiki's "no text in this page" 404 cannot be
 read as a page that exists and is empty. The tool outcome logs as failed.
+The text says what the status means (COI-6286): 404 and 410 no page there, 401 and 403 a refusal with a page that may
+exist, 429 and 5xx a server that cannot answer now, so a 403 never reads as a missing page or a blocked host.
 
 **An absence said as a contrast is an absence** (COI-6263). In a sentence naming Eco, ", not wages" claims
 wages absent and needs a result naming the noun. A tail opening on a manner word ("not by the server") is
