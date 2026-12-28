@@ -77,7 +77,12 @@ func TestAProseSummaryOfTheSameResultsShips(t *testing.T) {
 	client.ValidateReply = checkingAgent().repairableReplyChecks
 	executed := []ExecutedTool{
 		{Name: "eco__get_stores", Server: "eco", Original: "get_stores", ReadOnly: true, Outcome: ToolOutcomeOK, Result: "20 stores"},
-		{Name: "eco__find_trade", Server: "eco", Original: "find_trade", ReadOnly: true, Outcome: ToolOutcomeOK, Result: "Hewn Log"},
+	}
+	for _, store := range []string{"yourock17", "reihtnog", "Shankar", "DesStalker"} {
+		executed = append(executed, ExecutedTool{
+			Name: "eco__find_trade", Server: "eco", Original: "find_trade", ReadOnly: true,
+			Outcome: ToolOutcomeOK, Arguments: `{"store":"` + store + `'s Store"}`, Result: "Hewn Log",
+		})
 	}
 
 	got, err := client.SummarizeLimit(t.Context(), &LimitState{Err: ErrBudgetExhausted, Executed: executed}, "request")
