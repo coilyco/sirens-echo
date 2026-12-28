@@ -152,3 +152,39 @@ func TestAFlatJSONObjectIsOneLineOfEvidence(t *testing.T) {
 		t.Errorf("the object stating the rate was refused: %v", err)
 	}
 }
+
+// COI-6237, trace c7d5771e: block 2 shipped on a line sharing "server" with the claim.
+const scaffoldedRate = "The server rules reference does not list a Guild Banner Tax override, " +
+	"so the server is likely running at the vanilla default of 10%."
+
+func TestAFigureBackedOnlyByAWordFarFromItIsRefused(t *testing.T) {
+	t.Parallel()
+	for _, line := range []string{
+		"The server restarts every 10 minutes during a world event.",
+		"List the top 10 items.",
+	} {
+		if err := ValidateGrounding(scaffoldedRate, "", skillResult(line)...); err == nil {
+			t.Errorf("%q backed the figure", line)
+		}
+	}
+}
+
+func TestAFigureBesideARateWordOrItsOwnNearbyWordsStillCounts(t *testing.T) {
+	t.Parallel()
+	if err := ValidateGrounding(scaffoldedRate, "", skillResult("Guild tax rate: 10%.")...); err != nil {
+		t.Errorf("a true rate line was refused: %v", err)
+	}
+	if err := ValidateGrounding(scaffoldedRate, "", skillResult("Vanilla pricing uses 10 here.")...); err != nil {
+		t.Errorf("a line holding a word beside the figure was refused: %v", err)
+	}
+}
+
+func TestEachBackedFigureNamesItsSource(t *testing.T) {
+	t.Parallel()
+	got, unbacked := rateFigureBackers(scaffoldedRate, "", []ExecutedTool{{
+		Name: "eco-game__get_civics", Outcome: ToolOutcomeOK, Result: `{"guild banner tax":"10%"}`,
+	}})
+	if unbacked || len(got) != 1 || got[0] != "eco-game__get_civics" {
+		t.Errorf("backers = %v unbacked = %v", got, unbacked)
+	}
+}

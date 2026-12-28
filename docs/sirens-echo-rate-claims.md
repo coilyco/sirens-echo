@@ -20,3 +20,9 @@ Code: `internal/community/rateclaim.go`. Tests: `rateclaim_test.go`.
 **A dangling rate goes with its claim.** When redaction removes a mechanic claim, a kept block with no
 figure that refers to "the (default) rate", "the tax" or "this setting" goes too, since its antecedent is
 gone (COI-6237). Removals stay under the existing cap, so a reply that would need more is refused whole.
+
+**A figure's claim words come from the window around it.** Only content words within five words of the
+figure name what it measures, and scaffolding words (server, list, likely, running, rule, reference) name
+nothing, so a line sharing one with the sentence cannot back a figure (COI-6237, trace c7d5771e). Each
+backed figure's source, a tool name or `supplied`, is recorded as `response.rate_figure.backers` on the
+`response.validate` span.
