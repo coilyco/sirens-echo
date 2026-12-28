@@ -12,7 +12,7 @@ carrying one is malformed. `Agent.failTurn` then makes one call through `Summari
 * **Bounded three ways**: `SIRENS_ECHO_LIMIT_SUMMARY_TOKENS` (500), `SIRENS_ECHO_LIMIT_SUMMARY_RUNES` (1500)
   and `SIRENS_ECHO_LIMIT_SUMMARY_TIMEOUT` (20s), on a context detached from the spent turn.
 * **Checked** by the same response check as any reply.
-* **One attempt, four named failures** (COI-6240). The event names `limit_summary_length` (reasoning spent the cap), `limit_summary_tool_calls` (a call where none was offered), `limit_summary_refused` (the response check) or `limit_summary_empty`, never `unlabelled`. A refused summary also logs `refused_by` (the check, as `response.check` spells it), `refused` and the scrubbed `draft` (COI-6248).
+* **One attempt, four named failures** (COI-6240). The event names `limit_summary_length` (reasoning spent the cap), `limit_summary_tool_calls` (a call where none was offered), `limit_summary_refused` (the response check) or `limit_summary_empty`, never `unlabelled`. A refused summary also logs `refused_by` (the check, as `response.check` spells it), `refused` and the scrubbed `draft` (COI-6248). A summary refused only by a quality check (`response_style`) ships and logs `response.check.shipped`, as a normal reply does. A gating check still falls back to the receipt.
 * **A failed summary after results lists what ran.** The reply is a harness notice naming the limit plus the tool receipt, so it cannot pass for model words. With nothing gathered the fixed notice stays.
 
 Only the causes `failureCause` reads as a timeout, the tool limit or a spent output budget qualify (the budget case was added in COI-6095, and its request may be too long to answer, which keeps the fixed notice). A silent model, a tool
