@@ -29,7 +29,11 @@ var absentMechanicNegated = regexp.MustCompile(
 // "is not a prominent feature", "may not exist". The subject comes before it.
 var absentMechanicHedged = regexp.MustCompile(
 	`(?i)\b(?:(?:is|are)\s+not\s+(?:a|an)\s+(?:prominent|major|core|significant|real|main|official)\s+` +
-		`(?:\w+\s+)?(?:mechanic|feature|system)s?|(?:may|might|could)\s+not\s+exist)\b`,
+		`(?:\w+\s+)?(?:mechanic|feature|system)s?|(?:may|might|could)\s+not\s+exist|` +
+		`(?:do|does)\s+not\s+(?:appear|seem)\s+to\s+(?:be\s+(?:a|an)\s+(?:\w+\s+){0,2}` +
+		`(?:feature|mechanic|system)s?\s+(?:of|in)\s+(?:eco|the\s+game)|exist\s+in\s+(?:eco|the\s+game))|` +
+		`(?:don['’]t|doesn['’]t)\s+(?:appear|seem)\s+to\s+(?:be\s+(?:a|an)\s+(?:\w+\s+){0,2}` +
+		`(?:feature|mechanic|system)s?\s+(?:of|in)\s+(?:eco|the\s+game)|exist\s+in\s+(?:eco|the\s+game)))\b`,
 )
 
 // absentSubjectEnd cuts the subject where it starts describing, and the
@@ -156,13 +160,28 @@ func presentTailSkipped(tail string) bool {
 	return first == "no" || first == "been" || first == "had"
 }
 
+// unconfirmed is a sentence owning it could not check the claim it goes on to name,
+// "No tool can confirm whether Eco has wages", which asserts nothing about the game.
+var unconfirmed = regexp.MustCompile(
+	`(?i)\b(?:whether|if|unclear|unsure|not\s+sure|(?:do\s+not|don['’]t)\s+know|` +
+		`(?:cannot|can['’]t|can\s+not|could\s+not|couldn['’]t|unable\s+to|not\s+able\s+to|no\s+tool\s+can)` +
+		`\s+(?:\w+\s+){0,2}(?:confirm|verify|check|determine|tell))\b`)
+
+// unconfirmedAhead reports whether the sentence up to a claim is that hedge.
+func unconfirmedAhead(before string) bool {
+	if cut := strings.LastIndexAny(before, ".!?;\n"); cut >= 0 {
+		before = before[cut+1:]
+	}
+	return unconfirmed.MatchString(before)
+}
+
 // presentMechanicRefusal refuses a confident presence claim no successful tool
 // result names, the COI-2064 class that passed once absence was refused.
 func presentMechanicRefusal(reply string, executed []ExecutedTool) error {
 	for _, at := range presentMechanicClaim.FindAllStringSubmatchIndex(reply, -1) {
 		var terms []string
 		if at[2] >= 0 {
-			if presentTailSkipped(reply[at[2]:at[3]]) {
+			if presentTailSkipped(reply[at[2]:at[3]]) || unconfirmedAhead(reply[:at[0]]) {
 				continue
 			}
 			terms = absentMechanicTerms(reply[at[2]:at[3]])
