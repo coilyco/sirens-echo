@@ -11,7 +11,7 @@ import (
 	"github.com/coilyco/sirens-echo/internal/coalesce"
 )
 
-// bridgeScope names the instrumentation, matching the runtime's own convention.
+// Matches the runtime's own scope convention.
 const bridgeScope = "coilyco-gaming/sirens-echo/cmd/sirens-echo-bridge"
 
 // observer emits the series a dashboard needs, every label a closed set. A nil

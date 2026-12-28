@@ -29,7 +29,6 @@ func definitionAt(t *testing.T, roots ...string) string {
 	return path
 }
 
-// skillRootAt builds the smallest tree the skillpack loader accepts.
 func skillRootAt(t *testing.T) string {
 	t.Helper()
 	root := filepath.Join(t.TempDir(), "a-skill")

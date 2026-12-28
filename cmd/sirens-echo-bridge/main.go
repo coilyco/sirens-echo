@@ -174,7 +174,6 @@ func smokeTenant(author string) ingest.Tenant {
 	}
 }
 
-// inbound is one ask on the wire, which is what a Discord dump normalizes to.
 type inbound struct {
 	Surface string `json:"surface"`
 	Guild   string `json:"guild"`
@@ -214,7 +213,6 @@ func feedStdin(ctx context.Context, in *ingest.Ingress, log *bridgeLogger) {
 	}
 }
 
-// valueOr keeps an unset environment name on the packaged fallback.
 func valueOr(value, fallback string) string {
 	if trimmed := strings.TrimSpace(value); trimmed != "" {
 		return trimmed
