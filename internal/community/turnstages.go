@@ -13,6 +13,7 @@ const (
 	replyCheckToolCallMarkup = "tool_call_markup"
 	replyCheckToolState      = "tool_state_wording"
 	replyCheckResultEcho     = "tool_result_echo"
+	replyCheckRepeatedLine   = "repeated_line"
 	replyCheckGrounding      = "grounding"
 	replyCheckSelfAttributed = "self_attributed_claim"
 	replyCheckIdentifiers    = "identifier_disclosure"

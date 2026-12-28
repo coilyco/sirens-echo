@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -128,6 +129,15 @@ func (c ProxyClient) SummarizeLimit(
 		slog.String("result_sizes", resultSizes(state.Executed)))
 	if text == "" {
 		return "", emptySummaryError(choice)
+	}
+	if choice.FinishReason == finishReasonLength {
+		return "", fmt.Errorf("%w: %d bytes of text cut off mid-sentence", ErrLimitSummaryLength, len(text))
+	}
+	if line := repeatedLine(text); line != "" {
+		return "", summaryRefusal{
+			check: replyCheckRepeatedLine, reason: "the summary repeats the line " + boundedErrorText(line),
+			draft: replySnippet(text), cause: errors.New("repeated line"),
+		}
 	}
 	if runes := []rune(text); len(runes) > limitSummaryRunes {
 		text = strings.TrimSpace(string(runes[:limitSummaryRunes])) + "..."
@@ -313,4 +323,25 @@ func headBytes(text string, limit int) (string, bool) {
 		cut--
 	}
 	return text[:cut], true
+}
+
+// repeatedLine returns a line said three times, ignoring markup and case.
+// A model stuck in a plan repeats its next step (f7854a16, six times).
+func repeatedLine(text string) string {
+	seen := map[string]int{}
+	for _, line := range strings.Split(text, "\n") {
+		key := strings.Join(strings.Fields(strings.ToLower(strings.Map(func(r rune) rune {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSpace(r) {
+				return r
+			}
+			return -1
+		}, line))), " ")
+		if len(key) < 20 {
+			continue
+		}
+		if seen[key]++; seen[key] == 3 {
+			return strings.TrimSpace(line)
+		}
+	}
+	return ""
 }
