@@ -56,7 +56,7 @@ var absentMechanicFiller = map[string]struct{}{
 
 // absentMechanicClauseEnd cuts the claimed phrase where the sentence moves on.
 var absentMechanicClauseEnd = regexp.MustCompile(
-	`\b(?:so|but|because|since|and|while|which|where|that|documented|mentioned|listed|described|` +
+	`\b(?:so|but|because|since|and|while|which|that|documented|mentioned|listed|described|` +
 		`covered|noted|stated|according)\b`)
 
 // absentMechanicTerms lists the stemmed content words of the claimed mechanic.
@@ -141,14 +141,12 @@ func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 }
 
 // presentMechanicClaim is the mirror of an absence: "the wage system is a core
-// mechanic of the game", "Yes, Eco has wages", or "The Banner Tax in Eco allows ...".
+// mechanic of the game", "Yes, Eco has wages", or "The Banner Tax in Eco is a 1% tax".
 var presentMechanicClaim = regexp.MustCompile(
 	`(?i)\b(?:(?:is|are)\s+(?:a|an)\s+(?:core|standard|built-in|native|vanilla|base)\s+` +
 		`(?:(?:eco|game)\s+)?(?:mechanic|feature|system)s?\b)` +
-		`|\b(?:eco|the\s+game)\s+(?:(?:does\s+(?:also\s+)?)?(?:have|include|feature|support|offer)|` +
-		`has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})` +
-		`|\bin\s+(?:eco|the\s+game)\s+(?:(?:is|are)\s+(?:an?|the|\d)|` +
-		`(?:allows?|lets?|applies|apply|charges?|takes?|uses?))\b`,
+		`|\b(?:eco|the\s+game)\s+(?:has|includes|features|supports|offers)\b([^.!?;,\n—–]{0,80})` +
+		`|\bin\s+(?:eco|the\s+game)\s+(?:is|are)\s+(?:an?|the|\d)\b`,
 )
 
 // presentTailSkipped is a tail the presence rule leaves to other rules: an
