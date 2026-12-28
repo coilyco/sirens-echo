@@ -34,8 +34,15 @@ var absentMechanicClaim = regexp.MustCompile(
 		`(?:has\s+no|(?:does\s+not|doesn['’]t)\s+(?:(?:appear|seem)\s+to\s+)?` +
 		`(?:have|offer|include|support|feature)|(?:appears|seems)\s+(?:not\s+to\s+` +
 		`(?:have|offer|include|support|feature)|to\s+(?:lack|have\s+no))|lacks)|` +
-		`there\s+(?:is|are)\s+no\s+(?:built-in|native|in-game|base-game))\b` +
+		`there(?:\s+(?:is|are)|['’](?:s|re))\s+no\s+(?:built-in|native|in-game|base-game))\b` +
 		`([^.!?;,\n]{0,80})`,
+)
+
+// absentMechanicNone is the absence opening a sentence, "No built-in wages in Eco".
+// The qualifier and the game keep it off "No issue has been filed".
+var absentMechanicNone = regexp.MustCompile(
+	`(?i)(?:^|[.!?\n]\s*)no\s+(?:built-in|native|in-game|base-game|standard|vanilla)\s+` +
+		`([^.!?;,\n]{1,60}?)\s+(?:in|within)\s+(?:eco|the\s+game)\b`,
 )
 
 // absentMechanicNegated is the same absence turned around: "X is not a standard
@@ -203,6 +210,9 @@ func absenceBackingLines(reply string, executed []ExecutedTool) []string {
 	for _, match := range absentMechanicClaim.FindAllStringSubmatch(reply, -1) {
 		termSets = append(termSets, absentMechanicTerms(match[1]))
 	}
+	for _, match := range absentMechanicNone.FindAllStringSubmatch(reply, -1) {
+		termSets = append(termSets, absentMechanicTerms(match[1]))
+	}
 	for _, pattern := range []*regexp.Regexp{absentMechanicNegated, absentMechanicHedged} {
 		for _, at := range pattern.FindAllStringIndex(reply, -1) {
 			termSets = append(termSets, absentSubjectTerms(reply[:at[0]]))
@@ -243,6 +253,15 @@ func firstLineNaming(result string, terms []string) (string, bool) {
 // absentMechanicRefusal returns the refusal for an unsupported absence claim.
 func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 	for _, match := range absentMechanicClaim.FindAllStringSubmatch(reply, -1) {
+		terms := absentMechanicTerms(match[1])
+		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
+			return checkRefusal{
+				rule:   replyCheckAbsentMechanic,
+				reason: "model said the game lacks a mechanic no tool result names",
+			}
+		}
+	}
+	for _, match := range absentMechanicNone.FindAllStringSubmatch(reply, -1) {
 		terms := absentMechanicTerms(match[1])
 		if len(terms) == 0 || !absenceSupportedByTool(terms, executed) {
 			return checkRefusal{
