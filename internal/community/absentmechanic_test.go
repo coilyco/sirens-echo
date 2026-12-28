@@ -124,6 +124,9 @@ func TestValidateGroundingRefusesAPresenceClaimNoToolNamed(t *testing.T) {
 		"Eco has wages. Players can take jobs and earn wages as part of the game's economy system.",
 		"Eco has a wage system \u2014 players earn wages through work parties and contracts.",
 		"Eco has contracts that pay for work.",
+		// COI-6195 trace 3e9257ab: a trailing hedge does not turn the claim into a doubt.
+		"Eco does have a wage system where players earn wages by working at jobs, but this could not be verified with an available tool.",
+		"Eco does also have contracts that pay for work.",
 	} {
 		err := ValidateGrounding(reply, "", ecoGameTools()...)
 		var refusal checkRefusal
