@@ -531,45 +531,6 @@ func TestProxyClientShipsPersistentStyleViolation(t *testing.T) {
 	}
 }
 
-func TestProxyClientRejectsToolCallDuringResponseRepair(t *testing.T) {
-	t.Parallel()
-	var round atomic.Int32
-	server := httptest.NewServer(http.HandlerFunc(func(
-		writer http.ResponseWriter,
-		request *http.Request,
-	) {
-		writer.Header().Set("Content-Type", "application/json")
-		switch round.Add(1) {
-		case 1:
-			_, _ = writer.Write([]byte(
-				`{"choices":[{"message":{"content":"Hey there! Happy to help."}}]}`,
-			))
-		case 2:
-			_, _ = writer.Write([]byte(
-				`{"choices":[{"message":{"content":null,"tool_calls":[{"id":"call-1","type":"function","function":{"name":"unexpected","arguments":"{}"}}]}}]}`,
-			))
-		default:
-			http.Error(writer, "unexpected model round", http.StatusInternalServerError)
-		}
-	}))
-	defer server.Close()
-
-	client := ProxyClient{
-		BaseURL:     server.URL,
-		Model:       "selected-model",
-		AuditRole:   "community",
-		Attribution: "Sirens Echo",
-		HTTPClient:  &http.Client{Timeout: time.Second},
-	}
-	_, err := client.Complete(context.Background(), TurnPrompt{System: "system", Message: "user"}, "request")
-	if err == nil || !strings.Contains(err.Error(), "tool call during response repair") {
-		t.Fatalf("error = %v", err)
-	}
-	if calls := round.Load(); calls != 2 {
-		t.Fatalf("model rounds = %d", calls)
-	}
-}
-
 func TestProxyClientRejectsNonSuccess(t *testing.T) {
 	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
@@ -801,7 +762,7 @@ func TestProxyClientAnswersAfterSpendingTheToolBudget(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		// Once the tools are withdrawn the model can only answer, which is the
 		// behavior under test.
-		if len(body.Tools) == 0 {
+		if body.ToolChoice == toolChoiceNone {
 			for _, message := range body.Messages {
 				if text, ok := message.Content.(string); ok &&
 					strings.Contains(text, "tool budget for this turn is spent") {

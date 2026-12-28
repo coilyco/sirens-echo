@@ -68,7 +68,7 @@ func TestTurnBudgetIsSharedAcrossCompletionsInOneTurn(t *testing.T) {
 		writer.Header().Set("Content-Type", "application/json")
 		// Tools withdrawn is the only way out of this handler, so a completion
 		// that keeps them keeps looping and the count is the bound under test.
-		if len(body.Tools) == 0 {
+		if body.ToolChoice == toolChoiceNone {
 			_, _ = writer.Write([]byte(
 				`{"choices":[{"message":{"content":"Answered from what was gathered."}}]}`,
 			))
@@ -125,7 +125,7 @@ func TestTurnBudgetExhaustionCarriesTheSpentNotice(t *testing.T) {
 			t.Errorf("decode body: %v", err)
 		}
 		writer.Header().Set("Content-Type", "application/json")
-		if len(body.Tools) == 0 {
+		if body.ToolChoice == toolChoiceNone {
 			for _, message := range body.Messages {
 				if text, ok := message.Content.(string); ok &&
 					strings.Contains(text, "tool budget for this turn is spent") {
