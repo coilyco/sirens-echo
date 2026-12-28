@@ -49,3 +49,7 @@ comes from, saying nothing about what it says**.
 it is checked as an absence claim. The scope words (wiki, documented, page) are not claim terms, because any
 wiki page names them and would back any claim. Hedges ("does not appear to", "may not exist") count too.
 The allowed form has the pages as the subject: "the pages I read do not mention wages".
+
+**What a page said is logged** (COI-6251). The `mcp.tool.result` event carries `result_head`, the scrubbed
+head of a fetched page, and a reply that passes an absence check carries `response.absence.backing` on the
+`response.validate` span: the tool and first line that held a claim term.

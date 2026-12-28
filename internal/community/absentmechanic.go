@@ -112,6 +112,49 @@ func absenceSupportedByTool(terms []string, executed []ExecutedTool) bool {
 	return false
 }
 
+// absenceBackingLines names, per absence claim, the tool and first line that held a
+// claim term, scrubbed and cut, so a log shows what a page said when it backed one.
+func absenceBackingLines(reply string, executed []ExecutedTool) []string {
+	var termSets [][]string
+	for _, match := range absentMechanicClaim.FindAllStringSubmatch(reply, -1) {
+		termSets = append(termSets, absentMechanicTerms(match[1]))
+	}
+	for _, pattern := range []*regexp.Regexp{absentMechanicNegated, absentMechanicHedged} {
+		for _, at := range pattern.FindAllStringIndex(reply, -1) {
+			termSets = append(termSets, absentSubjectTerms(reply[:at[0]]))
+		}
+	}
+	var backing []string
+	for _, terms := range termSets {
+		for _, tool := range executed {
+			if tool.Outcome != ToolOutcomeOK || (tool.Original == fetchToolName && !fetchPageUsable(tool.Result)) {
+				continue
+			}
+			if line, ok := firstLineNaming(tool.Result, terms); ok {
+				backing = append(backing, tool.Name+": "+line)
+				break
+			}
+		}
+	}
+	return backing
+}
+
+func firstLineNaming(result string, terms []string) (string, bool) {
+	for _, line := range strings.Split(result, "\n") {
+		lower := strings.ToLower(line)
+		for _, term := range terms {
+			if strings.Contains(lower, term) {
+				runes := []rune(scrubSnippet(strings.TrimSpace(line)))
+				if len(runes) > 240 {
+					runes = runes[:240]
+				}
+				return string(runes), true
+			}
+		}
+	}
+	return "", false
+}
+
 // absentMechanicRefusal returns the refusal for an unsupported absence claim.
 func absentMechanicRefusal(reply string, executed []ExecutedTool) error {
 	for _, match := range absentMechanicClaim.FindAllStringSubmatch(reply, -1) {
