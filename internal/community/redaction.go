@@ -61,6 +61,36 @@ func claimedTerms(text string) []string {
 	return terms
 }
 
+// danglingRate refers to a rate or setting with no figure of its own, such as
+// "so the default rate applies", which presupposes the removed claim stated one.
+var danglingRate = regexp.MustCompile(
+	`(?i)\b(?:the|this|that|its)\s+(?:(?:default|standard|usual|current|base|vanilla)\s+)?` +
+		`(?:rate|tax|fee|tariff|percentage|setting|override)\b`)
+
+// removeDanglingRates drops a kept, figure-free block that refers to the rate of
+// a claim already removed. COI-6237, trace 44e2fe9b.
+func removeDanglingRates(blocks []replyBlock, keep []bool) int {
+	removed := 0
+	for index, block := range blocks {
+		if !keep[index] || !anyRemovedBefore(keep, index) ||
+			!danglingRate.MatchString(block.text) || strings.ContainsAny(block.text, "0123456789") {
+			continue
+		}
+		keep[index] = false
+		removed++
+	}
+	return removed
+}
+
+func anyRemovedBefore(keep []bool, index int) bool {
+	for earlier := 0; earlier < index; earlier++ {
+		if !keep[earlier] {
+			return true
+		}
+	}
+	return false
+}
+
 // removeSiblingRates drops a kept block stating a rate about a removed claim's terms.
 func removeSiblingRates(blocks []replyBlock, keep []bool) int {
 	var gone []string
@@ -212,6 +242,7 @@ func (a *Agent) redactRefusedBlocks(
 	}
 	if rule == replyCheckPresentMechanic || rule == replyCheckAbsentMechanic {
 		removed += removeSiblingRates(blocks, keep)
+		removed += removeDanglingRates(blocks, keep)
 	}
 	if removed == 0 || removed > maxRedactedBlocks || removed == len(blocks) {
 		return "", 0, false

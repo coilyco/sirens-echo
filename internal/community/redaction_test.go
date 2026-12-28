@@ -308,3 +308,45 @@ func TestABackedClaimAndItsRateAreLeftAlone(t *testing.T) {
 		t.Errorf("a claim the tool named was refused: %v", err)
 	}
 }
+
+// COI-6237, trace 44e2fe9b: the claim and rate went, "the default rate applies" stayed.
+const bannerDraft = "The Guild Banner Tax is a vanilla Eco mechanic that deducts a percentage of guild revenue.\n\n" +
+	"The default rate is 10% of the guild's income. This can be configured by the server admin.\n\n" +
+	"The server rules file does not list this as an override, so the default rate applies unless the admin changed it."
+
+func TestAReplyWhoseOnlyRemainderPresupposesTheRemovedRateIsRefusedWhole(t *testing.T) {
+	t.Parallel()
+	kept, blocks, ok := redact(t, bannerDraft)
+	if ok {
+		t.Errorf("a sentence presupposing the removed rate shipped (%d blocks):\n%s", blocks, kept)
+	}
+}
+
+func TestADanglingRateGoesWithItsClaimWhenThereIsRoomToRemoveIt(t *testing.T) {
+	t.Parallel()
+	reply := "The Guild Banner Tax is a vanilla Eco mechanic that deducts a percentage of guild revenue.\n\n" +
+		"The server rules file does not list this as an override, so the default rate applies.\n\n" +
+		"The wiki page for the economy is https://wiki.play.eco/en/index.php?title=Economy."
+	kept, blocks, ok := redact(t, reply)
+	if !ok || blocks != 2 || strings.Contains(kept, "default rate") || !strings.Contains(kept, "wiki.play.eco") {
+		t.Errorf("ok=%v blocks=%d:\n%s", ok, blocks, kept)
+	}
+}
+
+func TestARateBlockWithItsOwnFigureOrNoRemovalBeforeItStays(t *testing.T) {
+	t.Parallel()
+	reply := "The wiki page for the economy is https://wiki.play.eco/en/index.php?title=Economy.\n\n" +
+		bannerClaim + "\n\nThe tax rate listed by the rules file is 5%."
+	result := CompletionResult{ToolCalls: []ExecutedTool{{
+		Name: "eco-game__get_civics", Outcome: ToolOutcomeOK, Result: `{"tax rate":"5%"}`,
+	}}}
+	agent := redactor()
+	_, rule, err := agent.runReplyChecks(reply, TurnPrompt{}, result)
+	if err == nil {
+		t.Fatal("the banner claim was accepted")
+	}
+	kept, _, ok := agent.redactRefusedBlocks(reply, rule, TurnPrompt{}, result)
+	if !ok || !strings.Contains(kept, "5%") || !strings.Contains(kept, "wiki.play.eco") {
+		t.Errorf("ok=%v, a block with its own figure was removed:\n%s", ok, kept)
+	}
+}
