@@ -38,8 +38,11 @@ The rules are redactable, so the block carrying the claim is dropped and the res
 - **A server-wide question** ("on the server") answered only from store-filtered find_trade reads is refused
   as `grounding.scope`, and retries once with tools toward an item read.
 
-All four are `grounding.ranking` or `grounding.scope`, redactable like the rules above. An ordinal with no byStore
-read is `superlative_unsourced`.
+All four are `grounding.ranking` or `grounding.scope`. They are not in `redactableRules`, so a refusal retries
+once (scope) or refuses the whole reply, never dropping one block. An ordinal with no byStore read is
+`superlative_unsourced`.
+
+Refused and delivered drafts are logged: [draft snippets](sirens-echo-draft-snippets.md).
 
 ## Known gaps
 

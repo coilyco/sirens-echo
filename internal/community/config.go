@@ -96,6 +96,9 @@ var (
 	// maxToolResultBytes bounds one tool result before it re-enters the
 	// prompt. Four parallel Eco calls inflated a 6k prompt past 47k.
 	maxToolResultBytes int
+	// replySnippetRunes bounds the draft text a response event carries, so a refusal
+	// can be reproduced from its trace. Replies run to about 2000 runes.
+	replySnippetRunes int
 	// maxChatResponseBytes bounds one upstream completion body.
 	maxChatResponseBytes int
 	// maxAssemblyPasses guards a future suffix that could grow faster than the
@@ -572,6 +575,7 @@ func knobs() []knob {
 		overridable(&maxToolFailures, "SIRENS_ECHO_TOOL_FAILURES", 3),
 		overridable(&maxDirectItems, "SIRENS_ECHO_DIRECT_ITEMS", 4),
 		overridable(&maxToolResultBytes, "SIRENS_ECHO_TOOL_RESULT_BYTES", 8*1024),
+		overridable(&replySnippetRunes, "SIRENS_ECHO_REPLY_SNIPPET_RUNES", 2400),
 		overridable(&maxChatResponseBytes, "SIRENS_ECHO_PROXY_RESPONSE_BYTES", 2*1024*1024),
 		overridable(&maxAssemblyPasses, "SIRENS_ECHO_ASSEMBLY_PASSES", 8),
 		overridable(&baseCompletionTokens, "SIRENS_ECHO_BASE_COMPLETION_TOKENS", 1800),
