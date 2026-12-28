@@ -251,3 +251,41 @@ func TestASummaryRefusedByAGroundingCheckStillFallsBack(t *testing.T) {
 		t.Errorf("reply %q is not the receipt fallback", turn.reply)
 	}
 }
+
+// The instruction asks for a direct two-sentence message, since the failures
+// spend the cap in reasoning and not in the written text (COI-6248).
+func TestTheSummaryInstructionAsksForNoPlanningAndTwoSentences(t *testing.T) {
+	t.Parallel()
+	notice := limitSummaryNotice(ErrToolRoundsExhausted)
+	for _, want := range []string{"no planning", "Two sentences at most", "your own voice", "invent nothing"} {
+		if !strings.Contains(notice, want) {
+			t.Errorf("notice %q lacks %q", notice, want)
+		}
+	}
+}
+
+// The measured event is sizes and a finish reason, never reasoning or text.
+func TestTheSummaryCallLogsSizesAndNeverTheText(t *testing.T) {
+	t.Parallel()
+	telemetry, _, logs := jobTelemetry(t)
+	server := newSummaryServer(t, rawAnswer(
+		`{"choices":[{"finish_reason":"length","message":{"content":"","reasoning_content":"thinking about the stores"}}]}`))
+	defer server.Close()
+	client := withdrawnClient(server.URL)
+	client.Telemetry = telemetry
+
+	_, _ = client.SummarizeLimit(t.Context(), &LimitState{Err: ErrBudgetExhausted}, "request")
+
+	logged := logs.String()
+	for _, want := range []string{
+		`"msg":"turn.limit.summary.measured"`, `"finish_reason":"length"`,
+		`"reasoning_bytes":25`, `"content_bytes":0`, `"max_tokens":500`,
+	} {
+		if !strings.Contains(logged, want) {
+			t.Errorf("log lacks %s:\n%s", want, logged)
+		}
+	}
+	if strings.Contains(logged, "thinking about the stores") {
+		t.Error("the reasoning text reached the log")
+	}
+}
