@@ -54,6 +54,9 @@ func (s *skillSession) Tools() []ToolDefinition {
 		Name:     skillToolName,
 		Original: skillToolName,
 		Server:   skillToolServer,
+		// It reads and nothing else, so an empty reply after it is a refusal to
+		// answer rather than a turn that spoke through the tool (COI-6236).
+		ReadOnly: true,
 		Description: "Read one of the reference files listed under Readable references " +
 			"in the local policy. Call it before answering on a subject one of them " +
 			"names. Takes the path exactly as listed and reads nothing else.",
