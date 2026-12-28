@@ -42,3 +42,10 @@ allowlist, and **empty offers no tool at all**: no schema in the prompt, nothing
 
 **GET only.** A fetched page is untrusted text entering the prompt, and **the allowlist bounds where it
 comes from, saying nothing about what it says**.
+
+## A scoped absence is still an absence
+
+"Eco does not appear to have a wage system documented on the wiki" (COI-6170) names Eco as the subject, so
+it is checked as an absence claim. The scope words (wiki, documented, page) are not claim terms, because any
+wiki page names them and would back any claim. Hedges ("does not appear to", "may not exist") count too.
+The allowed form has the pages as the subject: "the pages I read do not mention wages".
