@@ -120,3 +120,20 @@ func TestAServerWideQuestionNeedsAnItemReadNotOnlyOneStore(t *testing.T) {
 		t.Errorf("a one-store question was refused: %v", err)
 	}
 }
+
+// Two blocked cb08b5a2 turns (COI-6173, drafts not logged): a row with "cheapest 0.2"
+// beside rows holding a lower price without the word.
+const perRowCheapest = "**Prepared & other food** (77 items):\n" +
+	"- **Raw Fish** — 1,535 total, cheapest 0.2 Nettyrium at Scuba Steve's Steve'sSteaks&Mistakes\n" +
+	"- **Scrap Meat** — 826 total, 0.11 Nettyrium at Charlie's_Angels's Gaia's Embrace\n" +
+	"- **Huckleberries** — 822 total, 0.01 Nettyrium at Nyuu's For Rest Forest Inc."
+
+func TestAPerRowCheapestPriceIsNotACategoryClaim(t *testing.T) {
+	t.Parallel()
+	if err := rankingRefusal(perRowCheapest, nil); err != nil {
+		t.Errorf("a per-row cheapest price was refused: %v", err)
+	}
+	if err := rankingRefusal(caseC, nil); !isRanking(err) {
+		t.Errorf("the category claim over a cheaper line stopped being refused: %v", err)
+	}
+}
