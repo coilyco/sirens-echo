@@ -1632,6 +1632,7 @@ func (a *Agent) runTurn(
 				slog.String("check", refused),
 				slog.String("refused", err.Error()),
 				slog.Int("blocks", blocks),
+				slog.String("draft", replySnippet(reply)),
 			)
 			reply, redacted, err = kept, blocks, nil
 		}
@@ -1667,6 +1668,7 @@ func (a *Agent) runTurn(
 			slog.String("check", refused),
 			slog.String("refused", err.Error()),
 			slog.Int("reply_bytes", len(reply)),
+			slog.String("draft", replySnippet(reply)),
 		)
 		validateSpan.End()
 		return a.failTurn(turnCtx, turn, stageValidation, err)
