@@ -29,6 +29,8 @@ The rules are redactable, so the block carrying the claim is dropped and the res
   `byStore` follows `forSale` and `wanted`, so a retry reads the same cut result, repeats its call, and ends in
   the failure notice (trace 5a9c72d4 on f192f94d). The block is dropped, and a one-block reply is refused whole.
 
+Refused and repaired drafts are logged: [draft snippets](sirens-echo-draft-snippets.md).
+
 ## Known gaps
 
 Ranking claims ("second biggest", "Cod 956 followed by Wheat 1051") and get_market history presented as current

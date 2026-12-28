@@ -681,6 +681,7 @@ func (c ProxyClient) Complete(
 					slog.String("check", refused),
 					slog.String("refused", contractErr.Error()),
 					slog.Int("reply_bytes", len(content)),
+					slog.String("draft", replySnippet(content)),
 				)
 				contractErr = nil
 			}
@@ -702,7 +703,12 @@ func (c ProxyClient) Complete(
 			if contractErr != nil && !groundingRetried && !toolsSpent &&
 				groundingRetryRefusal(contractErr, executed) {
 				groundingRetried = true
-				telemetry.Info(ctx, "model.response.grounding_retry", slog.String("refused", contractErr.Error()))
+				telemetry.Info(
+					ctx,
+					"model.response.grounding_retry",
+					slog.String("refused", contractErr.Error()),
+					slog.String("draft", replySnippet(content)),
+				)
 				messages = append(
 					messages,
 					chatMessage{Role: "assistant", Content: content, ReasoningContent: message.ReasoningContent},
@@ -718,6 +724,7 @@ func (c ProxyClient) Complete(
 						slog.Int("attempts", repairAttempts),
 						slog.String("check", refused),
 						slog.String("refused", contractErr.Error()),
+						slog.String("draft", replySnippet(content)),
 					)
 					return CompletionResult{}, fmt.Errorf(
 						"model backend returned invalid response after %d repair attempt: %w: %w",
@@ -736,6 +743,7 @@ func (c ProxyClient) Complete(
 					// attempts with no reason attached.
 					slog.String("refused", contractErr.Error()),
 					slog.Int("reply_bytes", len(content)),
+					slog.String("draft", replySnippet(content)),
 				)
 				if content != "" {
 					// The tool-call path below carries this. Dropping it here sends a

@@ -330,6 +330,12 @@ func TestARepairRecordsWhatItRefused(t *testing.T) {
 	if !strings.Contains(shipped, `"check":"response_style"`) {
 		t.Errorf("shipping did not name the rule:\n%s", shipped)
 	}
+	// The draft itself, so the refusal can be reproduced from the trace (COI-6185).
+	for name, line := range map[string]string{"repair": repair, "shipped": shipped} {
+		if !strings.Contains(line, `"draft":`) || !strings.Contains(line, capabilityAnswer[:20]) {
+			t.Errorf("the %s event carries no draft snippet:\n%s", name, line)
+		}
+	}
 }
 
 // loggedLine is the one JSON record carrying a message, so an assertion names

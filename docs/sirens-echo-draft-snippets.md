@@ -1,0 +1,16 @@
+# Draft snippets in response events
+
+A response check that refuses a reply used to leave sizes and a rule name, so a refusal could not be
+reproduced from its trace (COI-6185, traces 08568d63, 4147bf5f and 5a9c72d4).
+
+The head of the draft is now an attribute, cut on a rune at `SIRENS_ECHO_REPLY_SNIPPET_RUNES` (default 2400,
+replies run to about 2000 runes):
+
+- `draft` on `model.response.refused`, `model.response.repair`, `model.response.grounding_retry` and
+  `model.response.shipped` is the scrubbed head of the refused or quality-shipped draft.
+- A reply that passed every check stays metadata-only in the logs (`TestRunTurn...ReplyTrace` guards it), since
+  Discord already holds it.
+
+A refused draft was never posted and can quote a member, so the snippet is scrubbed before it is cut: Discord user,
+role and channel mentions and bare `@handle` become placeholders, double-quoted spans and blockquote lines become
+`[quoted]` (the tool trailer line stays), and store and item names stay since they are the evidence.
