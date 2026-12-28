@@ -8,13 +8,17 @@ import (
 
 var (
 	addressTail    = regexp.MustCompile(`(?i)^\s*(?:at|on|in|under)\s+(?:that|this|the|those)?\s*(?:url|address|link|page|path|site)\b`)
+	addressNoun    = regexp.MustCompile(`(?i)\b(?:url|address|link|page|path|site|article)[\s'"\x60]*$`)
 	addressContext = regexp.MustCompile(`(?i)\b(?:url|address|link|page|path|site|404|not found)\b`)
 )
 
-// hedgedAboutAddress reports a "may not exist" said about a page or URL, which is
-// the fetch notice's own wording and claims nothing of the game (COI-6263).
+// hedgedAboutAddress reports a "may not exist" said about a page or URL, which is the
+// fetch notice's own wording. A subject ending in "page" or "URL" counts (COI-6297).
 func hedgedAboutAddress(reply string, at []int, terms []string) bool {
 	if addressTail.MatchString(reply[at[1]:]) {
+		return true
+	}
+	if addressNoun.MatchString(reply[:at[0]]) {
 		return true
 	}
 	if len(terms) > 0 {
@@ -339,6 +343,7 @@ func presentTailSkipped(tail string) bool {
 // "No tool can confirm whether Eco has wages", which asserts nothing about the game.
 var unconfirmed = regexp.MustCompile(
 	`(?i)\b(?:whether|if|unclear|unsure|not\s+sure|(?:do\s+not|don['’]t)\s+know|` +
+		`no\s+(?:evidence|sign|indication)\s+that|nothing\s+(?:says|indicates|suggests|shows)\s+that|` +
 		`(?:cannot|can['’]t|can\s+not|could\s+not|couldn['’]t|unable\s+to|not\s+able\s+to|no\s+tool\s+can)` +
 		`\s+(?:\w+\s+){0,2}(?:confirm|verify|check|determine|tell))\b`)
 

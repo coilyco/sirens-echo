@@ -155,3 +155,32 @@ func TestAContrastTailNamingAFeatureIsGatedOnTheReply(t *testing.T) {
 		}
 	}
 }
+
+// COI-6297, wiki e1a259fc and 5d4fed18 on 141829b8: honest sentences from 404 turns.
+func TestAnHonestPageOrEvidenceHedgeShips(t *testing.T) {
+	t.Parallel()
+	faq := fetchCall("200\n" + strings.Repeat("Frequently asked questions about servers and system requirements. ", 4))
+	missing := ExecutedTool{Name: "fetch__fetch_url", Original: fetchToolName, Server: fetchToolServer,
+		Outcome: ToolOutcomeFailed, Result: "404\nThe server answered 404: there is no page at that address."}
+	for _, reply := range []string{
+		"The page at `https://wiki.play.eco/en/Wages` returned a 404 — it could not be read. " +
+			"The URL may be wrong or the page may not exist. Want me to try a different path?",
+		"The fetch returned a 404, so the page could not be read. It may not exist at that URL.",
+		"The Eco wiki at wiki.play.eco has no page for wages or salary (both return 404). The FAQ does not " +
+			"mention wages.\n\nBased on what was checked, there is no evidence that Eco has wages. The wiki has " +
+			"no wages page, the FAQ does not mention it, and the eco toolset does not track it.",
+	} {
+		if err := ValidateGrounding(reply, "", faq, missing); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+	for _, reply := range []string{
+		"Wages may not exist in Eco.",
+		"Yes, Eco has wages.",
+		"There is no sign that wages are rare. Eco has wages.",
+	} {
+		if err := ValidateGrounding(reply, "", faq, missing); err == nil {
+			t.Errorf("%q was accepted with no result naming wages", reply)
+		}
+	}
+}

@@ -45,17 +45,19 @@ func statusErrorResult(result ToolResult) ToolResult {
 	switch {
 	case status == http.StatusNotFound || status == http.StatusGone:
 		result.Text = code + "\nThe server answered " + code + ": there is no page at that address. " +
-			"A missing page is not an empty page, so say it could not be read."
+			"A missing page is not an empty page, so say it could not be read. Asking for the " +
+			"same address again returns the same answer."
 	case status == http.StatusUnauthorized || status == http.StatusForbidden:
 		result.Text = code + "\nThe server answered " + code + ": it refused the request for that address. " +
 			"The host is reachable and a page may exist there, so say it could not be read " +
-			"and do not say the host is unavailable or not allowed."
+			"and do not say the host is unavailable or not allowed. Asking for the same address " +
+			"again returns the same answer."
 	case status == http.StatusTooManyRequests || status >= http.StatusInternalServerError:
 		result.Text = code + "\nThe server answered " + code + " and could not serve that address now. " +
-			"Say it could not be read this time."
+			"Say it could not be read this time. Asking again this turn will not change it."
 	default:
 		result.Text = code + "\nThe server answered " + code + " for that address, so nothing could " +
-			"be read from it. Say it could not be read."
+			"be read from it. Say it could not be read. Asking again returns the same answer."
 	}
 	return result
 }

@@ -70,6 +70,9 @@ wages absent and needs a result naming the noun. A tail opening on a manner word
 left alone, and so is a hedged "may not exist" about a page, URL or address, which is the fetch notice's own wording.
 A tail "a ... feature", "mechanic" or "system" ("not a game-mandated wages feature", COI-6285) is gated on the
 whole reply naming Eco, since its own sentence often does not.
+A hedged "may not exist" whose subject ends in page, URL, link or address is the fetch notice's wording and ships
+(COI-6297), and "no evidence that Eco has wages" opens an unconfirmed claim like "whether" does. The 404 and 403
+text ends "asking for the same address again returns the same answer", since a model repeated a 404 until tools were withdrawn.
 
 **A statement attributed to a source needs a fetch of it** (COI-6262, `grounding.unfetched_source`). "The Steam
 store page does not mention wages" needs a usable `fetch_url` whose URL host or path holds a distinctive word of
