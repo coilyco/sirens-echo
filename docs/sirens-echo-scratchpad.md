@@ -29,6 +29,7 @@ per-turn seam a process-wide tool provider has**, so no tool interface changed.
   crosses**, each saying where it stopped so a caller continues. Bounding downstream let them answer
   131 KB and 53 KB to a 16 KB reader (#940).
 * **No search loop.** `scratch_search` runs six times a turn (`SIRENS_ECHO_SCRATCH_SEARCHES`), then answers with a stop notice, because ten searches spent a turn's rounds on 12-24 (COI-5347).
+* **No second run of a saved call.** The spill notice says the result is cut and a repeat returns the same cut, so a repeat anywhere in the turn gets the file's path and is not run, unless a call that may have changed state came between (COI-6242).
 
 The scratchpad stays inside [the blast-radius line](sirens-echo-blast-radius.md), and its worst case
 is a requester filling their own 4 MB and being told so. A writable path into a repository working
