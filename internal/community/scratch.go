@@ -142,6 +142,7 @@ func (s *scratchSession) Tools() []ToolDefinition {
 			Name:     "scratch_list",
 			Original: "scratch_list",
 			Server:   scratchServer,
+			ReadOnly: true,
 			Description: "List files in your scratchpad. The scratchpad is private to " +
 				"you and is erased when the service restarts.",
 			InputSchema: scratchObjectSchema(map[string]any{
@@ -154,6 +155,7 @@ func (s *scratchSession) Tools() []ToolDefinition {
 			Name:     "scratch_read",
 			Original: "scratch_read",
 			Server:   scratchServer,
+			ReadOnly: true,
 			Description: "Read a UTF-8 text file from your scratchpad. A long file comes " +
 				"back in one bounded piece that says where it stopped, and offset " +
 				"continues from there.",
@@ -179,6 +181,7 @@ func (s *scratchSession) Tools() []ToolDefinition {
 			Name:        "scratch_search",
 			Original:    "scratch_search",
 			Server:      scratchServer,
+			ReadOnly:    true,
 			Description: "Find lines matching a substring across your scratchpad.",
 			InputSchema: scratchObjectSchema(map[string]any{
 				"query": scratchStringProperty("Substring to look for. Matching is case-insensitive."),
