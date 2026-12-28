@@ -65,6 +65,7 @@ type fetchSession struct {
 	mu       sync.Mutex
 	refused  map[string]struct{}
 	unusable map[string]int
+	calls    int
 }
 
 // hostRefusedError is allowedURL's refusal of a host off the allowlist.
@@ -139,8 +140,10 @@ func (s *fetchSession) Call(
 	if s.unusableAsked(target) {
 		return unusableAgainResult(), nil
 	}
+	s.countCall()
 	result := s.fetchOnce(ctx, target)
 	s.recordUnusable(target, result.Text)
+	result.Withdraw = result.Withdraw || s.stopAfter(result.Text)
 	return result, nil
 }
 

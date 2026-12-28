@@ -52,6 +52,27 @@ func (s *fetchSession) recordUnusable(target, text string) {
 	s.unusable[target]++
 }
 
+func (s *fetchSession) countCall() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.calls++
+}
+
+// stopAfter ends fetching for the turn on a second unusable answer anywhere, or one
+// on the Nth fetch. COI-5973 re-fetched tiny pages for 7 rounds.
+func (s *fetchSession) stopAfter(text string) bool {
+	if fetchPageUsable(text) {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	total := 0
+	for _, count := range s.unusable {
+		total += count
+	}
+	return total >= unusableFetchRepeats || s.calls >= fetchCallsBeforeStop
+}
+
 func unusableAgainResult() ToolResult {
 	return ToolResult{
 		Text: "That page answered with an error, a challenge or nothing already this turn, and " +
