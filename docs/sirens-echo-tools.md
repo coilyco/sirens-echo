@@ -81,9 +81,9 @@ failure falls back rather than failing the turn**: no scratchpad, a result over 
 a partition at quota each leave a trimmed result carrying the truncation marker. The file name is built from the tool's own name, letters, digits, hyphen, and underscore only, under a single `tool-output` directory, because **a tool name is
 server-supplied and can never reach the filesystem as a path**.
 
-**A spent tool budget answers rather than discards.** The tools are withdrawn after the last round and
-one further call asks for an answer from the results, naming what is unknown. A model still asking for a withdrawn tool is asked again, twice at
-most, before the turn ends with a [summary](sirens-echo-limit-summary.md) or the fixed notice.
+**A spent tool budget answers rather than discards.** The tools block stays, `tool_choice` `none`.
+One call asks for an answer. The route ignores `none`, so a call it returns is discarded and counted
+(`model.tool_calls.discarded`), and the model is asked twice before a [summary](sirens-echo-limit-summary.md). Repair rounds match.
 
 **A model repeating one call is stopped early.** A call identical to the one before it is answered
 with a stub and not run. After `SIRENS_ECHO_STUCK_ROUNDS` rounds in a row where no call ran, the

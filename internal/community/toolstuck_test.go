@@ -26,8 +26,8 @@ func stuckServer(t *testing.T, calls *atomic.Int32) *httptest.Server {
 				withdrawn = true
 			}
 		}
-		if withdrawn && len(body.Tools) != 0 {
-			t.Errorf("tools offered after the withdrawal: %d", len(body.Tools))
+		if withdrawn && body.ToolChoice != toolChoiceNone {
+			t.Errorf("tool_choice after the withdrawal = %v, want none", body.ToolChoice)
 		}
 		writer.Header().Set("Content-Type", "application/json")
 		if withdrawn {

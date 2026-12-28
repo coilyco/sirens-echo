@@ -29,21 +29,9 @@ The rules are redactable, so the block carrying the claim is dropped and the res
   `byStore` follows `forSale` and `wanted`, so a retry reads the same cut result, repeats its call, and ends in
   the failure notice (trace 5a9c72d4 on f192f94d). The block is dropped, and a one-block reply is refused whole.
 
-## Ranking and scope (COI-6173)
-
-- **An ordinal** ("second biggest with 8 items") must sit where byStore puts that store, ties included.
-- **A "biggest sellers" list** must carry each store's own count, in descending order, with no larger store left out.
-- **A category "cheapest" or "highest"** ("the cheapest food items ... 0.22") is refused when a priced line in the
-  same reply beats the claimed price. A per-row "cheapest 0.2 at <store>" is a claim about that row only.
-- **A server-wide question** ("on the server") answered only from store-filtered find_trade reads is refused
-  as `grounding.scope`, and retries once with tools toward an item read.
-
-All four are `grounding.ranking` or `grounding.scope`. They are not in `redactableRules`, so a refusal retries
-once (scope) or refuses the whole reply, never dropping one block. An ordinal with no byStore read is
-`superlative_unsourced`.
-
-Refused and delivered drafts are logged: [draft snippets](sirens-echo-draft-snippets.md).
+Refused and repaired drafts are logged: [draft snippets](sirens-echo-draft-snippets.md).
 
 ## Known gaps
 
-Cross-store totals beside one store and get_market history presented as current prices are not checked here.
+Ranking claims ("second biggest", "Cod 956 followed by Wheat 1051") and get_market history presented as current
+prices are not checked here.

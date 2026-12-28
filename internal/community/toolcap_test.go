@@ -15,7 +15,7 @@ import (
 func TestACallPastThePerToolCapIsNotRunAndWithdrawsTools(t *testing.T) {
 	t.Parallel()
 	var requests atomic.Int32
-	var toolsAfter atomic.Int32
+	var forbidden atomic.Bool
 	var capText atomic.Bool
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		var body chatRequest
@@ -30,7 +30,7 @@ func TestACallPastThePerToolCapIsNotRunAndWithdrawsTools(t *testing.T) {
 			_, _ = writer.Write([]byte(`{"choices":[{"message":{"tool_calls":[` + strings.Join(calls, ",") + `]}}]}`))
 			return
 		}
-		toolsAfter.Store(int32(len(body.Tools)))
+		forbidden.Store(body.ToolChoice == toolChoiceNone)
 		for _, message := range body.Messages {
 			if text, _ := message.Content.(string); strings.Contains(text, "as often as it may") {
 				capText.Store(true)
@@ -54,7 +54,7 @@ func TestACallPastThePerToolCapIsNotRunAndWithdrawsTools(t *testing.T) {
 	if !capText.Load() {
 		t.Error("the call past the cap was not answered with the cap text")
 	}
-	if toolsAfter.Load() != 0 {
-		t.Errorf("%d tools offered after the cap, want none", toolsAfter.Load())
+	if !forbidden.Load() {
+		t.Error("the round after the cap did not send tool_choice none")
 	}
 }
