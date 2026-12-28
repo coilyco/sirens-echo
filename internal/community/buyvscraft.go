@@ -103,7 +103,7 @@ func compareBuyCraft(name string, craft craftOption, offer buyOffer) string {
 	parts := ""
 	switch {
 	case craft.derived:
-		parts = " in ingredients at typical trade prices, with labor not priced"
+		parts = " in ingredients at typical trade prices, with labor not priced (the recipe lists labor in calories, never seconds)"
 	case craft.ingredients > 0 || craft.labor > 0:
 		parts = fmt.Sprintf(" (ingredients %.2f, labor %.2f)", craft.ingredients, craft.labor)
 	}
@@ -128,7 +128,10 @@ func offerWording(offer buyOffer) string {
 
 // stageSpread says whether the stage medians settle the answer at every stage.
 func stageSpread(offer buyOffer, each float64) string {
-	if offer.band == nil || offer.band.stage != "" || cents(offer.band.low) == cents(offer.band.high) {
+	if offer.band != nil && offer.band.stage != "" {
+		return " Every figure here is at the " + offer.band.stage + " stage, so state nothing about other stages."
+	}
+	if offer.band == nil || cents(offer.band.low) == cents(offer.band.high) {
 		return ""
 	}
 	switch {

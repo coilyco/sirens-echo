@@ -48,7 +48,7 @@ func TestARecipeWithNoCostIsPricedFromStagePricesAndComparedToAStagePrice(t *tes
 	}
 	wantAll(t, notices[0],
 		"Iron Bar", "at the typical trade price, the middle of the stage medians (0.35 to 1.10), 0.69 each",
-		"is 2.76 for 4", "Iron Bar recipe costs", "in ingredients at typical trade prices, with labor not priced",
+		"is 2.76 for 4", "Iron Bar recipe costs", "in ingredients at typical trade prices, with labor not priced (the recipe lists labor in calories, never seconds)",
 		"which is 0.42 each", "Crafting is cheaper by 0.27 each (39%)",
 		"The stage medians straddle the crafted cost, so the answer depends on the upgrade stage.")
 }
@@ -126,7 +126,8 @@ func TestAStageNamedByThePlayerGivesThatStagesMedian(t *testing.T) {
 	if len(notices) != 1 {
 		t.Fatalf("notices = %v", notices)
 	}
-	wantAll(t, notices[0], "at the Modern 1 median trade price, 0.35 each", "is 1.40 for 4")
+	wantAll(t, notices[0], "at the Modern 1 median trade price, 0.35 each", "is 1.40 for 4",
+		"Every figure here is at the Modern 1 stage, so state nothing about other stages.")
 	if strings.Contains(notices[0], "stage medians") {
 		t.Errorf("a named stage still spoke of the spread:\n%s", notices[0])
 	}
