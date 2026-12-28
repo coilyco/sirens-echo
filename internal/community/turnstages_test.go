@@ -1,8 +1,8 @@
 package community
 
 import (
+	"bytes"
 	"context"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -32,11 +32,19 @@ func (c answeringClient) Complete(
 // span it ended, so an assertion is on what a reader would see.
 func recordedTurn(t *testing.T, reply string) ([]sdktrace.ReadOnlySpan, *httpTurn) {
 	t.Helper()
+	spans, turn, _ := recordedTurnLogs(t, reply)
+	return spans, turn
+}
+
+// recordedTurnLogs is recordedTurn plus the log lines the turn wrote.
+func recordedTurnLogs(t *testing.T, reply string) ([]sdktrace.ReadOnlySpan, *httpTurn, string) {
+	t.Helper()
+	var logs bytes.Buffer
 	recorder := tracetest.NewSpanRecorder()
 	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
 	t.Cleanup(func() { _ = provider.Shutdown(context.Background()) })
 	telemetry, err := newTelemetry(
-		slog.New(slog.NewJSONHandler(io.Discard, nil)),
+		slog.New(slog.NewJSONHandler(&logs, nil)),
 		provider,
 		metricnoop.NewMeterProvider(),
 	)
@@ -56,7 +64,7 @@ func recordedTurn(t *testing.T, reply string) ([]sdktrace.ReadOnlySpan, *httpTur
 		Author: "member", Content: "what is happening?",
 	}}
 	_ = agent.runTurn(context.Background(), turn, nil)
-	return recorder.Ended(), turn
+	return recorder.Ended(), turn, logs.String()
 }
 
 func endedSpan(spans []sdktrace.ReadOnlySpan, name string) sdktrace.ReadOnlySpan {
@@ -347,4 +355,28 @@ func loggedLine(logged, message string) string {
 		}
 	}
 	return ""
+}
+
+// COI-6208: a reply the post-Complete run withholds carries its scrubbed draft.
+func TestARefusedOrRedactedReplyLogsItsScrubbedDraft(t *testing.T) {
+	t.Parallel()
+	const claim = "Eco has a wage system, per <@12345> who said \"I only trade scrap meat\"."
+	for name, reply := range map[string]string{
+		"response.check.refused":  claim,
+		"response.check.redacted": "Twelve rows are listed.\n\n" + claim,
+	} {
+		_, _, logs := recordedTurnLogs(t, reply)
+		line := loggedLine(logs, name)
+		if line == "" {
+			t.Fatalf("%s was not logged:\n%s", name, logs)
+		}
+		for _, want := range []string{`"draft":`, "<@user>", "[quoted]", "wage system"} {
+			if !strings.Contains(line, want) {
+				t.Errorf("%s lacks %q:\n%s", name, want, line)
+			}
+		}
+		if strings.Contains(line, "12345") || strings.Contains(line, "scrap meat") {
+			t.Errorf("%s kept member text:\n%s", name, line)
+		}
+	}
 }
