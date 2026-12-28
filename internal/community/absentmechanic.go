@@ -28,7 +28,7 @@ var absentMechanicNegated = regexp.MustCompile(
 // absentMechanicHedged is an absence hedged away from the "Eco has no X" shape:
 // "is not a prominent feature", "may not exist". The subject comes before it.
 var absentMechanicHedged = regexp.MustCompile(
-	`(?i)\b(?:(?:is|are)\s+not\s+(?:a|an)\s+(?:prominent|major|core|significant|real|main|official)\s+` +
+	`(?i)\b(?:(?:is|are)\s+not\s+(?:a|an)\s+(?:prominent|major|core|significant|real|main|official|built-in|native|standard|vanilla|in-game)\s+` +
 		`(?:\w+\s+)?(?:mechanic|feature|system)s?|(?:may|might|could)\s+not\s+exist|` +
 		`(?:do|does)\s+not\s+(?:appear|seem)\s+to\s+(?:be\s+(?:a|an)\s+(?:\w+\s+){0,2}` +
 		`(?:feature|mechanic|system)s?\s+(?:of|in)\s+(?:eco|the\s+game)|exist\s+in\s+(?:eco|the\s+game))|` +

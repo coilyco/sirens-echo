@@ -298,3 +298,24 @@ func TestAReplyOwningItCouldNotCheckIsNotAPresenceClaim(t *testing.T) {
 		}
 	}
 }
+
+// COI-6235, wiki 3f151633: "not a built-in wage system" names no Eco, so no check ran.
+func TestAnAbsenceNamingNoGameStillNeedsATool(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"There is not a built-in wage system.",
+		"Wages are not a built-in wage system.",
+		"Wages are not a native feature.",
+	} {
+		if err := ValidateGrounding(reply, ""); err == nil {
+			t.Errorf("%q was accepted with no tool result", reply)
+		}
+	}
+	page := "200\n" + strings.Repeat("Wages are paid to employees by the owner of a work party, see the economy page. ", 3)
+	if err := ValidateGrounding("Wages are not a built-in wage system.", "", fetchCall(page)); err != nil {
+		t.Errorf("a page naming wages did not back the claim: %v", err)
+	}
+	if err := ValidateGrounding("Eco has a wage system. Wages are not a built-in wage system.", ""); err == nil {
+		t.Error("the fragment quoted from wiki 3f151633 was accepted with no tool result")
+	}
+}
