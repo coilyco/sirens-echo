@@ -451,6 +451,15 @@ const (
 )
 
 func actionClaimSupported(verb string, executed []ExecutedTool) bool {
+	// Looking is any completed read, so "I checked the stores" is not refused for
+	// lack of a tracker search. No other verb is a read (COI-6278).
+	if strings.EqualFold(verb, "checked") {
+		for _, tool := range executed {
+			if tool.ReadOnly && tool.Outcome != ToolOutcomeFailed {
+				return true
+			}
+		}
+	}
 	allowedSuffixes := map[string][]string{
 		"checked":   {"__" + trackerSearchTool, "__get_server_status"},
 		"searched":  {"__" + trackerSearchTool},
