@@ -78,18 +78,35 @@ var contrastNotNoun = map[string]struct{}{
 	"something": {}, "anything": {}, "nothing": {}, "everything": {}, "someone": {},
 }
 
-// absentContrastTerms lists the claimed mechanic of each ", not <noun>" in a sentence
-// that names Eco, so only a sentence about the game can claim a game absence.
+// absentContrastTerms lists the mechanic of each ", not <noun>" in a sentence naming Eco.
+// An "a ... feature|mechanic|system" tail needs only the reply to name Eco (COI-6285).
 func absentContrastTerms(reply string) [][]string {
 	var sets [][]string
+	namesEco := func(text string) bool {
+		lower := strings.ToLower(text)
+		return strings.Contains(lower, "eco") || strings.Contains(lower, "the game")
+	}
+	replyNamesEco := namesEco(reply)
 	for _, sentence := range regexp.MustCompile(`[^.!?\n]+`).FindAllString(reply, -1) {
-		lower := strings.ToLower(sentence)
-		if !strings.Contains(lower, "eco") && !strings.Contains(lower, "the game") {
-			continue
-		}
 		for _, match := range absentMechanicContrast.FindAllStringSubmatch(sentence, -1) {
-			first, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(match[1])), " ")
-			if _, manner := contrastNotNoun[first]; manner {
+			words := strings.Fields(strings.ToLower(match[1]))
+			if len(words) == 0 {
+				continue
+			}
+			gated := namesEco(sentence)
+			if _, manner := contrastNotNoun[words[0]]; manner {
+				// "not a game-mandated wages feature" names a mechanic by its last word.
+				switch words[len(words)-1] {
+				case "feature", "mechanic", "system":
+				default:
+					continue
+				}
+				if words[0] != "a" && words[0] != "an" {
+					continue
+				}
+				gated = replyNamesEco
+			}
+			if !gated {
 				continue
 			}
 			var terms []string

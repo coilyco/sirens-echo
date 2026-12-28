@@ -66,6 +66,8 @@ read as a page that exists and is empty. The tool outcome logs as failed.
 **An absence said as a contrast is an absence** (COI-6263). In a sentence naming Eco, ", not wages" claims
 wages absent and needs a result naming the noun. A tail opening on a manner word ("not by the server") is
 left alone, and so is a hedged "may not exist" about a page, URL or address, which is the fetch notice's own wording.
+A tail "a ... feature", "mechanic" or "system" ("not a game-mandated wages feature", COI-6285) is gated on the
+whole reply naming Eco, since its own sentence often does not.
 
 **A statement attributed to a source needs a fetch of it** (COI-6262, `grounding.unfetched_source`). "The Steam
 store page does not mention wages" needs a usable `fetch_url` whose URL host or path holds a distinctive word of
