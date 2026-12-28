@@ -58,3 +58,7 @@ head of a fetched page, and a reply that passes an absence check carries `respon
 phrase up to where it starts describing ("a wage system tied to its economy" claims wages), and a result backs
 it only by naming that noun as a word with its plural or past form, or as CamelCase. A generic word of the
 claim, such as "economy" in a link, backs nothing.
+
+**An HTTP error status is an error result** (COI-6260). A 4xx or 5xx answer reaches the model as a
+tool error naming the status, never as the page body, so a wiki's "no text in this page" 404 cannot be
+read as a page that exists and is empty. The tool outcome logs as failed.
