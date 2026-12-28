@@ -48,7 +48,6 @@ func (w *Window) Offer(ask ingest.Ask) {
 // Depth is the backlog widening compares against the high-water mark.
 func (w *Window) Depth() int { return len(w.pending) + w.backlog() }
 
-// Pending counts asks held for the next flush.
 func (w *Window) Pending() int { return len(w.pending) }
 
 // Deadline is when the window must close if no further ask arrives. The age cap

@@ -50,7 +50,6 @@ type Policy struct {
 	Deadline   time.Duration
 }
 
-// DefaultPolicy is the packaged tuning.
 func DefaultPolicy() Policy {
 	return Policy{
 		Window:     DefaultWindow,

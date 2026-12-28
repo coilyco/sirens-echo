@@ -42,8 +42,6 @@ func newLane(policy Policy) *lane {
 
 func (l *lane) arrive(ask ingest.Ask) { l.queued = append(l.queued, ask) }
 
-// step advances the lane one tick: queued asks enter the window, a due window
-// flushes, and any free worker picks up the next batch.
 func (l *lane) step(now time.Time) {
 	for len(l.queued) > 0 {
 		ask := l.queued[0]

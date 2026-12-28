@@ -20,20 +20,17 @@ type Logger interface {
 	Error(ctx context.Context, message string, attrs ...slog.Attr)
 }
 
-// Observer records what the coalescer did. These four series are what a
-// dashboard needs, emitted now so nothing has to be instrumented later.
+// Observer records what the coalescer did.
 type Observer interface {
 	// Depth samples the backlog, which is also what widening reads.
 	Depth(ctx context.Context, depth int)
 	// Batch records how many asks one turn absorbed, so coalescing is visible
 	// as a distribution rather than as an average.
 	Batch(ctx context.Context, size int)
-	// Turn records one attempt's latency against the deadline.
 	Turn(ctx context.Context, outcome string, tier Tier, took time.Duration)
 	// Escalated counts batches that reached the wider model, which is the
 	// series that says whether escalation is rare or load-bearing.
 	Escalated(ctx context.Context)
-	// DeadLettered counts batches the ladder gave up on.
 	DeadLettered(ctx context.Context)
 }
 
