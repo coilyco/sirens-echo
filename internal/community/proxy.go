@@ -96,6 +96,8 @@ type ExecutedTool struct {
 	// ReadOnly is carried from the definition, so a turn that only read
 	// cannot claim it already answered.
 	ReadOnly bool
+	// Truncated is whether the copy the model saw was cut. Result holds it whole.
+	Truncated bool
 }
 
 // Label is the one spelling of a call a member sees, on the worklog row while
@@ -1019,6 +1021,7 @@ func (c ProxyClient) Complete(
 				Outcome:   outcomeOf(result),
 				Detail:    result.Detail,
 				ReadOnly:  definition.ReadOnly,
+				Truncated: trimmed,
 			})
 			if trimmed {
 				// The remainder is preserved rather than discarded wherever the
