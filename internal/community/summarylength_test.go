@@ -72,6 +72,29 @@ func TestTheTurnsBudgetIsToolStateWording(t *testing.T) {
 	}
 }
 
+// 60ce224b: the same metering, said as a count of lookups.
+func TestUsedUpLookupsAreToolStateWording(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"I've already used my lookups for this turn and cannot make any more tool calls. I cannot continue the step-by-step store analysis you requested.\n\nIf you'd like to try again, a new turn will give me fresh lookups to work with.",
+		"I have used up the lookups, so I can't run any more lookups here.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err == nil {
+			t.Errorf("%q was accepted", reply)
+		}
+	}
+	for _, reply := range []string{
+		"I'll check the stores one at a time and report the cheapest item in each.",
+		"I've checked 5 of 20 stores so far, and the other 15 are still open. Asking again will pick up from here.",
+		"I can't look up a store that is not on the list.",
+		"Used lumber sells for 0.4 credits at Shankar's Store.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
 // 3eca0bff (COI-6308): a plan written as a call.
 func TestASummaryWritingAToolCallAsTextFallsBack(t *testing.T) {
 	t.Parallel()
