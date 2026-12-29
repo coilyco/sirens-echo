@@ -44,6 +44,7 @@ const (
 	replyCheckContinuingWork  = replyCheckGrounding + ".continuing_work"
 	replyCheckAbsentMechanic  = replyCheckGrounding + ".absent_mechanic"
 	replyCheckCategoryAbsence = replyCheckGrounding + ".category_absence"
+	replyCheckPartialList     = replyCheckGrounding + ".partial_list"
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
 	replyCheckSuperlative     = replyCheckGrounding + ".superlative"
 	replyCheckRateClaim       = replyCheckGrounding + ".rate_claim"
@@ -151,7 +152,7 @@ func groundingRetryRefusal(err error, executed []ExecutedTool) bool {
 	switch refusal.rule {
 	case replyCheckAbsentMechanic, replyCheckPresentMechanic, replyCheckRateClaim:
 		return len(executed) == 0
-	case replyCheckCategoryAbsence, replyCheckSuperlative:
+	case replyCheckCategoryAbsence, replyCheckSuperlative, replyCheckPartialList:
 		return true
 	}
 	return false
@@ -166,6 +167,10 @@ func groundingRetryPrompt(refused error) string {
 			"find_trade filtered by an item name, which matches names and not categories. Call " +
 			"find_trade for concrete item names, or with store set to a store from the results, " +
 			"then answer from those. If you cannot, say what the one filter could not show."
+	}
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckPartialList {
+		return "The reply says part of the list is not shown (" + refused.Error() + "). The result " +
+			"was whole, so answer from all of it: list every item asked for, one per line."
 	}
 	if errors.As(refused, &refusal) && refusal.rule == replyCheckSuperlative {
 		return "The reply makes a cheapest, most, highest or largest claim the tool results do not " +
