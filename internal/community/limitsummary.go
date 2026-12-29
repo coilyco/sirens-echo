@@ -133,6 +133,12 @@ func (c ProxyClient) SummarizeLimit(
 	if choice.FinishReason == finishReasonLength {
 		return "", fmt.Errorf("%w: %d bytes of text cut off mid-sentence", ErrLimitSummaryLength, len(text))
 	}
+	if Invoked(text) || reactInvoked(text) {
+		return "", summaryRefusal{
+			check: replyCheckInvocation, reason: "a summary is prose and renders no phrase or mark",
+			draft: replySnippet(text), cause: errors.New("invocation marker"),
+		}
+	}
 	if line := repeatedLine(text); line != "" {
 		return "", summaryRefusal{
 			check: replyCheckRepeatedLine, reason: "the summary repeats the line " + boundedErrorText(line),
