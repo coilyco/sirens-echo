@@ -149,3 +149,20 @@ func TestAPlanInPlainWordsAndJSONTalkAreNotToolCalls(t *testing.T) {
 		}
 	}
 }
+
+// 6a7efb8f (COI-6303): the summary path renders no phrase, so a marker the model
+// wrote after its prose reached a member as literal text.
+func TestASummaryCarryingAPhraseMarkerFallsBack(t *testing.T) {
+	t.Parallel()
+	for name, draft := range map[string]string{
+		"6a7efb8f":    "I've started the process of finding the cheapest item in each store. I've completed the first store and have 22 items listed.\n\n{{phrase:ask-narrower}}",
+		"a whole one": "{{phrase:ask-narrower}}",
+	} {
+		got, err := summarize(t, draft, "stop")
+
+		var refusal summaryRefusal
+		if got != "" || !errors.As(err, &refusal) || refusal.check != replyCheckInvocation {
+			t.Errorf("%s: summary = %q, err = %v, want a refusal by %s", name, got, err, replyCheckInvocation)
+		}
+	}
+}
