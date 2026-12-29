@@ -14,6 +14,7 @@ const (
 	replyCheckToolState      = "tool_state_wording"
 	replyCheckResultEcho     = "tool_result_echo"
 	replyCheckRepeatedLine   = "repeated_line"
+	replyCheckToolCallLine   = "tool_call_line"
 	replyCheckInvocation     = "invocation_marker"
 	replyCheckGrounding      = "grounding"
 	replyCheckSelfAttributed = "self_attributed_claim"

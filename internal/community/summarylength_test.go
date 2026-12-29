@@ -72,6 +72,84 @@ func TestTheTurnsBudgetIsToolStateWording(t *testing.T) {
 	}
 }
 
+// 60ce224b: the same metering, said as a count of lookups.
+func TestUsedUpLookupsAreToolStateWording(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"I've already used my lookups for this turn and cannot make any more tool calls. I cannot continue the step-by-step store analysis you requested.\n\nIf you'd like to try again, a new turn will give me fresh lookups to work with.",
+		"I have used up the lookups, so I can't run any more lookups here.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err == nil {
+			t.Errorf("%q was accepted", reply)
+		}
+	}
+	for _, reply := range []string{
+		"I'll check the stores one at a time and report the cheapest item in each.",
+		"I've checked 5 of 20 stores so far, and the other 15 are still open. Asking again will pick up from here.",
+		"I can't look up a store that is not on the list.",
+		"Used lumber sells for 0.4 credits at Shankar's Store.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
+// 3f7d3dcb: the same metering, said about the lookups themselves.
+func TestExhaustedLookupsAreToolStateWording(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"I've retrieved the store list (19 stores) and looked up yourock17's Store, which has Hewn Log at 0.36 reihtnog Credit as its cheapest in-stock item. I cannot continue with the remaining 18 stores this turn because all lookups are exhausted. Asking again will resume from where I left off.",
+		"All lookups are used, so I stopped at store 6.",
+		"The tool calls were spent on the first stores.",
+		"I am out of lookups for now.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err == nil {
+			t.Errorf("%q was accepted", reply)
+		}
+	}
+	for _, reply := range []string{
+		"I've checked 5 of 20 stores so far, and the other 15 still need a look. Asking again will pick up from here.",
+		"I'll look up the remaining stores one at a time.",
+		"The lookups I ran show Hewn Log at 0.36 reihtnog Credit in yourock17's Store.",
+		"Stock at Shankar's Store is gone, and the used tools in the shed sell for 2 credits.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
+// 3eca0bff (COI-6308): a plan written as a call.
+func TestASummaryWritingAToolCallAsTextFallsBack(t *testing.T) {
+	t.Parallel()
+	for name, draft := range map[string]string{
+		"3eca0bff":  "I need to continue checking all 20 stores for their cheapest items. So far I've checked 6 stores. Let me get the full store list first to see all 20 stores.\n\neco-game.get_stores with {\"limit\": 0}",
+		"bare name": "Next I will run find_trade {\"store\": \"Shankar's Store\"} for the next store.",
+		"call form": "Calling eco__find_trade({\"store\": \"A\"}) next.",
+	} {
+		got, err := summarize(t, draft, "stop")
+
+		var refusal summaryRefusal
+		if got != "" || !errors.As(err, &refusal) || refusal.check != replyCheckToolCallLine {
+			t.Errorf("%s: summary = %q, err = %v, want a refusal by %s", name, got, err, replyCheckToolCallLine)
+		}
+	}
+}
+
+func TestAPlanInPlainWordsAndJSONTalkAreNotToolCalls(t *testing.T) {
+	t.Parallel()
+	for name, draft := range map[string]string{
+		"plan in words":     "I found two clues. Next I would run find_trade for Shankar's Store, then get_stores again. Asking again will pick up from here.",
+		"a field name":      "The reply had a store_name field and a total of 4 stores, so ask again for the rest.",
+		"a file with prose": "The config.json file lists the stores, and I read 6 of them. Ask again to continue.",
+	} {
+		if toolCallLine.MatchString(draft) {
+			t.Errorf("%s: %q was read as a tool call", name, draft)
+		}
+	}
+}
+
 // 6a7efb8f (COI-6303): the summary path renders no phrase, so a marker the model
 // wrote after its prose reached a member as literal text.
 func TestASummaryCarryingAPhraseMarkerFallsBack(t *testing.T) {
