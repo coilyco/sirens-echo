@@ -7,9 +7,10 @@ import (
 	"strings"
 )
 
-// absentStoreClaim: a reply saying a quoted store does not exist.
+// absentStoreClaim: a reply saying a quoted store does not exist, with or without
+// "name", "named" or "called" before the quote (COI-6399).
 var absentStoreClaim = regexp.MustCompile(
-	`(?i)\bstore\s+["“` + "`" + `]([^"”` + "`" + `\n]{2,80})["”` + "`" + `]\s+(?:does\s+not|doesn['’]t|did\s+not|didn['’]t)\s+exist` +
+	`(?i)\bstore(?:\s+(?:name|named|called))?\s+["“` + "`" + `]([^"”` + "`" + `\n]{2,80})["”` + "`" + `]\s+(?:does\s+not|doesn['’]t|did\s+not|didn['’]t)\s+exist` +
 		`|\bno\s+store\s+(?:is\s+)?(?:named|called)\s+["“` + "`" + `]([^"”` + "`" + `\n]{2,80})["”` + "`" + `]`,
 )
 

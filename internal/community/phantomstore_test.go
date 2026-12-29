@@ -79,3 +79,32 @@ func TestThePhantomStoreRuleRunsWithTheMemberRequest(t *testing.T) {
 		t.Fatalf("rule = %q, err = %v, want %s", rule, err, replyCheckPhantomStore)
 	}
 }
+
+func TestTheAbsentStoreWordingsAreAllRefused(t *testing.T) {
+	t.Parallel()
+	executed := thejaxxShelf(t)
+	for _, reply := range []string{
+		`The store name "itemyrock17's Store" does not exist. yourock17's Store has 15 items.`,
+		`The store named "itemyrock17's Store" doesn't exist. Did you mean yourock17's Store?`,
+		`A store called "itemyrock17's Store" did not exist in the list.`,
+		`No store named "itemyrock17's Store" exists here.`,
+	} {
+		err := phantomStoreRefusal(reply, yourockRequest, executed)
+		if err == nil || !strings.Contains(err.Error(), "itemyrock17's Store") {
+			t.Errorf("%q: err = %v, want the invented store name", reply, err)
+		}
+	}
+}
+
+func TestAMemberTypedStoreNameIsKeptInEveryWording(t *testing.T) {
+	t.Parallel()
+	executed := thejaxxShelf(t)
+	for _, reply := range []string{
+		`The store name "yourock17's Store" does not exist.`,
+		`The store named "yourock17's Store" doesn't exist.`,
+	} {
+		if err := phantomStoreRefusal(reply, yourockRequest, executed); err != nil {
+			t.Errorf("%q: %v", reply, err)
+		}
+	}
+}

@@ -19,8 +19,8 @@ named` it) when the quoted name is one the member never wrote and a store shelf 
 model's own wrong `find_trade` argument, and the reply shows it to the member as theirs. It runs after the other grounding rules,
 with the member's message and the conversation context, and fires only when every one of these holds.
 
-* **Quoted claim.** The reply says `Store "X" does not exist`, `doesn't exist`, or `no store is named "X"`, with the name
-  in double quotes, curly quotes or backticks.
+* **Quoted claim.** The reply says `Store "X" does not exist` (also `store name` or `store named`, and `doesn't exist`), or
+  `no store is named "X"`, with the name in double quotes, curly quotes or backticks.
 * **Not the member's word.** X, folded to letters and digits (so a possessive or a space never splits a spelling), is
   not part of the member's message or context. A store the member did name may be called absent.
 * **A shelf was read.** Some `find_trade` result holds `forSale` or `wanted` rows, so the store the member meant exists.
