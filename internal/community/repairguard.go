@@ -10,6 +10,9 @@ import (
 // into a bare instruction with nothing answered (COI-6329).
 var ErrRepairLostQuestion = errors.New("repair turned a question into an instruction")
 
+// ErrReplyLooped marks a reply that still repeated a line after its repair (COI-6330).
+var ErrReplyLooped = errors.New("reply repeated a line after repair")
+
 // repairLostQuestion is the guard on a repaired reply. The repair prompt strips
 // first person, which can leave "Respond to a message" where a question stood.
 func repairLostQuestion(draft, repaired string, executed []ExecutedTool) bool {

@@ -37,6 +37,7 @@ var summaryReasons = []struct {
 	{context.Canceled, "canceled"},
 	{ErrToolRoundsExhausted, "tool_rounds_exhausted"},
 	{ErrRepairLostQuestion, "repair_lost_question"},
+	{ErrReplyLooped, "reply_looped"},
 	{ErrResponseRepairExhausted, "response_repair_exhausted"},
 	{ErrBudgetExhausted, "budget_exhausted"},
 	{ErrResponseTooLarge, "response_too_large"},

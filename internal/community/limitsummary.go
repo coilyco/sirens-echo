@@ -38,7 +38,7 @@ func isLimitCause(cause error) bool {
 		return false
 	}
 	return errors.Is(cause, ErrToolRoundsExhausted) || errors.Is(cause, ErrBudgetExhausted) ||
-		errors.Is(cause, ErrRepairLostQuestion)
+		errors.Is(cause, ErrRepairLostQuestion) || errors.Is(cause, ErrReplyLooped)
 }
 
 func withLimitState(err error, prompt TurnPrompt, messages []chatMessage, executed []ExecutedTool) error {
@@ -218,6 +218,8 @@ func limitFallback(cause error, executed []ExecutedTool) string {
 		phrase = "ran out of time before writing up, these lookups ran, ask again to pick up from here"
 	case errors.Is(cause, ErrBudgetExhausted):
 		phrase = "ran out of room before writing up, these lookups ran, ask again to pick up from here"
+	case errors.Is(cause, ErrReplyLooped):
+		phrase = "repeated itself instead of writing up, these lookups ran, ask again to pick up from here"
 	case errors.Is(cause, ErrRepairLostQuestion):
 		phrase = "could not write up a usable answer, these lookups ran, ask again to pick up from here"
 	}
@@ -232,8 +234,8 @@ func (a *Agent) limitSummary(ctx context.Context, turn turnIO, cause error) (str
 	if !ok || !errors.As(cause, &state) {
 		return "", false
 	}
-	// A summary is another model call, and this reply already lost its question to one.
-	if errors.Is(cause, ErrRepairLostQuestion) {
+	// A summary is another model call, and this reply already lost to one.
+	if errors.Is(cause, ErrRepairLostQuestion) || errors.Is(cause, ErrReplyLooped) {
 		if len(state.Executed) == 0 {
 			return "", false
 		}
