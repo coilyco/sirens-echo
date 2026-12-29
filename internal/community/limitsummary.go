@@ -37,7 +37,8 @@ func isLimitCause(cause error) bool {
 	case isToolFailure(cause):
 		return false
 	}
-	return errors.Is(cause, ErrToolRoundsExhausted) || errors.Is(cause, ErrBudgetExhausted)
+	return errors.Is(cause, ErrToolRoundsExhausted) || errors.Is(cause, ErrBudgetExhausted) ||
+		errors.Is(cause, ErrRepairLostQuestion)
 }
 
 func withLimitState(err error, prompt TurnPrompt, messages []chatMessage, executed []ExecutedTool) error {
@@ -217,6 +218,8 @@ func limitFallback(cause error, executed []ExecutedTool) string {
 		phrase = "ran out of time before writing up, these lookups ran, ask again to pick up from here"
 	case errors.Is(cause, ErrBudgetExhausted):
 		phrase = "ran out of room before writing up, these lookups ran, ask again to pick up from here"
+	case errors.Is(cause, ErrRepairLostQuestion):
+		phrase = "could not write up a usable answer, these lookups ran, ask again to pick up from here"
 	}
 	return harnessNotice(phrase) + "\n" + toolDisclosure(executed)
 }
@@ -228,6 +231,13 @@ func (a *Agent) limitSummary(ctx context.Context, turn turnIO, cause error) (str
 	summarizer, ok := a.completions.(LimitSummarizer)
 	if !ok || !errors.As(cause, &state) {
 		return "", false
+	}
+	// A summary is another model call, and this reply already lost its question to one.
+	if errors.Is(cause, ErrRepairLostQuestion) {
+		if len(state.Executed) == 0 {
+			return "", false
+		}
+		return limitFallback(cause, state.Executed), true
 	}
 	summaryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), limitSummaryTimeout)
 	defer cancel()

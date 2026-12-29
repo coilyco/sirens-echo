@@ -563,6 +563,7 @@ func (c ProxyClient) Complete(
 	// repeat or invalid. See maxStuckRounds.
 	stuckRounds := 0
 	repairAttempts := 0
+	refusedDraft := ""
 	reasoningLowered := false
 	// toolsSpent forces one final answer from the results already gathered,
 	// rather than discarding them. See docs/sirens-echo-tools.md.
@@ -737,6 +738,7 @@ func (c ProxyClient) Complete(
 					)
 				}
 				repairAttempts++
+				refusedDraft = content
 				kind = roundKindRepair
 				telemetry.Info(
 					ctx,
@@ -768,6 +770,15 @@ func (c ProxyClient) Complete(
 					},
 				)
 				continue
+			}
+			if repairAttempts > 0 && repairLostQuestion(refusedDraft, content, executed) {
+				telemetry.Info(
+					ctx,
+					"model.response.repair.guarded",
+					slog.String("draft", replySnippet(refusedDraft)),
+					slog.String("repaired", replySnippet(content)),
+				)
+				return CompletionResult{}, fmt.Errorf("%w: %w", ErrResponseRepairExhausted, ErrRepairLostQuestion)
 			}
 			return CompletionResult{
 					Content:      content,
