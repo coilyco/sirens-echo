@@ -665,6 +665,17 @@ func (c ProxyClient) Complete(
 			if contractErr == nil && blankForCaller(reply, executed) {
 				contractErr = ErrReplySilent
 			}
+			// A model that loops repeats a line, and the length path then ships the cut
+			// of it (COI-6330, e828486f).
+			if contractErr == nil {
+				if line := repeatedLine(reply); line != "" {
+					contractErr = refusedReply{
+						check: replyCheckRepeatedLine,
+						err:   errors.New("model reply repeats the line " + boundedErrorText(line)),
+					}
+					refused = replyCheckRepeatedLine
+				}
+			}
 			if contractErr == nil {
 				if styleErr := validateResponseStyleWithin(c.ResponseStyle, reply, executed); styleErr != nil {
 					contractErr, refused = styleErr, replyCheckResponseStyle
@@ -730,12 +741,17 @@ func (c ProxyClient) Complete(
 						slog.String("refused", contractErr.Error()),
 						slog.String("draft", replySnippet(content)),
 					)
-					return CompletionResult{}, fmt.Errorf(
+					exhausted := fmt.Errorf(
 						"model backend returned invalid response after %d repair attempt: %w: %w",
 						repairAttempts,
 						ErrResponseRepairExhausted,
 						contractErr,
 					)
+					// The lookups behind a looping reply were real, so the turn ends on the receipt.
+					if refused == replyCheckRepeatedLine {
+						exhausted = fmt.Errorf("%w: %w", exhausted, ErrReplyLooped)
+					}
+					return CompletionResult{}, exhausted
 				}
 				repairAttempts++
 				refusedDraft = content
