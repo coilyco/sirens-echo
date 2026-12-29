@@ -262,9 +262,6 @@ func validateGroundingAs(
 	if err := categoryAbsenceRefusal(masked, executed); err != nil {
 		return err
 	}
-	if err := partialListRefusal(masked, executed); err != nil {
-		return err
-	}
 	if err := unfetchedSourceRefusal(masked, aliases, executed); err != nil {
 		return err
 	}
