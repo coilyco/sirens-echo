@@ -38,7 +38,8 @@ func isLimitCause(cause error) bool {
 		return false
 	}
 	return errors.Is(cause, ErrToolRoundsExhausted) || errors.Is(cause, ErrBudgetExhausted) ||
-		errors.Is(cause, ErrRepairLostQuestion) || errors.Is(cause, ErrReplyLooped)
+		errors.Is(cause, ErrRepairLostQuestion) || errors.Is(cause, ErrReplyLooped) ||
+		errors.Is(cause, ErrReplyBlocked)
 }
 
 func withLimitState(err error, prompt TurnPrompt, messages []chatMessage, executed []ExecutedTool) error {

@@ -750,6 +750,9 @@ func (c ProxyClient) Complete(
 					// The lookups behind a looping reply were real, so the turn ends on the receipt.
 					if refused == replyCheckRepeatedLine {
 						exhausted = fmt.Errorf("%w: %w", exhausted, ErrReplyLooped)
+					} else if len(executed) > 0 {
+						// Same receipt as the agent-level refusal (COI-6356, cb1e67ba).
+						exhausted = fmt.Errorf("%w: %w", exhausted, ErrReplyBlocked)
 					}
 					return CompletionResult{}, exhausted
 				}
