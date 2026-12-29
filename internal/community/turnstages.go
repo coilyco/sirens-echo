@@ -115,10 +115,7 @@ func (a *Agent) runReplyChecks(
 		{replyCheckToolState, func() error { return ValidateNoToolStateWording(reply) }},
 		{replyCheckResultEcho, func() error { return ValidateNoToolResultEcho(reply) }},
 		{replyCheckGrounding, func() error {
-			if err := validateGroundingAs(reply, prompt.Supplied(), a.cfg.SourceAliases, result.ToolCalls); err != nil {
-				return err
-			}
-			return partialListRefusal(reply, prompt.Message, result.ToolCalls)
+			return validateGroundingAs(reply, prompt.Supplied(), a.cfg.SourceAliases, result.ToolCalls)
 		}},
 		{replyCheckSelfAttributed, func() error {
 			return ValidateSelfAttributedClaim(
