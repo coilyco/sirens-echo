@@ -4,9 +4,9 @@
 `nothing else`) or that the rest is hidden (`aren't shown`, `top 25`, `2 of 19 shown`). It runs after the other
 grounding rules with the member's message, and fires only when every one of these holds.
 
-* **Requested whole.** The message says every, all, whole, full, entire, complete or everything, and carries none of
-  top, main, first, few, some, cheapest, best, biggest, most, just, only. That is how a requested subset ("just the
-  top 5") is told apart: it never fires, and an open "what does it sell?" never fires either.
+* **Not a requested subset.** The member's message carries none of top, main, first, few, some, cheapest, priciest,
+  best, biggest, largest, most, just, only or highlights. A request for a few ("just the top 5") never fires. An
+  open "what does it sell?" is checked like any other, because that was the COI-6354 shape.
 * **Not cut.** No lookup was cut by the tool-result bound (`ExecutedTool.Truncated`), and the result's own
   `forSaleShown` and `wantedShown` read "N of N".
 * **Rows unnamed.** The `forSale` or `wanted` rows hold items the reply never names, counted only on a side the reply

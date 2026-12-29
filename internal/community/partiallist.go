@@ -17,13 +17,9 @@ var impliesRest = regexp.MustCompile(
 		`|\b(?:to see|ask for)\s+the\s+(?:rest|others|remaining)\b`,
 )
 
-// wholeListRequest and subsetRequest tell a member who asked for everything from one
-// who asked for a few. A request holding both words is a subset.
-var (
-	wholeListRequest = regexp.MustCompile(`(?i)\b(?:every|all|whole|full|entire|complete|everything)\b`)
-	subsetRequest    = regexp.MustCompile(
-		`(?i)\b(?:top|main|first|few|some|cheapest|priciest|best|biggest|largest|most|just|only|highlights?)\b`)
-)
+// subsetRequest is a member asking for a few, so a short list is the answer asked for.
+var subsetRequest = regexp.MustCompile(
+	`(?i)\b(?:top|main|first|few|some|cheapest|priciest|best|biggest|largest|most|just|only|highlights?)\b`)
 
 // lineCost is what one shelf row costs as a reply line, separators included.
 func lineCost(name string, row map[string]any) int {
@@ -69,8 +65,7 @@ func shelfSides(executed []ExecutedTool) (sides map[string]map[string]int, cutBy
 // partialListRefusal refuses a part-named whole shelf claiming all, or hiding the rest.
 // COI-6354, docs/sirens-echo-partial-list.md.
 func partialListRefusal(reply, request string, executed []ExecutedTool) error {
-	if !wholeListRequest.MatchString(request) || subsetRequest.MatchString(request) ||
-		!impliesRest.MatchString(reply) {
+	if subsetRequest.MatchString(request) || !impliesRest.MatchString(reply) {
 		return nil
 	}
 	for _, call := range executed {

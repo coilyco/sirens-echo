@@ -39,6 +39,23 @@ func TestAShelfAnswerCutShortOverAWholeResultIsRefused(t *testing.T) {
 	}
 }
 
+// The original defect shape: an open question, and a 2 of 19 reply calling that all.
+func TestAnOpenRequestIsRefusedWhenTheReplyCallsAPartialShelfComplete(t *testing.T) {
+	t.Parallel()
+	executed := thejaxxShelf(t)
+	for _, request := range []string{
+		"What does thejaxx's Store sell?",
+		"what's on thejaxx's shelf",
+		"Tell me about thejaxx's Store",
+	} {
+		for trace, reply := range partialShelfReplies {
+			if err := partialListRefusal(reply, request, executed); err == nil {
+				t.Errorf("%q with the %s reply passed", request, trace)
+			}
+		}
+	}
+}
+
 func TestAnAskedForSubsetIsToldApartFromAWholeListRequest(t *testing.T) {
 	t.Parallel()
 	executed := thejaxxShelf(t)
@@ -47,7 +64,6 @@ func TestAnAskedForSubsetIsToldApartFromAWholeListRequest(t *testing.T) {
 		"Just the top 5 items at thejaxx's Store",
 		"What are the main things thejaxx's Store sells?",
 		"Show me every cheapest item at thejaxx's Store",
-		"What does thejaxx's Store sell?",
 	} {
 		if err := partialListRefusal(reply, request, executed); err != nil {
 			t.Errorf("%q: refused a subset or open request: %v", request, err)
