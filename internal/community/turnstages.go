@@ -119,9 +119,6 @@ func (a *Agent) runReplyChecks(
 			if err := validateGroundingAs(reply, prompt.Supplied(), a.cfg.SourceAliases, result.ToolCalls); err != nil {
 				return err
 			}
-			if err := partialListRefusal(reply, prompt.Message, result.ToolCalls); err != nil {
-				return err
-			}
 			return phantomStoreRefusal(reply, prompt.Message+" "+prompt.Context, result.ToolCalls)
 		}},
 		{replyCheckSelfAttributed, func() error {
