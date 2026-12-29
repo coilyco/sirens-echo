@@ -5,6 +5,11 @@ import (
 	"testing"
 )
 
+func thejaxxShelf(t *testing.T) []ExecutedTool {
+	t.Helper()
+	return []ExecutedTool{ecoCall(t, "find_trade", "eco-find-trade-store-thejaxx")}
+}
+
 const yourockRequest = "List every item yourock17's Store has for sale, one line each with price, and tell me which is cheapest."
 
 // Delivered live on f7793a3a (trace 2ceec6f5): the model's own wrong argument.

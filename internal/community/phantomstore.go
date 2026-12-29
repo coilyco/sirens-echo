@@ -1,6 +1,7 @@
 package community
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -35,7 +36,7 @@ func phantomStoreRefusal(reply, member string, executed []ExecutedTool) error {
 	if folded == "" || strings.Contains(foldName(member), folded) {
 		return nil
 	}
-	if sides, _ := shelfSides(executed); len(sides) == 0 {
+	if !shelfWasRead(executed) {
 		return nil
 	}
 	return checkRefusal{
@@ -44,4 +45,25 @@ func phantomStoreRefusal(reply, member string, executed []ExecutedTool) error {
 			"model told the member store %q does not exist, a name they never wrote, "+
 				"while a store shelf was read", name),
 	}
+}
+
+// shelfWasRead is true when a find_trade result holds shelf rows, so the store exists.
+func shelfWasRead(executed []ExecutedTool) bool {
+	for _, call := range executed {
+		if call.Original != "find_trade" {
+			continue
+		}
+		for _, line := range strings.Split(call.Result, "\n") {
+			var doc map[string]any
+			if json.Unmarshal([]byte(strings.TrimSpace(line)), &doc) != nil {
+				continue
+			}
+			for _, side := range []string{"forSale", "wanted"} {
+				if rows, _ := doc[side].([]any); len(rows) > 0 {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
