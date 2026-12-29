@@ -26,6 +26,12 @@ with the member's message and the conversation context, and fires only when ever
 * **A shelf was read.** Some `find_trade` result holds `forSale` or `wanted` rows, so the store the member meant exists.
   A reply built on a real miss (no rows) stays.
 
+**Blamed input.** The same rule refuses a reply that puts the miss on the member (`you typed`, `your spelling`, `your
+input`, `doesn't match exactly`, `you meant`, `did you mean`) when a shelf was read and the member wrote a store it
+returned (`byStore`). Written means the whole store name, or the owner handle (the text before `'s `) as a word of its own, case-insensitive. `itemthejaxx` does not count as `thejaxx`, so a glued spelling may
+still be pointed out. The retry prompt says to answer from the shelf and not suggest they typed it wrong. A reply with
+no shelf read, such as `No store matched`, is not covered (COI-6410).
+
 A refusal gets the one retry with tools offered, then repair, then the receipt. The retry prompt says the member named a
 different store and to answer in their words. Seen as COI-6355, trace 2ceec6f5 on f7793a3a (`Store "itemyrock17's Store"
 does not exist` over a real `yourock17's Store` shelf). The model's argument value is not logged (telemetry carries

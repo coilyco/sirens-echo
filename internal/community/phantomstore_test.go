@@ -108,3 +108,54 @@ func TestAMemberTypedStoreNameIsKeptInEveryWording(t *testing.T) {
 		}
 	}
 }
+
+func TestBlamingTheMembersSpellingOfAStoreTheyWroteIsRefused(t *testing.T) {
+	t.Parallel()
+	executed := thejaxxShelf(t)
+	for _, reply := range []string{
+		"The store name you typed doesn't match exactly. thejaxx's Store has 19 items in stock.",
+		"I found a store, but your spelling is off. thejaxx's Store has 19 items in stock.",
+		"No exact match. Did you mean thejaxx's Store? It has 19 items in stock.",
+		"That does not match exactly, but you meant thejaxx's Store, which has 19 items.",
+	} {
+		for _, member := range []string{
+			"what does thejaxx's Store sell?",
+			"what is for sale at THEJAXX?",
+			"show me the Thejaxx's store shelf",
+		} {
+			err := blamedInputRefusal(reply, member, executed)
+			if err == nil || !blamedInput(err) {
+				t.Errorf("%q / %q: err = %v, want a blamed input refusal", reply, member, err)
+			}
+		}
+	}
+	err := phantomStoreRefusal("The store name you typed doesn't match exactly.", "what does thejaxx's Store sell?", executed)
+	if err == nil || !groundingRetryRefusal(err, executed) {
+		t.Fatalf("err = %v, want a retried phantom_store refusal", err)
+	}
+	if prompt := groundingRetryPrompt(err); !strings.Contains(prompt, "blames the member's spelling") {
+		t.Errorf("retry prompt = %q", prompt)
+	}
+}
+
+func TestBlamingASpellingTheMemberDidGetWrongIsKept(t *testing.T) {
+	t.Parallel()
+	executed := thejaxxShelf(t)
+	reply := "The store name you typed doesn't match exactly. Did you mean thejaxx's Store?"
+	for _, member := range []string{
+		"what does itemthejaxx sell?",
+		"what does thejax's store sell?",
+		"what does the other store sell?",
+	} {
+		if err := blamedInputRefusal(reply, member, executed); err != nil {
+			t.Errorf("%q: %v", member, err)
+		}
+	}
+	if err := blamedInputRefusal(reply, "what does thejaxx's Store sell?", nil); err != nil {
+		t.Errorf("no shelf was read: %v", err)
+	}
+	plain := "thejaxx's Store has 19 items in stock."
+	if err := blamedInputRefusal(plain, "what does thejaxx's Store sell?", executed); err != nil {
+		t.Errorf("no blame in the reply: %v", err)
+	}
+}
