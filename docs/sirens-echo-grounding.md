@@ -30,9 +30,9 @@ was producing false positives on `created in June` and `closed last week`**. The
 correction for review` **is** caught, requiring the sentence to open on the participle and name the
 artifact directly, so `Filed issues are listed in the tracker` stays silent.
 
-`ValidateGrounding` is one function and **seven independent rules**, so a refusal reports the rule rather
+`ValidateGrounding` holds **independent rules**, so a refusal reports the rule rather
 than the family: `grounding.invented_channel`, `grounding.claimed_action`, `grounding.tracker_action`,
-`grounding.continuing_work`, `grounding.invented_version`, `grounding.absent_mechanic`, `grounding.present_mechanic`, `grounding.category_absence`, `grounding.partial_list`, and `grounding.superlative` ([rules](sirens-echo-superlatives.md)).
+`grounding.continuing_work`, `grounding.invented_version`, `grounding.absent_mechanic`, `grounding.present_mechanic`, `grounding.category_absence`, `grounding.partial_list`, `grounding.phantom_store`, and `grounding.superlative` ([rules](sirens-echo-superlatives.md)).
 
 `absent_mechanic` backs the prompt rule never to say the game lacks a mechanic. It reads `Eco has no X`,
 `Eco does not have X`, `there is no built-in X` and `X is not a standard Eco mechanic`, and refuses unless a successful tool result names a
