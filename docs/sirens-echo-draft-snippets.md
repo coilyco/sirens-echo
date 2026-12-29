@@ -8,7 +8,6 @@ replies run to about 2000 runes):
 
 - `draft` on `model.response.refused`, `model.response.repair`, `model.response.grounding_retry` and
   `model.response.shipped` is the scrubbed head of the refused or quality-shipped draft.
-- `draft` and `repaired` on `model.response.repair.guarded` hold the pair when a repaired reply drops a draft's question and answers nothing (no digit, and no looked-up word the draft lacked). That turn fails to the receipt notice and ships no instruction (COI-6329).
 - An ordinary reply that says one line three times is refused as `repeated_line` and repaired once. If the repair still loops, the turn ends on the receipt notice instead of shipping the cut of it (COI-6330).
 - A reply a gating check refuses whole after lookups ran ends on a notice plus the receipt of those lookups, not the bare "reply blocked, rephrase". The event is `turn.stage.failed` with `reason=reply_blocked` (COI-6096).
 - A repair that stays refused after lookups ran fails the turn with the receipt notice too, keeping `reason=response_repair_exhausted` on `turn.stage.failed` (COI-6356).
