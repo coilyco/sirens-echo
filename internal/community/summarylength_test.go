@@ -120,6 +120,30 @@ func TestExhaustedLookupsAreToolStateWording(t *testing.T) {
 	}
 }
 
+// Read 4: an ordinary reply said the stores were left out because of lookup limits.
+func TestLookupLimitsAreToolStateWording(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"The remaining 16 stores were not checked due to lookup limits. The cheapest item across all 21 stores may be different from what is shown above. To get the complete answer, a new lookup session would be needed.",
+		"I stopped at the lookup limit.",
+		"Ask again and I will start another lookup session.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err == nil {
+			t.Errorf("%q was accepted", reply)
+		}
+	}
+	for _, reply := range []string{
+		"I checked 5 of 21 stores. The other 16 are not checked yet, so the cheapest item overall may differ. Asking again will pick up from here.",
+		"The store lookup for Shankar's Store shows Paper at 0.1 reihtnog Credit.",
+		"Each list shows the 25 in-stock lines with the most quantity, so the limit on results is 25.",
+		"I can look up one store at a time.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
 // 3eca0bff (COI-6308): a plan written as a call.
 func TestASummaryWritingAToolCallAsTextFallsBack(t *testing.T) {
 	t.Parallel()
