@@ -218,6 +218,8 @@ func limitFallback(cause error, executed []ExecutedTool) string {
 		phrase = "ran out of time before writing up, these lookups ran, ask again to pick up from here"
 	case errors.Is(cause, ErrBudgetExhausted):
 		phrase = "ran out of room before writing up, these lookups ran, ask again to pick up from here"
+	case errors.Is(cause, ErrReplyBlocked):
+		phrase = "its written answer was blocked by a check, these lookups ran, rephrase to pick up from here"
 	case errors.Is(cause, ErrReplyLooped):
 		phrase = "repeated itself instead of writing up, these lookups ran, ask again to pick up from here"
 	case errors.Is(cause, ErrRepairLostQuestion):
@@ -230,8 +232,15 @@ func limitFallback(cause error, executed []ExecutedTool) string {
 // fixed notice. It runs on a context detached from the spent turn.
 func (a *Agent) limitSummary(ctx context.Context, turn turnIO, cause error) (string, bool) {
 	var state *LimitState
+	if !errors.As(cause, &state) {
+		return "", false
+	}
+	// The receipt needs no model call, so it does not wait on a summarizer.
+	if errors.Is(cause, ErrReplyBlocked) {
+		return limitFallback(cause, state.Executed), true
+	}
 	summarizer, ok := a.completions.(LimitSummarizer)
-	if !ok || !errors.As(cause, &state) {
+	if !ok {
 		return "", false
 	}
 	// A summary is another model call, and this reply already lost to one.

@@ -1679,7 +1679,7 @@ func (a *Agent) runTurn(
 			slog.String("draft", replySnippet(reply)),
 		)
 		validateSpan.End()
-		return a.failTurn(turnCtx, turn, stageValidation, err)
+		return a.failTurn(turnCtx, turn, stageValidation, blockedAfterLookups(err, refused, result.ToolCalls))
 	}
 	// A redacted reply names the rule it lost a block to, and a shipped one names
 	// the rule it broke. Always set, so absence needs no interpreting.
