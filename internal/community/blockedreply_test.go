@@ -10,6 +10,12 @@ import (
 // read only "reply blocked by response check, rephrase".
 var wageRefusal = errors.New("model said the game has a core mechanic no tool result names")
 
+// repairLookups is the lookups the receipt tests list.
+var repairLookups = []ExecutedTool{{
+	Name:   "find_trade",
+	Result: `{"byStore":[{"store":"yourock17's Rock and Saw Co.","listings":279}],"forSale":[{"item":"Dowel","price":0.02}]}`,
+}}
+
 func TestABlockedReplyAfterLookupsEndsOnTheReceipt(t *testing.T) {
 	t.Parallel()
 	agent := limitedAgent(failingCompletionClient{})

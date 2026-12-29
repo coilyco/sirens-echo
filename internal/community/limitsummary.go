@@ -38,7 +38,7 @@ func isLimitCause(cause error) bool {
 		return false
 	}
 	return errors.Is(cause, ErrToolRoundsExhausted) || errors.Is(cause, ErrBudgetExhausted) ||
-		errors.Is(cause, ErrRepairLostQuestion) || errors.Is(cause, ErrReplyLooped) ||
+		errors.Is(cause, ErrReplyLooped) ||
 		errors.Is(cause, ErrReplyBlocked)
 }
 
@@ -223,8 +223,6 @@ func limitFallback(cause error, executed []ExecutedTool) string {
 		phrase = "its written answer was blocked by a check, these lookups ran, rephrase to pick up from here"
 	case errors.Is(cause, ErrReplyLooped):
 		phrase = "repeated itself instead of writing up, these lookups ran, ask again to pick up from here"
-	case errors.Is(cause, ErrRepairLostQuestion):
-		phrase = "could not write up a usable answer, these lookups ran, ask again to pick up from here"
 	}
 	return harnessNotice(phrase) + "\n" + toolDisclosure(executed)
 }
@@ -245,7 +243,7 @@ func (a *Agent) limitSummary(ctx context.Context, turn turnIO, cause error) (str
 		return "", false
 	}
 	// A summary is another model call, and this reply already lost to one.
-	if errors.Is(cause, ErrRepairLostQuestion) || errors.Is(cause, ErrReplyLooped) {
+	if errors.Is(cause, ErrReplyLooped) {
 		if len(state.Executed) == 0 {
 			return "", false
 		}

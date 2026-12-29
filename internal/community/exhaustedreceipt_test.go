@@ -3,15 +3,47 @@ package community
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 )
+
+// completeWithReplies serves the replies in order on the neutral profile, so a
+// first-person draft is refused once. It lived beside the repair guard's tests.
+func completeWithReplies(t *testing.T, replies ...string) (CompletionResult, error) {
+	t.Helper()
+	var served atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		reply := replies[min(int(served.Add(1))-1, len(replies)-1)]
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = writer.Write([]byte(`{"choices":[{"message":{"content":` + strconv.Quote(reply) + `}}]}`))
+	}))
+	t.Cleanup(server.Close)
+	telemetry, err := newTelemetry(
+		slog.New(slog.NewJSONHandler(&strings.Builder{}, nil)),
+		sdktrace.NewTracerProvider(),
+		metricnoop.NewMeterProvider(),
+	)
+	if err != nil {
+		t.Fatalf("telemetry: %v", err)
+	}
+	return ProxyClient{
+		BaseURL:       server.URL,
+		Model:         "selected-model",
+		ResponseStyle: ResponseStyleNeutral,
+		HTTPClient:    &http.Client{Timeout: 2 * time.Second},
+		Telemetry:     telemetry,
+	}.Complete(context.Background(), TurnPrompt{System: "system", Message: "walk the stores"}, "request")
+}
 
 // cb1e67ba (COI-6356): two lookups ran, a voice refusal followed, and the repair
 // round asked for a tool again, so the reply was empty and only the notice shipped.
