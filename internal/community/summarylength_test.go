@@ -71,3 +71,33 @@ func TestTheTurnsBudgetIsToolStateWording(t *testing.T) {
 		}
 	}
 }
+
+// 3eca0bff (COI-6308): a plan written as a call.
+func TestASummaryWritingAToolCallAsTextFallsBack(t *testing.T) {
+	t.Parallel()
+	for name, draft := range map[string]string{
+		"3eca0bff":  "I need to continue checking all 20 stores for their cheapest items. So far I've checked 6 stores. Let me get the full store list first to see all 20 stores.\n\neco-game.get_stores with {\"limit\": 0}",
+		"bare name": "Next I will run find_trade {\"store\": \"Shankar's Store\"} for the next store.",
+		"call form": "Calling eco__find_trade({\"store\": \"A\"}) next.",
+	} {
+		got, err := summarize(t, draft, "stop")
+
+		var refusal summaryRefusal
+		if got != "" || !errors.As(err, &refusal) || refusal.check != replyCheckToolCallLine {
+			t.Errorf("%s: summary = %q, err = %v, want a refusal by %s", name, got, err, replyCheckToolCallLine)
+		}
+	}
+}
+
+func TestAPlanInPlainWordsAndJSONTalkAreNotToolCalls(t *testing.T) {
+	t.Parallel()
+	for name, draft := range map[string]string{
+		"plan in words":     "I found two clues. Next I would run find_trade for Shankar's Store, then get_stores again. Asking again will pick up from here.",
+		"a field name":      "The reply had a store_name field and a total of 4 stores, so ask again for the rest.",
+		"a file with prose": "The config.json file lists the stores, and I read 6 of them. Ask again to continue.",
+	} {
+		if toolCallLine.MatchString(draft) {
+			t.Errorf("%s: %q was read as a tool call", name, draft)
+		}
+	}
+}
