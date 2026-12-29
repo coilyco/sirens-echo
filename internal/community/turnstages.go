@@ -45,6 +45,7 @@ const (
 	replyCheckAbsentMechanic  = replyCheckGrounding + ".absent_mechanic"
 	replyCheckCategoryAbsence = replyCheckGrounding + ".category_absence"
 	replyCheckPartialList     = replyCheckGrounding + ".partial_list"
+	replyCheckPhantomStore    = replyCheckGrounding + ".phantom_store"
 	replyCheckPresentMechanic = replyCheckGrounding + ".present_mechanic"
 	replyCheckSuperlative     = replyCheckGrounding + ".superlative"
 	replyCheckRateClaim       = replyCheckGrounding + ".rate_claim"
@@ -118,7 +119,10 @@ func (a *Agent) runReplyChecks(
 			if err := validateGroundingAs(reply, prompt.Supplied(), a.cfg.SourceAliases, result.ToolCalls); err != nil {
 				return err
 			}
-			return partialListRefusal(reply, prompt.Message, result.ToolCalls)
+			if err := partialListRefusal(reply, prompt.Message, result.ToolCalls); err != nil {
+				return err
+			}
+			return phantomStoreRefusal(reply, prompt.Message+" "+prompt.Context, result.ToolCalls)
 		}},
 		{replyCheckSelfAttributed, func() error {
 			return ValidateSelfAttributedClaim(
@@ -155,7 +159,7 @@ func groundingRetryRefusal(err error, executed []ExecutedTool) bool {
 	switch refusal.rule {
 	case replyCheckAbsentMechanic, replyCheckPresentMechanic, replyCheckRateClaim:
 		return len(executed) == 0
-	case replyCheckCategoryAbsence, replyCheckSuperlative, replyCheckPartialList:
+	case replyCheckCategoryAbsence, replyCheckSuperlative, replyCheckPartialList, replyCheckPhantomStore:
 		return true
 	}
 	return false
@@ -174,6 +178,11 @@ func groundingRetryPrompt(refused error) string {
 	if errors.As(refused, &refusal) && refusal.rule == replyCheckPartialList {
 		return "The reply says part of the list is not shown (" + refused.Error() + "). The result " +
 			"was whole, so answer from all of it: list every item asked for, one per line."
+	}
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckPhantomStore {
+		return "The reply says a store does not exist (" + refused.Error() + "), but a shelf was read " +
+			"and the member named a different store. Answer for the store in the member's own words, " +
+			"and say nothing about a name they did not write."
 	}
 	if errors.As(refused, &refusal) && refusal.rule == replyCheckSuperlative {
 		return "The reply makes a cheapest, most, highest or largest claim the tool results do not " +
