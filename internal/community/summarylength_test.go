@@ -95,6 +95,31 @@ func TestUsedUpLookupsAreToolStateWording(t *testing.T) {
 	}
 }
 
+// 3f7d3dcb: the same metering, said about the lookups themselves.
+func TestExhaustedLookupsAreToolStateWording(t *testing.T) {
+	t.Parallel()
+	for _, reply := range []string{
+		"I've retrieved the store list (19 stores) and looked up yourock17's Store, which has Hewn Log at 0.36 reihtnog Credit as its cheapest in-stock item. I cannot continue with the remaining 18 stores this turn because all lookups are exhausted. Asking again will resume from where I left off.",
+		"All lookups are used, so I stopped at store 6.",
+		"The tool calls were spent on the first stores.",
+		"I am out of lookups for now.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err == nil {
+			t.Errorf("%q was accepted", reply)
+		}
+	}
+	for _, reply := range []string{
+		"I've checked 5 of 20 stores so far, and the other 15 still need a look. Asking again will pick up from here.",
+		"I'll look up the remaining stores one at a time.",
+		"The lookups I ran show Hewn Log at 0.36 reihtnog Credit in yourock17's Store.",
+		"Stock at Shankar's Store is gone, and the used tools in the shed sell for 2 credits.",
+	} {
+		if err := ValidateNoToolStateWording(reply); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
 // 3eca0bff (COI-6308): a plan written as a call.
 func TestASummaryWritingAToolCallAsTextFallsBack(t *testing.T) {
 	t.Parallel()
