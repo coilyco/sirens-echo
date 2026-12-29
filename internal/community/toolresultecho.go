@@ -17,3 +17,8 @@ func ValidateNoToolResultEcho(reply string) error {
 	}
 	return nil
 }
+
+// toolCallLine is a tool name, dotted or underscored, then JSON arguments, which
+// 3eca0bff shipped as a plan (COI-6308). A plan in words has no brace to match.
+var toolCallLine = regexp.MustCompile(
+	`\b[a-z][\w-]*(?:(?:\.|__)[\w-]+|_[a-z]\w*)[ \t]*(?:with[ \t]+|\()?\{\s*"`)
