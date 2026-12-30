@@ -1045,6 +1045,9 @@ type Config struct {
 	DiscordDMEnabled bool
 	ChatURL          string
 	ChatModel        string
+	// ChatModelFallback is the one route a stream that errored or came back
+	// empty is retried on. Empty retries the same route.
+	ChatModelFallback string
 	// ChatAPIKey authenticates chat to a LiteLLM endpoint. Empty sends none.
 	ChatAPIKey string
 	// AgentOrigin names this lane to the model backend. See resolveAgentOrigin.
@@ -1250,6 +1253,7 @@ func LoadConfig() (Config, error) {
 		DiscordGuildIDs:       splitList(os.Getenv("DISCORD_GUILD_IDS")),
 		ChatURL:               ChatEnv("URL"),
 		ChatModel:             ChatEnv("MODEL"),
+		ChatModelFallback:     ChatEnv("MODEL_FALLBACK"),
 		ChatAPIKey:            ChatEnv("API_KEY"),
 		OTLPEndpoint:          valueOrDefault(os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"), DefaultOTLPEndpoint),
 		HTTPListenAddr:        valueOrDefault(os.Getenv("SIRENS_ECHO_HTTP_ADDR"), defaultHTTPListenAddr),

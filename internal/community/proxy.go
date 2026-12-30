@@ -182,8 +182,11 @@ type CompletionClient interface {
 type ProxyClient struct {
 	BaseURL string
 	// APIKey is sent as a bearer token. Empty sends none.
-	APIKey        string
-	Model         string
+	APIKey string
+	Model  string
+	// FallbackModel is the one other route a stream that errored or came back
+	// empty is retried on. Empty keeps the same-route ladder.
+	FallbackModel string
 	AuditRole     string
 	Attribution   string
 	ResponseStyle string
@@ -1263,7 +1266,12 @@ func responseRepairPrompt(style string, refused error) string {
 
 // modelHTTPError carries the status so availability can be told from a
 // malformed request without parsing an error string.
-type modelHTTPError struct{ Status int }
+type modelHTTPError struct {
+	Status int
+	// InStream marks an error frame read after a 200, where the backend died
+	// mid-answer and the same route is the one that just failed.
+	InStream bool
+}
 
 func (e modelHTTPError) Error() string {
 	return fmt.Sprintf("model backend returned HTTP %d", e.Status)
@@ -1316,6 +1324,9 @@ func (c ProxyClient) completeWithRetry(
 	var choice chatChoice
 	for attempt := 1; attempt <= modelRetryAttempts; attempt++ {
 		choice, err = c.completeOnce(ctx, payload, requestID, round)
+		if reason := c.fallbackReason(payload, choice, err); reason != "" {
+			return c.completeOnFallback(ctx, payload, requestID, round, reason)
+		}
 		if err == nil || !retryableModel(err) || attempt == modelRetryAttempts {
 			return choice, err
 		}
@@ -1337,6 +1348,44 @@ func (c ProxyClient) completeWithRetry(
 		backoff *= 2
 	}
 	return choice, err
+}
+
+// fallbackReason names a stream that died after its 200 or ended empty, which
+// fails the same way on the same route. See docs/sirens-echo-chat-backend.md.
+func (c ProxyClient) fallbackReason(payload chatRequest, choice chatChoice, err error) string {
+	if c.FallbackModel == "" || c.FallbackModel == payload.Model {
+		return ""
+	}
+	var status modelHTTPError
+	if errors.As(err, &status) && status.InStream {
+		return "stream_error"
+	}
+	if err == nil && choice.FinishReason == "" && choice.Message.Content.Text == "" &&
+		len(choice.Message.ToolCalls) == 0 && reasoningText(choice.Message.ReasoningContent) == "" {
+		return "empty_stream"
+	}
+	return ""
+}
+
+// completeOnFallback makes the one other-route attempt. Its result stands,
+// including a second failure, so the turn spends one extra call and no more.
+func (c ProxyClient) completeOnFallback(
+	ctx context.Context,
+	payload chatRequest,
+	requestID string,
+	round int,
+	reason string,
+) (chatChoice, error) {
+	telemetryOrNoop(c.Telemetry).Info(
+		ctx,
+		"model.fallback",
+		slog.Int("round", round),
+		slog.String("reason", reason),
+		slog.String("from", payload.Model),
+		slog.String("to", c.FallbackModel),
+	)
+	payload.Model = c.FallbackModel
+	return c.completeOnce(ctx, payload, requestID, round)
 }
 
 func spanReasoningEffort(effort string) string {

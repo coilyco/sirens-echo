@@ -15,8 +15,16 @@ LiteLLM reports a failure mid-stream as an `error` frame. The turn drops whateve
 text came first. A 429 or 5xx code is kept, and anything else reads as 502,
 because LiteLLM labels a backend that died mid-stream 400.
 
-A backend that closes the stream early without an error still looks like a short
-reply. Nothing on the client can tell the two apart.
+A backend that closes the stream early after some text still looks like a short
+reply. A stream with no content, no tool call and no finish reason at all is
+empty.
+
+## The fallback route
+
+`CHAT_MODEL_FALLBACK` names one other route (COI-6417). A stream that errored
+after its 200 or came back empty is retried once there, not on the route that
+just produced it, and the second result stands. Unset keeps the same-route
+retries. The key needs the fallback route in its `/v1/models` list.
 
 ## See also
 
