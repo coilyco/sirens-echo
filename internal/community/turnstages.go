@@ -176,6 +176,11 @@ func groundingRetryPrompt(refused error) string {
 		return "The reply says part of the list is not shown (" + refused.Error() + "). The result " +
 			"was whole, so answer from all of it: list every item asked for, one per line."
 	}
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckPhantomStore &&
+		blamedInput(refused) {
+		return "The reply blames the member's spelling (" + refused.Error() + "), but the shelf " +
+			"read is the store they wrote. Answer from the shelf and do not suggest they typed it wrong."
+	}
 	if errors.As(refused, &refusal) && refusal.rule == replyCheckPhantomStore {
 		return "The reply says a store does not exist (" + refused.Error() + "), but a shelf was read " +
 			"and the member named a different store. Answer for the store in the member's own words, " +
