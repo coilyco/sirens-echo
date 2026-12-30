@@ -218,6 +218,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		BaseURL:       cfg.ChatURL,
 		APIKey:        cfg.ChatAPIKey,
 		Model:         cfg.ChatModel,
+		FallbackModel: cfg.ChatModelFallback,
 		AuditRole:     cfg.Definition.AuditRole,
 		Attribution:   cfg.Definition.Identity,
 		ResponseStyle: cfg.Definition.ResponseStyle,

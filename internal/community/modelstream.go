@@ -169,7 +169,7 @@ func readModelStream(
 			}
 			if chunk.Error != nil {
 				// Whatever arrived first is a fragment, never a reply.
-				return chatChoice{}, modelHTTPError{Status: chunk.Error.status()}
+				return chatChoice{}, modelHTTPError{Status: chunk.Error.status(), InStream: true}
 			}
 			if chunk.Model != "" {
 				choice.ServedModel = chunk.Model
