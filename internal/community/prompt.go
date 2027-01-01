@@ -250,7 +250,7 @@ a path only when the conversation or a tool result named that path.`,
 		revision, revision)
 }
 
-// composedSection carries the agent-compose bundle. A profile that composes
+// composedSection carries the committed bundle. A profile that composes
 // nothing renders no tag rather than an empty one.
 func composedSection(composed string) string {
 	if composed == "" {

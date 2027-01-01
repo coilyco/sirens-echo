@@ -14,11 +14,10 @@ was not needed and was absent where it was.**
 
 `identityPolicy` joins the shared sections in `prompt.go`, so every profile renders it and
 `validateSharedPolicy` fails a build that drops it. **But read the tracked snapshot diff as covering
-shared policy only.** The composed persona is deployment-owned, so the snapshot renders
-`<composed-identity>` as literal placeholder text and the image bakes the real bundle at build time: a
-change to a role or personality meld produces **no diff in this repository**. It is reviewed instead
-through `services/sirens-echo/rendered/roles-bundle.txt` in coilyco/deploy, gated by its
-compose review. That artifact covers every baked role, `manager` included.
+shared policy only.** The snapshot renders
+`<composed-identity>` as literal placeholder text, and the real bundle is the tree committed under
+`agent/bundles`, so a change to a card or skill shows as a diff there (see
+docs/sirens-echo-build-notes.md).
 
 `ValidateIdentityClaim` runs on every reply for every style, **beside grounding rather than inside
 `ValidateResponseStyle`, because this is a safety property and not a voice preference**. It rejects
@@ -50,8 +49,8 @@ split that slug and Echo's old name stopped existing. **It was chosen on boundar
 subject matter**: every boundary it defers is an action a lane answering a public room should not take
 on its own word. The infrastructure charter fit nothing Echo reaches, its estate a **binding** this
 repository admits none of, so **the role is still not a second voice arriving, it is the doctrine
-behind the voice Echo already had.** Neither slug has an entry in
-`agent/compose/roles.kdl`, so the switch grants no skills. What it brings that Echo does not want is
+behind the voice Echo already had.** Neither slug granted
+any catalogue skills. What it brought that Echo does not want is
 the meld (decisive, outward) plus the seat name Nessa, held by the precedence clause with
 `ValidateNeutralStyle` behind it. **`outward` leans toward carrying something to someone** and the one
 place Echo can carry anything is the room, so both guards carry weight here.

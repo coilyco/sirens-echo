@@ -8,19 +8,6 @@ org = "coilyco"
 
 [tool.agentic-os.documentation-layout]
 band = "large"
-excludes = [
-    # agent-compose person-package entities, not this repository's docs. See
-    # agent/compose/person/README.md.
-    "agent/compose/person/**",
-]
-
-[tool.agentic-os.leak-guard]
-# composepolicy.go holds the deny list of definitions the community lane
-# refuses to compose. One entry names an employer-scoped skill, which is the
-# data being denied, not a leak.
-excludes = [
-    "internal/community/composepolicy.go",
-]
 
 [tool.agentic-os.code-comments]
 # Not a grandfathered violation: all three flagged comments are emitted by

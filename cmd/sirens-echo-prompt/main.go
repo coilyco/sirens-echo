@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -37,7 +36,7 @@ const composedDefinition = "agents/echo/definition.yaml"
 
 func main() {
 	check := flag.Bool("check", false, "fail on a stale snapshot instead of rewriting it")
-	bundles := flag.String("bundles", "", "baked bundle directory, one subdirectory per role")
+	bundles := flag.String("bundles", "", "committed bundle directory, one subdirectory per role")
 	flag.Parse()
 
 	if *bundles != "" {
@@ -81,19 +80,9 @@ func main() {
 	}
 }
 
-// checkRoleBundles loads every baked bundle, which validates each role's prompt,
-// so a bundle that failed to compose stops the build instead of shipping neutral.
+// checkRoleBundles loads every committed bundle, which validates each role's prompt,
+// so a bundle whose prompt does not validate stops the build instead of shipping neutral.
 func checkRoleBundles(bundleDir string) error {
-	// Bundles are build output, so an ordinary checkout has none and the bare
-	// loader error names a path rather than the step that creates it.
-	if _, err := os.Stat(bundleDir); errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf(
-			"no baked bundles at %s\n"+
-				"  bake them first with `just compose-bundles`, or run\n"+
-				"  `just role-check`, which bakes and checks in one step",
-			bundleDir,
-		)
-	}
 	definition, err := community.LoadDefinition(composedDefinition)
 	if err != nil {
 		return err

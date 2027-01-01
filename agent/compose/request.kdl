@@ -1,7 +1,0 @@
-// Both lanes' composed identity. The template's role is rewritten per role at build.
-// docs/sirens-echo-build-notes.md
-compose {
-    role "creator"
-    delivery "native-skills"
-    source "aos-public" declaration="aos-public.kdl" required=#true
-}

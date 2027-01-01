@@ -12,12 +12,6 @@
 # guard reporting that its subject is gone rather than a guard going quiet.
 TestCapabilityDocIsRightThatTheBuildCarriesNoRevision
 
-# Needs AOS_CATALOG, which CI sets nowhere. The deny list it was the only guard
-# for is now covered offline in composedeny_test.go, so what stays unrun is the
-# narrower question of whether roles.kdl still matches a real catalogue.
-# This entry is permanent while that question needs a checkout to answer.
-TestGraphPatternsNeverReachDeniedSources
-
 # The Postgres-backed SQL, job store, turn log, and Discord event queue alike, which needs a live
 # database. There is no in-process Postgres, so the choice is an env gate or no
 # SQL coverage at all.

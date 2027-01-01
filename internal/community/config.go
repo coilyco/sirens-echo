@@ -904,7 +904,7 @@ type Definition struct {
 	Channel            string   `json:"channel" yaml:"channel"`
 	MaxContextMessages int      `json:"max_context_messages" yaml:"max_context_messages"`
 	LocalSkillRoots    []string `json:"local_skill_roots" yaml:"local_skill_roots"`
-	// Composed requires a materialized agent-compose bundle, so a profile that
+	// Composed requires a committed bundle under agent/bundles, so a profile that
 	// asks for an identity fails startup rather than answering without one.
 	Composed bool `json:"composed,omitempty" yaml:"composed,omitempty"`
 	// ModelBudget is empty for a definition that takes the packaged ceilings.

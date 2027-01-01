@@ -9,9 +9,10 @@ import (
 	"sort"
 )
 
-// A role snapshot records what a baked bundle selected, not what it says.
+// A role snapshot records what a committed bundle selected, not what it says.
+// The bundles are a plain tree under agent/bundles, and nothing composes them.
 
-// bundleManifest is the subset of agent-compose's manifest this repository
+// bundleManifest is the subset of a bundle's manifest.json this repository
 // gates on. Digests are deliberately absent.
 type bundleManifest struct {
 	Format        string   `json:"format"`
@@ -33,7 +34,7 @@ type bundleManifest struct {
 	} `json:"content"`
 }
 
-// RoleBundle is one baked role, ready to render or compare.
+// RoleBundle is one committed role, ready to render or compare.
 type RoleBundle struct {
 	Role     string
 	Manifest bundleManifest
@@ -56,8 +57,8 @@ func bundleSkills(dir string) ([]string, error) {
 		if !source.IsDir() {
 			continue
 		}
-		// agent-compose escapes a source name for the filesystem, so `roster:core`
-		// lands as `roster%3Acore`.
+		// A source name is escaped for the filesystem, so `person:sirens` is filed
+		// as `person%3Asirens`.
 		name, err := url.PathUnescape(source.Name())
 		if err != nil {
 			name = source.Name()
@@ -76,7 +77,7 @@ func bundleSkills(dir string) ([]string, error) {
 	return skills, nil
 }
 
-// LoadRoleBundles reads every baked role and builds the prompt each produces,
+// LoadRoleBundles reads every committed role and builds the prompt each produces,
 // so a bundle that cannot make a valid one fails here rather than at startup.
 func LoadRoleBundles(
 	bundleDir string,
@@ -132,7 +133,7 @@ func LoadRoleBundles(
 		})
 	}
 	if len(loaded) == 0 {
-		return nil, fmt.Errorf("no baked role under %s", bundleDir)
+		return nil, fmt.Errorf("no committed role under %s", bundleDir)
 	}
 	sort.Slice(loaded, func(i, j int) bool { return loaded[i].Role < loaded[j].Role })
 	return loaded, nil

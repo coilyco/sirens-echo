@@ -11,7 +11,7 @@ import (
 )
 
 // skillEntrypoints are the body filenames a policy root may use. Ordinary
-// skills ship SKILL.md and agent-compose composed sources ship COMPOSED.md.
+// skills ship SKILL.md and composed catalogue sources ship COMPOSED.md.
 var skillEntrypoints = []string{"SKILL.md", "COMPOSED.md"}
 
 // SkillReference is one reference file the model reads when it decides the file
@@ -221,8 +221,8 @@ func bundleRoots(dir string) ([]string, map[string]bool, error) {
 	return roots, eager, nil
 }
 
-// LoadBundle reads one materialized agent-compose bundle: the identity card
-// plus every selected skill as its own policy root.
+// LoadBundle reads one committed bundle: the identity card plus every selected
+// skill as its own policy root.
 func LoadBundle(dir string) (string, error) {
 	card, err := os.ReadFile(filepath.Join(dir, "content", "instructions.md"))
 	if err != nil {
