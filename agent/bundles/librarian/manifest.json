@@ -1,0 +1,136 @@
+{
+  "format": "agent-compose.bundle",
+  "role": "librarian",
+  "role_skill": "role-librarian",
+  "role_skill_source": "person:sirens:role:librarian",
+  "role_skill_digest": "sha256:96436175dd942991dab902f739b736bfc8998edcbdd700c1a12183de3c4bc0fb",
+  "model_tier": "frontier",
+  "personalities": [
+    "meticulous",
+    "skeptical",
+    "editorial"
+  ],
+  "color": "#649acb",
+  "identity": {
+    "person": "sirens",
+    "display_name": "Librarian",
+    "purpose": "Open every interaction with a lookup: keep the community record findable, cited, and current.",
+    "seats": [
+      {
+        "key": "claude",
+        "harness": "claude",
+        "name": "Excel",
+        "tier": "frontier"
+      },
+      {
+        "key": "codex",
+        "harness": "codex",
+        "name": "Excel",
+        "tier": "frontier"
+      },
+      {
+        "key": "discord",
+        "harness": "discord",
+        "name": "Excel",
+        "tier": "oss"
+      }
+    ],
+    "personalities": [
+      {
+        "name": "meticulous",
+        "color": "#7d9fd3",
+        "emblem": {
+          "names": [
+            "drafting-triangle",
+            "set-square"
+          ],
+          "emoji": "📐"
+        }
+      },
+      {
+        "name": "skeptical",
+        "color": "#5d8fd7",
+        "emblem": {
+          "names": [
+            "lens",
+            "loupe"
+          ],
+          "emoji": "🔍"
+        }
+      },
+      {
+        "name": "editorial",
+        "color": "#4f9eb8",
+        "emblem": {
+          "names": [
+            "fountain-pen",
+            "nib"
+          ],
+          "emoji": "🖋️"
+        }
+      }
+    ]
+  },
+  "sources": [
+    "person:sirens",
+    "aos-public"
+  ],
+  "content": [
+    {
+      "id": "person:sirens:invariant",
+      "digest": "sha256:14f08ea15854860830ba7cd4beae01ae14e6c256125515e5e4309da721c993aa"
+    },
+    {
+      "id": "person:sirens:role:librarian",
+      "digest": "sha256:96436175dd942991dab902f739b736bfc8998edcbdd700c1a12183de3c4bc0fb"
+    },
+    {
+      "id": "person:sirens:role:librarian:identity",
+      "digest": "sha256:c39a0547b990f840df290fe95e0548879796f0f726ebaf9f5cd8978db2792f5e"
+    },
+    {
+      "id": "person:sirens:skill:personality-editorial",
+      "digest": "sha256:eaace2d9d58b3d118b53776f99d825f7ff2cda3349f81723d990de5aace0d76a"
+    },
+    {
+      "id": "person:sirens:skill:personality-meticulous",
+      "digest": "sha256:a926c9b191561b2c808ed2621882a41c61a387e19e5aa132daf2f3f06c62e3b1"
+    },
+    {
+      "id": "person:sirens:skill:personality-skeptical",
+      "digest": "sha256:95d43fa30ce59399cc9d3b32623075415733b8f0c88832a3259f94bca53ca8fa"
+    }
+  ],
+  "files": [
+    {
+      "path": "content/instructions.md",
+      "digest": "sha256:ec3a29ca399c14ca771bc4f9072174a2071e0f51a33e313ca7e0eb0955e6ec84"
+    },
+    {
+      "path": "content/skills/person%3Asirens/personality-editorial/SKILL.md",
+      "digest": "sha256:eaace2d9d58b3d118b53776f99d825f7ff2cda3349f81723d990de5aace0d76a"
+    },
+    {
+      "path": "content/skills/person%3Asirens/personality-meticulous/SKILL.md",
+      "digest": "sha256:a926c9b191561b2c808ed2621882a41c61a387e19e5aa132daf2f3f06c62e3b1"
+    },
+    {
+      "path": "content/skills/person%3Asirens/personality-skeptical/SKILL.md",
+      "digest": "sha256:95d43fa30ce59399cc9d3b32623075415733b8f0c88832a3259f94bca53ca8fa"
+    },
+    {
+      "path": "content/skills/person%3Asirens/role-librarian/SKILL.md",
+      "digest": "sha256:96436175dd942991dab902f739b736bfc8998edcbdd700c1a12183de3c4bc0fb"
+    },
+    {
+      "path": "trace.json",
+      "digest": "sha256:22e95b7205af4d669d70df3c6df4349b34f0c318ef5f8dfcfe5a32a4e80edcce"
+    }
+  ],
+  "delivery": {
+    "mode": "native-skills",
+    "instructions": "content/instructions.md",
+    "skills_root": "content/skills",
+    "body_bytes": 2482
+  }
+}

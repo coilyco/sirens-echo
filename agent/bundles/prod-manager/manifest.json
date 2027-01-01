@@ -1,0 +1,23 @@
+{
+  "format": "agent-compose.bundle",
+  "role": "prod-manager",
+  "role_skill": "community-seat",
+  "model_tier": "frontier",
+  "personalities": [],
+  "identity": {
+    "person": "sirens",
+    "display_name": "Echo",
+    "seats": [
+      {
+        "key": "discord",
+        "harness": "discord",
+        "name": "Echo"
+      }
+    ],
+    "personalities": []
+  },
+  "sources": [
+    "sirens-echo"
+  ],
+  "content": []
+}
