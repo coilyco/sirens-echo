@@ -25,7 +25,7 @@ func (g linearGateway) File(ctx context.Context, title, body string) (string, er
 	defer cancel()
 	client := mcp.NewClient(&mcp.Implementation{Name: "sirens-echo", Version: "1"}, nil)
 	session, err := client.Connect(ctx, &mcp.StreamableClientTransport{
-		Endpoint: g.endpoint, HTTPClient: g.client, DisableStandaloneSSE: true,
+		Endpoint: g.endpoint, HTTPClient: originClient(g.client), DisableStandaloneSSE: true,
 	}, nil)
 	if err != nil {
 		return "", fmt.Errorf("connect: %w", err)
@@ -77,4 +77,22 @@ func (f discordForum) Post(ctx context.Context, title, body string) (string, err
 		return "", err
 	}
 	return "https://discord.com/channels/" + thread.GuildID + "/" + thread.ID, nil
+}
+
+// originClient names this service to the gateway, which stamps it onto the
+// record's description because the key behind it shows one actor.
+func originClient(base *http.Client) *http.Client {
+	inner := http.DefaultTransport
+	if base != nil && base.Transport != nil {
+		inner = base.Transport
+	}
+	return &http.Client{Transport: originTransport{inner}}
+}
+
+type originTransport struct{ inner http.RoundTripper }
+
+func (t originTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	request = request.Clone(request.Context())
+	request.Header.Set("x-agent-origin", "sirens-echo")
+	return t.inner.RoundTrip(request)
 }
