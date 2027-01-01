@@ -96,6 +96,9 @@ type GuildAccess struct {
 	// StaffRoles adjusts content posture and grants nothing. It is deliberately
 	// not Roles, so the two axes cannot be confused in a config diff.
 	StaffRoles []string `yaml:"staff_roles"`
+	// AdminUsers are members treated as server administrators for the tools
+	// that need one, beside Discord's own Administrator permission.
+	AdminUsers []string `yaml:"admin_users"`
 
 	// catchAll marks the entry synthesized from the legacy environment, which
 	// scoped by channel across every guild. No file can author one.
@@ -199,6 +202,7 @@ func (p *AccessPolicy) validate() error {
 func (g *GuildAccess) validate() error {
 	ids := append([]string{g.ID}, g.Roles...)
 	ids = append(ids, g.StaffRoles...)
+	ids = append(ids, g.AdminUsers...)
 	ids = append(ids, g.FeedChannels...)
 	if !g.Channels.All {
 		ids = append(ids, g.Channels.IDs...)
@@ -447,4 +451,21 @@ func synthesizeAccessPolicy(cfg Config) *AccessPolicy {
 		policy.byGuild[policy.Guilds[index].ID] = &policy.Guilds[index]
 	}
 	return policy
+}
+
+// ListsAdmin reports whether the guild's entry names a user as an administrator.
+func (p *AccessPolicy) ListsAdmin(guildID, userID string) bool {
+	if p == nil {
+		return false
+	}
+	guild := p.guild(guildID)
+	if guild == nil {
+		return false
+	}
+	for _, admin := range guild.AdminUsers {
+		if admin == userID {
+			return true
+		}
+	}
+	return false
 }

@@ -53,3 +53,20 @@ rule it broke (COI-5150). Any other content still posts verbatim and alone.
   from the alert's reason string alone.
 
 See also [transports and re-export](sirens-echo-transports.md), which shares the private listener.
+
+## Filing from Discord
+
+Two tools in the `filing` server, in process, each off until its switch is set.
+
+* **`file_ticket`** creates one tracker record through the fleet's Linear gateway and returns its reference.
+  **Administrators only**: Discord's Administrator permission on the message author (the owner holds it), or
+  a user under the guild's `admin_users`. Other members never see the tool, and a call in a turn with no
+  administrator is refused again at call time. Needs `SIRENS_ECHO_LINEAR_MCP_URL` and `SIRENS_ECHO_LINEAR_TEAM`,
+  with `SIRENS_ECHO_LINEAR_LABEL` optional. Only `CreateIssue` is called.
+* **`file_suggestion`** opens a post in the suggestions forum, credited to the member, and **is never a
+  tracker record**. Any member may ask. Needs `SIRENS_ECHO_SUGGESTIONS_FORUM_ID` and the bot's permission to
+  post there. One member gets `SIRENS_ECHO_SUGGESTIONS_PER_HOUR` posts an hour.
+
+The audit line is the log message `sirens_echo.ticket.filed` with the requester and the reference. A refusal
+logs `sirens_echo.ticket.refused`, a failed write `sirens_echo.ticket.failed` or `sirens_echo.suggestion.failed`,
+and a failed write says nothing was filed. A probe turn is read-only and gets neither tool.

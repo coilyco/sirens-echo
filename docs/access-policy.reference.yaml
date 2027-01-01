@@ -21,6 +21,8 @@ guilds:
     users: all
     feed_channels:
       - "4096000000000000099"
+    admin_users:
+      - "1024000000000000001"
     rate_limit:
       per_user: "30/60s"
 

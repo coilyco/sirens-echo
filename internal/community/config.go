@@ -123,6 +123,10 @@ var (
 	fetchTimeout time.Duration
 	// fetchGatewayTimeout bounds one read through the web fetch service (COI-6110).
 	fetchGatewayTimeout time.Duration
+	// filingTimeout bounds one write to the tracker gateway or the suggestions forum.
+	filingTimeout time.Duration
+	// suggestionsPerHour bounds one member's forum posts, since the forum is public.
+	suggestionsPerHour int
 )
 
 // MCP: refresh, timeouts, backoff, and grounding size
@@ -586,6 +590,8 @@ func knobs() []knob {
 		overridable(&fetchCallsBeforeStop, "SIRENS_ECHO_FETCH_CALLS_BEFORE_STOP", 3),
 		overridable(&fetchTimeout, "SIRENS_ECHO_FETCH_TIMEOUT", 10*time.Second),
 		overridable(&fetchGatewayTimeout, "SIRENS_ECHO_FETCH_GATEWAY_TIMEOUT", 30*time.Second),
+		overridable(&filingTimeout, "SIRENS_ECHO_FILING_TIMEOUT", 20*time.Second),
+		overridable(&suggestionsPerHour, "SIRENS_ECHO_SUGGESTIONS_PER_HOUR", 3),
 
 		overridable(&defaultRosterRefresh, "SIRENS_ECHO_ROSTER_REFRESH", time.Hour),
 		overridable(&mcpConnectTimeout, "SIRENS_ECHO_MCP_CONNECT", 10*time.Second),
@@ -1107,6 +1113,12 @@ type Config struct {
 	// the allowlisted hosts it reads instead of a direct dial. Either empty disables it.
 	FetchGatewayURL   string
 	FetchGatewayHosts []string
+	// LinearGatewayURL, LinearTeam and LinearLabel wire file_ticket, and
+	// SuggestionsForumID wires file_suggestion. Each is off while empty.
+	LinearGatewayURL   string
+	LinearTeam         string
+	LinearLabel        string
+	SuggestionsForumID string
 	// SourceAliases name a source whose phrase differs from its host, as
 	// "steam=steampowered.com". The check also matches a host to the phrase's own words.
 	SourceAliases map[string][]string
@@ -1274,6 +1286,10 @@ func LoadConfig() (Config, error) {
 		FetchUserAgent:        strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_USER_AGENT")),
 		FetchGatewayURL:       strings.TrimSpace(os.Getenv("SIRENS_ECHO_FETCH_GATEWAY_URL")),
 		FetchGatewayHosts:     fetchHosts(os.Getenv("SIRENS_ECHO_FETCH_GATEWAY_HOSTS")),
+		LinearGatewayURL:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_LINEAR_MCP_URL")),
+		LinearTeam:            strings.TrimSpace(os.Getenv("SIRENS_ECHO_LINEAR_TEAM")),
+		LinearLabel:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_LINEAR_LABEL")),
+		SuggestionsForumID:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_SUGGESTIONS_FORUM_ID")),
 		SourceAliases:         sourceAliases(os.Getenv("SIRENS_ECHO_SOURCE_HOSTS")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		JobStoreDir:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE")),
