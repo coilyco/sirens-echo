@@ -1119,6 +1119,8 @@ type Config struct {
 	LinearTeam         string
 	LinearLabel        string
 	SuggestionsForumID string
+	// SuggestionsTagID is the tag a post takes, for a forum that requires one.
+	SuggestionsTagID string
 	// SourceAliases name a source whose phrase differs from its host, as
 	// "steam=steampowered.com". The check also matches a host to the phrase's own words.
 	SourceAliases map[string][]string
@@ -1290,6 +1292,7 @@ func LoadConfig() (Config, error) {
 		LinearTeam:            strings.TrimSpace(os.Getenv("SIRENS_ECHO_LINEAR_TEAM")),
 		LinearLabel:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_LINEAR_LABEL")),
 		SuggestionsForumID:    strings.TrimSpace(os.Getenv("SIRENS_ECHO_SUGGESTIONS_FORUM_ID")),
+		SuggestionsTagID:      strings.TrimSpace(os.Getenv("SIRENS_ECHO_SUGGESTIONS_TAG_ID")),
 		SourceAliases:         sourceAliases(os.Getenv("SIRENS_ECHO_SOURCE_HOSTS")),
 		GameRoles:             splitList(os.Getenv("SIRENS_ECHO_GAME_ROLES")),
 		JobStoreDir:           strings.TrimSpace(os.Getenv("SIRENS_ECHO_JOB_STORE")),

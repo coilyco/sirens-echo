@@ -215,7 +215,7 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 		}
 	}
 	if cfg.SuggestionsForumID != "" && session != nil {
-		filing.Suggestions = discordForum{session: session, forumID: cfg.SuggestionsForumID}
+		filing.Suggestions = discordForum{session: session, forumID: cfg.SuggestionsForumID, tagID: cfg.SuggestionsTagID}
 	}
 	if filing.Tickets != nil || filing.Suggestions != nil {
 		extras = append(extras, filing)
