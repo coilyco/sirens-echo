@@ -90,12 +90,25 @@ func (a *Agent) onInteraction(
 		return
 	}
 	origin := interactionContext(event)
+	// refuse answers a refused command, and hands a refused /poll's text back
+	// to its author alone.
+	refuse := func(notice string) {
+		reply, ephemeral := commandReply{Notice: notice}, command.Ephemeral
+		if returnsPollText(command, reply) {
+			reply.Notice += pollReturnText(interactionArguments(data))
+			ephemeral = true
+		}
+		a.respondToCommand(session, event, reply, ephemeral)
+	}
 	// The same allowlist a mention passes. A command routed by Discord's own
 	// picker still has to be admitted by this deployment.
 	decision := a.access.Evaluate(origin, user.ID, interactionRoles(event), nil)
+	if decision.Reason == accessNeedsThreadRef {
+		decision = a.resolveInteractionScope(session, origin, decision)
+	}
 	if !decision.allowed() {
 		a.telemetry.RecordAccess(ctx, string(decision.Reason))
-		a.respondToCommand(session, event, commandReply{Notice: harnessNotice("not permitted here")}, command.Ephemeral)
+		refuse(harnessNotice("not permitted here"))
 		return
 	}
 	admission := a.limiter.Admit(admissionRequest{
@@ -105,7 +118,7 @@ func (a *Agent) onInteraction(
 	})
 	if admission.Outcome.denied() {
 		a.telemetry.RecordAdmission(ctx, string(admission.Outcome), transportDiscord)
-		a.respondToCommand(session, event, commandReply{Notice: cooldownNotice(admission.RetryAfter)}, command.Ephemeral)
+		refuse(cooldownNotice(admission.RetryAfter))
 		return
 	}
 	defer a.limiter.Release()
@@ -114,7 +127,7 @@ func (a *Agent) onInteraction(
 	if err != nil {
 		a.telemetry.Info(ctx, "command.arguments.refused",
 			slog.String("command", command.Name))
-		a.respondToCommand(session, event, commandReply{Notice: harnessNotice("invalid command arguments")}, command.Ephemeral)
+		refuse(harnessNotice("invalid command arguments"))
 		return
 	}
 	reply := a.runCommand(ctx, commandRequest{
@@ -125,7 +138,33 @@ func (a *Agent) onInteraction(
 		InteractionID: event.ID,
 		ThreadID:      threadOrigin(session, origin),
 	})
+	if returnsPollText(command, reply) {
+		refuse(reply.Notice)
+		return
+	}
 	a.respondToCommand(session, event, reply, command.Ephemeral)
+}
+
+// resolveInteractionScope settles a command sent from a thread, which the allowlist
+// names by its parent. It shares the scope cache and lookup budget with a mention.
+func (a *Agent) resolveInteractionScope(
+	session *discordgo.Session,
+	origin summonContext,
+	decision accessDecision,
+) accessDecision {
+	decision.Reason = accessDeniedChannel
+	allowed, known := a.scope.Get(origin.ChannelID)
+	if !known {
+		if a.lookups.Admit(admissionRequest{ContextKey: origin.Key()}).Outcome.denied() {
+			a.telemetry.RecordAdmission(context.Background(), string(admissionContext), "lookup")
+			return decision
+		}
+		allowed = a.resolveScope(session, origin, decision.Guild)
+	}
+	if allowed {
+		decision.Reason = accessAllowed
+	}
+	return decision
 }
 
 // commandRequest is one gated, bound invocation ready to act on.

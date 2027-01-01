@@ -742,7 +742,7 @@ func (a *Agent) admitMessage(session *discordgo.Session, message *discordgo.Mess
 	if decision.Reason == accessNeedsThreadRef {
 		cached, known := a.scope.Get(origin.ChannelID)
 		if known && !cached {
-			a.telemetry.RecordAccess(context.Background(), string(accessDeniedChannel))
+			a.refuseSummon(session, message, reason)
 			return
 		}
 		threadLookup = !known
@@ -754,7 +754,7 @@ func (a *Agent) admitMessage(session *discordgo.Session, message *discordgo.Mess
 		}
 	}
 	if threadLookup && !a.resolveScope(session, origin, decision.Guild) {
-		a.telemetry.RecordAccess(context.Background(), string(accessDeniedChannel))
+		a.refuseSummon(session, message, reason)
 		return
 	}
 	if !reason.summoned() {
@@ -782,6 +782,20 @@ func (a *Agent) admitMessage(session *discordgo.Session, message *discordgo.Mess
 		defer a.drain.leave()
 		a.handleMessage(session, message, origin, decision.Guild.Overrides())
 	}()
+}
+
+// refuseSummon records a channel the allowlist does not cover and, when the
+// message really summoned Echo, marks it, so the member is refused in view.
+func (a *Agent) refuseSummon(
+	session *discordgo.Session,
+	message *discordgo.Message,
+	reason summonReason,
+) {
+	ctx := context.Background()
+	a.telemetry.RecordAccess(ctx, string(accessDeniedChannel))
+	if reason.summoned() {
+		a.react(ctx, &discordMessageTurn{session: session, message: message}, reactionRefused)
+	}
 }
 
 // onDraining turns away a summon that arrived during a restart. It marks and
