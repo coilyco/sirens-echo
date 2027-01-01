@@ -64,7 +64,7 @@ Two tools in the `filing` server, in process, each off until its switch is set.
   administrator is refused again at call time. Needs `SIRENS_ECHO_LINEAR_MCP_URL` and `SIRENS_ECHO_LINEAR_TEAM`,
   with `SIRENS_ECHO_LINEAR_LABEL` optional. Only `CreateIssue` is called.
 * **`file_suggestion`** opens a post in the suggestions forum, credited to the member, and **is never a
-  tracker record**. Any member may ask. Needs `SIRENS_ECHO_SUGGESTIONS_FORUM_ID` and the bot's permission to
+  tracker record**. Any member may ask. Needs `SIRENS_ECHO_SUGGESTIONS_FORUM_ID` (plus `SIRENS_ECHO_SUGGESTIONS_TAG_ID` when the forum requires a tag) and the bot's permission to
   post there. One member gets `SIRENS_ECHO_SUGGESTIONS_PER_HOUR` posts an hour.
 
 The audit line is the log message `sirens_echo.ticket.filed` with the requester and the reference. A refusal

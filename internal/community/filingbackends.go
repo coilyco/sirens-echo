@@ -56,14 +56,18 @@ func (g linearGateway) File(ctx context.Context, title, body string) (string, er
 type discordForum struct {
 	session *discordgo.Session
 	forumID string
+	tagID   string
 }
 
 func (f discordForum) Post(ctx context.Context, title, body string) (string, error) {
 	if f.session == nil {
 		return "", errors.New("discord is off")
 	}
-	thread, err := f.session.ForumThreadStartComplex(f.forumID,
-		&discordgo.ThreadStart{Name: title},
+	start := &discordgo.ThreadStart{Name: title}
+	if f.tagID != "" {
+		start.AppliedTags = []string{f.tagID}
+	}
+	thread, err := f.session.ForumThreadStartComplex(f.forumID, start,
 		&discordgo.MessageSend{
 			Content:         body,
 			AllowedMentions: &discordgo.MessageAllowedMentions{},
