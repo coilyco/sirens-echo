@@ -51,6 +51,7 @@ What ships today, and where each capability is documented.
 - `/poll`, a native Discord poll, gated like any summon. A refused poll, and a command sent from a thread under an allowed channel, are answered to the author alone with their poll text kept. A mention in a channel outside the allowlist is marked with a refusal reaction.
 - [Widgets](sirens-echo-seed.md#widgets): messages edited in place.
 - [Player-authored content in Discord](sirens-echo-content-widgets.md): `/law add`, `find`, `mine`, edit, delete, and staff restore, **entirely inside Discord, off until `SIRENS_ECHO_CONTENT_WIDGETS` is set and the Postgres is backed up**. Laws search plain words over a seeded catalog, and a [pinned board](sirens-echo-law-board.md) in a channel opens that search for any member.
+- [Filing from Discord](sirens-echo-message-post.md#filing-from-discord): an administrator files a tracker record, a member posts a forum suggestion.
 - [SEED forum sync](sirens-echo-seed.md): forum category tags into Notion, off unless wired.
 
 ## Observability

@@ -208,6 +208,18 @@ func NewAgent(cfg Config, telemetry *Telemetry) (*Agent, error) {
 	if len(references) > 0 {
 		extras = append(extras, &SkillProvider{References: references})
 	}
+	filing := &FilingProvider{Telemetry: telemetry}
+	if cfg.LinearGatewayURL != "" && cfg.LinearTeam != "" {
+		filing.Tickets = linearGateway{
+			endpoint: cfg.LinearGatewayURL, team: cfg.LinearTeam, label: cfg.LinearLabel,
+		}
+	}
+	if cfg.SuggestionsForumID != "" && session != nil {
+		filing.Suggestions = discordForum{session: session, forumID: cfg.SuggestionsForumID}
+	}
+	if filing.Tickets != nil || filing.Suggestions != nil {
+		extras = append(extras, filing)
+	}
 	// Unconditional, because it needs no configuration and a tool shipped dark
 	// behind an unset switch is a tool nobody has.
 	extras = append(extras, &CalculatorProvider{}, &WeekendSpreadProvider{})
@@ -1443,6 +1455,9 @@ func (a *Agent) runTurn(
 		turnSpan.SetAttributes(tagger.SpanAttributes()...)
 	}
 	turnCtx = WithRequester(turnCtx, turn.Requester())
+	if discordTurn, ok := turn.(*discordMessageTurn); ok {
+		turnCtx = withAdmin(turnCtx, a.requesterIsAdmin(discordTurn))
+	}
 	turnCtx = WithSession(turnCtx, sessionOf(turn))
 	if probeTransport(turn.Transport()) {
 		turnCtx = withReadOnlyTools(turnCtx)

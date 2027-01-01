@@ -20,6 +20,8 @@ import (
 // elsewhereByDesign are numbers that read as knobs and are not. Each needs a
 // reason, because the cheap way to pass this test is to add a line here.
 var elsewhereByDesign = map[string]string{
+	"filingTitleRunes":         "Discord's own limit on a thread name, so it is a structural fact rather than a deployment's tuning",
+	"filingBodyRunes":          "the suggestion body's share of Discord's 2000 character message, leaving room for the credit line",
 	"maxWithdrawnAsks":         "how many plain asks follow a request for a withdrawn tool: a guard on a model fault, not a budget a deployment spends",
 	"minNormalizedIDDigits":    "an algorithm's collision floor, not a knob: lowering it changes what counts as an identifier",
 	"minEncodedGuardBytes":     "the same floor for the base64 reading: it decides what is a match, not how much of one to allow",
