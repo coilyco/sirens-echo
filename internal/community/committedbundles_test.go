@@ -36,6 +36,10 @@ func TestCommittedBundlesLoadAndValidate(t *testing.T) {
 			if strings.HasPrefix(skill, "roster:core/") {
 				t.Errorf("role %s commits core roster skill %s", bundle.Role, skill)
 			}
+			// A bundle answers strangers, so a private skill must not be in the tree.
+			if reason, denied := deniedReason(filepath.Base(skill)); denied {
+				t.Errorf("role %s commits denied skill %s: %s", bundle.Role, skill, reason)
+			}
 		}
 	}
 	// prod-manager is the role the deployment names, so losing it fails startup.
