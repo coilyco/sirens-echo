@@ -89,51 +89,6 @@ case "${1:-}" in
     go build -o bin/sirens-echo-intake ./cmd/sirens-echo-intake
     go build -o bin/sirens-echo-policy-check ./cmd/sirens-echo-policy-check
     ;;
-  compose-bundles)
-    # Local runs need a catalogue checkout; the image build clones a pinned ref.
-    catalog=${AOS_CATALOG:-$HOME/projects/coilyco/agentic-os}
-    if [ ! -d "$catalog/.agents/composed" ]; then
-      echo "compose-bundles: set AOS_CATALOG to an agentic-os checkout" >&2
-      exit 1
-    fi
-    bash scripts/stage-compose-sources.sh agent/bundles "$catalog"
-    ;;
-  role-check)
-    # The check the image build reaches at Dockerfile step 26. Out of tree
-    # because pre-commit walks the filesystem and a bundle is a skill tree.
-    scratch=$(mktemp -d)
-    trap 'rm -rf "$scratch"' EXIT
-    catalog=${AOS_CATALOG:-$HOME/projects/coilyco/agentic-os}
-    if [ ! -d "$catalog/.agents/composed" ]; then
-      # A pull request checks the pinned commit. ROLE_CHECK_CATALOG=main is the push and
-      # nightly check that shows drift (COI-633).
-      catalog=$scratch/aos-catalog
-      . scripts/lib/catalog-pin.sh
-      case "${ROLE_CHECK_CATALOG:-pin}" in
-        pin) catalog_fetch_at "$catalog" "$(catalog_pin_read agent/catalog.pin)" ;;
-        main)
-          git clone --depth 1 --branch "${AOS_CATALOG_REF:-main}" \
-            https://github.com/coilyco/agentic-os.git "$catalog"
-          ;;
-        *) echo "role-check: ROLE_CHECK_CATALOG is pin or main" >&2; exit 1 ;;
-      esac
-    fi
-    bash scripts/stage-compose-sources.sh "$scratch/bundles" "$catalog"
-    if ! go run ./cmd/sirens-echo-prompt --bundles "$scratch/bundles" --check; then
-      [ "${ROLE_CHECK_CATALOG:-pin}" = main ] && echo "role-check: main drifted from agent/catalog.pin. Fix the roles, then bump the pin with just catalog-pin." >&2
-      exit 1
-    fi
-    ;;
-  catalog-pin)
-    # Moves the pin a pull request checks against to agentic-os main's tip.
-    . scripts/lib/catalog-head.sh
-    head=$(catalog_head main)
-    printf '%s\n' \
-      "# The agentic-os commit a pull request's role-check composes against. Push to main and the" \
-      "# nightly run check main itself. Bump with \`just catalog-pin\`. COI-633" \
-      "$head" >agent/catalog.pin
-    echo "agent/catalog.pin now names $head"
-    ;;
   vet)
     go vet ./...
     ;;

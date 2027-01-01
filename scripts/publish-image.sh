@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-# shellcheck source=scripts/lib/catalog-head.sh
-. "${script_dir}/lib/catalog-head.sh"
-
 registry="ghcr.io"
 image_name="coilyco/sirens-echo"
 
@@ -35,23 +31,19 @@ export DOCKER_CONFIG="${docker_config}"
 printf '%s' "${GITHUB_TOKEN}" \
   | docker login "${registry}" --username "${GITHUB_ACTOR:-coilyco-ops}" --password-stdin
 
-# A tag names one image (COI-1815): a rebuild at this sha could bake other bundles.
+# A tag names one image (COI-1815): a rebuild at this sha must not replace what shipped.
 # Only an absent tag is built, and any other registry answer stops the run.
 if existing=$(docker manifest inspect "${image}" 2>&1); then
   digest=$(docker buildx imagetools inspect "${image}" --format '{{.Manifest.Digest}}')
   echo "==> ${image} is already published at ${digest}, so nothing was built." >&2
-  echo "A catalogue change needs a source commit, which gets a new tag." >&2
+  echo "A change needs a source commit, which gets a new tag." >&2
   exit 0
 elif ! printf '%s' "${existing}" | grep -qiE 'no such manifest|manifest unknown'; then
   echo "could not tell whether ${image} exists: ${existing}" >&2
   exit 1
 fi
 
-catalog_ref="${AOS_CATALOG_REF:-main}"
-catalog_sha=$(catalog_head "${catalog_ref}")
-: "${AGENT_COMPOSE_TOKEN:?the image fetches the private agent-compose release: set AGENT_COMPOSE_TOKEN, locally from gh auth token}"
-
-echo "==> building ${image} against catalogue ${catalog_ref} at ${catalog_sha}"
+echo "==> building ${image}"
 # The nonce gives each run its own stage images. See docs/sirens-echo-deploy.md.
 # The source label links the package to this repo, so GITHUB_TOKEN can push it.
 build_log="$(mktemp "${TMPDIR:-/tmp}/publish-build.XXXXXX")"
@@ -61,12 +53,9 @@ build_image() {
   nonce="${GITHUB_RUN_ID:-local}-$(date +%s)-$$-${1}"
   docker build \
     --pull \
-    --secret id=agent_compose_token,env=AGENT_COMPOSE_TOKEN \
     --label org.opencontainers.image.source=https://github.com/coilyco/sirens-echo \
     --build-arg SIRENS_ECHO_REVISION="${sha}" \
     --build-arg SIRENS_ECHO_BUILD_NONCE="${nonce}" \
-    --build-arg AOS_CATALOG_REF="${catalog_ref}" \
-    --build-arg AOS_CATALOG_HEAD="${catalog_sha}" \
     -t "${image}" \
     . 2>&1 | tee "${build_log}"
 }

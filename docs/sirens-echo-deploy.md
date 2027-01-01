@@ -10,9 +10,9 @@ their selected contracts. **`just test` proves that check passes with only the f
 carries.** The final non-root image contains both definitions and the policy roots; **it loads no AOS or
 Agent Compose context and does not add lore.** A main push publishes `ghcr.io/coilyco/sirens-echo:<full-source-sha>` (COI-3104) since Forgejo and its
 `forgejo-registry` credential retired on 2026-11-01 (COI-2931). The pods keep their cached image under
-`IfNotPresent` (COI-3075 G3). A tag that already exists is never rebuilt (COI-1815), so a catalogue change needs a source commit. The bases are public `golang` and `debian` images pinned by digest, never the
-dev-base image (COI-3183). The shipped image keeps bash, python3 and a pinned agent-compose, since
-deploy's `compose-review` runs the compose script from it. **This application
+`IfNotPresent` (COI-3075 G3). A tag that already exists is never rebuilt (COI-1815), so a change needs a source commit. The bases are public `golang` and `debian` images pinned by digest, never the
+dev-base image (COI-3183). The shipped image carries ca-certificates and the committed bundles under
+`/app/agent/bundles`, and no composer. **This application
 repository published an artifact only. It holds no cluster credential and never reaches into the
 deployment layer.**
 

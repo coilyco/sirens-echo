@@ -9,17 +9,16 @@ org = "coilyco"
 [tool.agentic-os.documentation-layout]
 band = "large"
 excludes = [
-    # agent-compose person-package entities, not this repository's docs. See
-    # agent/compose/person/README.md.
-    "agent/compose/person/**",
+    # The committed bundles are baked output, not this repository's docs. See
+    # docs/sirens-echo-build-notes.md.
+    "agent/bundles/**",
 ]
 
 [tool.agentic-os.leak-guard]
-# composepolicy.go holds the deny list of definitions the community lane
-# refuses to compose. One entry names an employer-scoped skill, which is the
-# data being denied, not a leak.
+# deniedskills.go holds the deny list of skills a public agent must never carry.
+# One entry names an employer-scoped skill, which is the data being denied.
 excludes = [
-    "internal/community/composepolicy.go",
+    "internal/community/deniedskills.go",
 ]
 
 [tool.agentic-os.code-comments]

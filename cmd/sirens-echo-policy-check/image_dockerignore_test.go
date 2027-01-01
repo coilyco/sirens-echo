@@ -158,18 +158,18 @@ func TestDockerignoreMatchingCoversTheFaultsThatShipped(t *testing.T) {
 			true,
 		},
 		{
-			"the scripts glob hides the compose script",
+			"the scripts glob hides a script",
 			[]dockerignoreRule{{pattern: "scripts/*"}},
-			"scripts/stage-compose-sources.sh",
+			"scripts/publish-image.sh",
 			true,
 		},
 		{
-			"the negation puts the compose script back",
+			"the negation puts the script back",
 			[]dockerignoreRule{
 				{pattern: "scripts/*"},
-				{pattern: "scripts/stage-compose-sources.sh", negated: true},
+				{pattern: "scripts/publish-image.sh", negated: true},
 			},
-			"scripts/stage-compose-sources.sh",
+			"scripts/publish-image.sh",
 			false,
 		},
 		{

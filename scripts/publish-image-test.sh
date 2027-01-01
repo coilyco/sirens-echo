@@ -47,7 +47,7 @@ chmod +x "${work}/bin/docker" "${work}/bin/git"
 
 run() {
   rm -f "${work}/builds" "${work}/nonces" "${work}/pushes" "${work}/lagged"
-  PATH="${work}/bin:${PATH}" STUB_DIR="${work}" GITHUB_TOKEN=t AGENT_COMPOSE_TOKEN=t \
+  PATH="${work}/bin:${PATH}" STUB_DIR="${work}" GITHUB_TOKEN=t \
     GITHUB_SHA=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb GITHUB_RUN_ID=7 FIRST_BUILD_OUTPUT="$1" \
     MANIFEST="${MANIFEST:-absent}" LAG="${LAG:-}" PUBLISH_VERIFY_WAIT=0 \
     bash "${script_dir}/publish-image.sh" >"${work}/out" 2>&1
@@ -69,7 +69,7 @@ MANIFEST=present run ''
 [ ! -f "${work}/builds" ] || { echo "an existing tag was rebuilt" >&2; exit 1; }
 [ ! -f "${work}/pushes" ] || { echo "an existing tag was pushed over" >&2; exit 1; }
 grep -q 'already published at sha256:feedface' "${work}/out" || { echo "skip did not name the digest" >&2; exit 1; }
-grep -q 'catalogue change needs a source commit' "${work}/out" || { echo "skip did not say why" >&2; exit 1; }
+grep -q 'change needs a source commit' "${work}/out" || { echo "skip did not say why" >&2; exit 1; }
 
 # A registry error is not "absent", so nothing is built and the run fails.
 if MANIFEST=error run ''; then echo "a registry error was read as an absent tag" >&2; exit 1; fi

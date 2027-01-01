@@ -54,18 +54,6 @@ image-publish-check *ARGS:
     @bash -n scripts/publish-image.sh "$@"
     @bash scripts/publish-image-test.sh
 
-# Move the agentic-os pin a pull request's role-check composes against to main's tip.
-catalog-pin *ARGS:
-    @bash scripts/task.sh catalog-pin "$@"
-
-# Check the pin file reader refuses a malformed pin and fetches the commit it names.
-catalog-pin-check *ARGS:
-    @bash scripts/catalog-pin-test.sh
-
-# Stage the reviewed composed sources and materialize one bundle per role.
-compose-bundles *ARGS:
-    @bash scripts/task.sh compose-bundles "$@"
-
 # Rewrite the tracked rendered-prompt snapshots for every definition.
 prompt-dump *ARGS:
     @go run ./cmd/sirens-echo-prompt "$@"
@@ -90,13 +78,9 @@ flags *ARGS:
 flags-check *ARGS:
     @go run ./cmd/sirens-echo-flags --check "$@"
 
-# Load already-baked bundles and fail on one that did not compose.
+# Load the committed bundles under agent/bundles and fail on one whose prompt does not validate. What CI runs.
 role-load *ARGS:
     @go run ./cmd/sirens-echo-prompt --bundles agent/bundles "$@"
-
-# Bake the bundles and check every role composes, in one step. What CI runs.
-role-check *ARGS:
-    @bash scripts/task.sh role-check "$@"
 
 # go vet across the tree. Routed through the script so a hookless checkout installs the commit gate on the way past.
 vet *ARGS:
