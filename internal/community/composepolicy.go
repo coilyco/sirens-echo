@@ -18,14 +18,14 @@ var DeniedComposedSkills = map[string]string{
 	"kai-career":              "private career context",
 	"kai-job-search":          "private job search",
 	"tooling-collaboration":   "private collaboration context",
-	"kapwing-pr-review":       "employer team and domain context",
-	"kai-bio-surface":         "resume and identity surface, points at private lore",
 	"coilyco-design-language": "art direction, and low-context: required",
 }
 
 // RetiredDeniedSkills left the catalogues, pruned or moved to voice-corpus.
 // Still denied, so a revival is refused rather than admitted by an absence.
 var RetiredDeniedSkills = map[string]string{
+	"kai-bio-surface":            "resume and identity surface, deleted with the composed catalogue (COI-4978)",
+	"kapwing-pr-review":          "employer team and domain context, deleted with the composed catalogue (COI-4978)",
 	"kai-grill-me":               "private operating context",
 	"writing-public-repos":       "names private sibling repositories",
 	"personal-preference-social": "an organization cannot own a person's social accounts",
@@ -239,13 +239,20 @@ func CheckGraphGlobals(graph RoleGraph) error {
 func VerifyDenyListResolves(catalogs []string) error {
 	present := map[string]bool{}
 	for _, catalog := range catalogs {
-		entries, err := os.ReadDir(filepath.Join(catalog, ".agents", "composed"))
-		if err != nil {
-			return fmt.Errorf("read composed catalogue %s: %w", catalog, err)
-		}
-		for _, entry := range entries {
-			if entry.IsDir() {
-				present[entry.Name()] = true
+		// A promoted skill is the same private skill, so both roots count,
+		// and either may be absent once the catalogue is retired (COI-4978).
+		for _, root := range []string{"composed", "skills"} {
+			entries, err := os.ReadDir(filepath.Join(catalog, ".agents", root))
+			if err != nil {
+				if os.IsNotExist(err) {
+					continue
+				}
+				return fmt.Errorf("read %s catalogue %s: %w", root, catalog, err)
+			}
+			for _, entry := range entries {
+				if entry.IsDir() {
+					present[entry.Name()] = true
+				}
 			}
 		}
 	}
