@@ -76,7 +76,7 @@ func collectTrade(node any, read *tradeRead) {
 			if at, ok := value["atStoreQuantity"].(float64); ok {
 				quantity = at
 			}
-			if item != "" && store == "" && side == "" {
+			if item != "" && side == "" {
 				read.shelf = append(read.shelf, strings.ToLower(plainName(item)))
 			}
 			if item != "" && store != "" && (strings.Contains(side, "sell") ||
