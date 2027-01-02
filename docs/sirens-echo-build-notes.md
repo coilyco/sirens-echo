@@ -37,6 +37,9 @@ is unchanged (`internal/community/rolebundle.go`, `skillpack.go`).
   is a minimal card and one skill, `community-seat`. The card keeps the strings `prompt.go` anchors a
   composed profile on (`Agent-compose assigned`, `## Personality meld`, `**Role skill //`), which are
   stale wording to move when the anchors do.
+* `prod-manager/content/skills/coilyco-voice` is **generated, not edited**: three public-safe voice skills
+  rendered from the private voice source by its `export-echo-skills` verb, with one private repo name scrubbed
+  (COI-1160). A change there is made upstream and re-rendered, and the source's `--check` fails on drift.
 * `TestCommittedBundlesLoadAndValidate` holds the tree to the loader and fails if a `roster:core` skill
   is committed.
 
