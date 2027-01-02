@@ -34,6 +34,7 @@ type tradeRead struct {
 	offers   []tradeOffer
 	byStore  []storeCount
 	shelves  []shelfCurrencies
+	shelf    []string
 	hasCount bool
 }
 
@@ -74,6 +75,9 @@ func collectTrade(node any, read *tradeRead) {
 			quantity, _ := value["quantity"].(float64)
 			if at, ok := value["atStoreQuantity"].(float64); ok {
 				quantity = at
+			}
+			if item != "" && store == "" && side == "" {
+				read.shelf = append(read.shelf, strings.ToLower(plainName(item)))
 			}
 			if item != "" && store != "" && (strings.Contains(side, "sell") ||
 				strings.Contains(side, "for sale") || strings.Contains(side, "buy")) {
@@ -303,7 +307,7 @@ func superlativeRefusal(reply string, executed []ExecutedTool) error {
 }
 
 // crossCurrencyCheapest refuses one store-wide cheapest over a shelf priced in two
-// currencies. COI-6428. Shelf rows are no offers, so priceClaim never sees them.
+// currencies. COI-6428. Only a sentence naming a shelf item claims a winner.
 func crossCurrencyCheapest(reply string, read tradeRead, items []string) string {
 	var shelfStores []string
 	for _, shelf := range read.shelves {
@@ -321,12 +325,16 @@ func crossCurrencyCheapest(reply string, read tradeRead, items []string) string 
 	if len(currencies) < 2 {
 		return ""
 	}
+	shelf := distinct(read.shelf)
 	covered, unscoped := map[string]bool{}, 0
 	for _, raw := range claimSentenceBreak.Split(reply, -1) {
 		sentence := strings.ToLower(markup.Replace(raw))
 		at := lowPrice.FindStringIndex(sentence)
 		if at == nil || categoryScope.MatchString(sentence) && !genericScope.MatchString(sentence) ||
 			nearestItem(sentence, at[0], items) != "" {
+			continue
+		}
+		if len(mentionsOf(sentence, shelf)) == 0 {
 			continue
 		}
 		scoped := false
