@@ -348,6 +348,9 @@ var (
 	// discordReplyLimit is the send budget for one message. It sits under
 	// Discord's own 2000 so a reply the harness extended still arrives whole.
 	discordReplyLimit int
+	// briefReplyLimit caps a reply, in characters, in a brief room. Enforced in
+	// code before the send, so it holds whatever the model wrote.
+	briefReplyLimit int
 	// mcpsReplyBudget leaves room under discordReplyLimit for /mcps's own
 	// truncation notice, so a long roster is cut with a line saying so.
 	mcpsReplyBudget int
@@ -674,6 +677,7 @@ func knobs() []knob {
 		overridable(&threadPrefillPage, "SIRENS_ECHO_THREAD_PREFILL_PAGE", 100),
 		overridable(&threadPrefillReads, "SIRENS_ECHO_THREAD_PREFILL_READS", 10),
 		overridable(&discordReplyLimit, "SIRENS_ECHO_REPLY_LIMIT", 1990),
+		overridable(&briefReplyLimit, "SIRENS_ECHO_BRIEF_REPLY_LIMIT", 200),
 		overridable(&slackReplyLimit, "SIRENS_ECHO_SLACK_REPLY_LIMIT", 3500),
 		overridable(&slackNameCacheTTL, "SIRENS_ECHO_SLACK_NAME_TTL", time.Hour),
 		overridable(&slackConnectWait, "SIRENS_ECHO_SLACK_CONNECT_WAIT", 20*time.Second),
@@ -1130,6 +1134,9 @@ type Config struct {
 	// TopicHints maps a channel or category id to the game that room leans
 	// toward, from SIRENS_ECHO_TOPIC_HINTS. See docs/sirens-echo-tools.md.
 	TopicHints map[string]string
+	// BriefChannelIDs are the brief rooms, from SIRENS_ECHO_BRIEF_CHANNEL_IDS.
+	// A thread counts as its parent. Empty keeps the ordinary pattern.
+	BriefChannelIDs []string
 	// AccessPolicyPath names the deployment's tracked allowlist file. Empty
 	// synthesizes the equivalent from the Discord environment variables.
 	AccessPolicyPath string
@@ -1334,7 +1341,9 @@ func LoadConfig() (Config, error) {
 		return Config{}, err
 	}
 	cfg.TopicHints = hints
+	cfg.BriefChannelIDs = splitList(os.Getenv("SIRENS_ECHO_BRIEF_CHANNEL_IDS"))
 	snowflakes := append([]string{}, cfg.DiscordChannelIDs...)
+	snowflakes = append(snowflakes, cfg.BriefChannelIDs...)
 	snowflakes = append(snowflakes, cfg.DiscordGuildIDs...)
 	for _, id := range snowflakes {
 		if !discordSnowflake.MatchString(id) {
