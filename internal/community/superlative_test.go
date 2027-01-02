@@ -330,3 +330,22 @@ func TestTheRetryDraftsOfTheFirstPinnedProbeAreJudgedByTheirClaims(t *testing.T)
 		}
 	}
 }
+
+func TestTheCrossCurrencyRetryAsksForOnlyTheCheapestSentenceToChange(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{findTradeRead(`{"store":"yourock17's Store"}`, twoCurrencyShelf)}
+	err := superlativeRefusal("- Wooden Mold: 0.34 Nettyrium\n\nCheapest: Hardwood Hewn Log at 0.3 reihtnog Credit", executed)
+	if !groundingRetryRefusal(err, executed) {
+		t.Fatalf("the refusal should retry: %v", err)
+	}
+	prompt := groundingRetryPrompt(err)
+	for _, want := range []string{"rest of the reply exactly as it is", "every item line", "per currency"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("the retry prompt lacks %q: %s", want, prompt)
+		}
+	}
+	other := groundingRetryPrompt(checkRefusal{rule: replyCheckSuperlative, reason: "model said a store carries the most items"})
+	if strings.Contains(other, "rest of the reply") {
+		t.Errorf("another superlative refusal got the cross-currency prompt: %s", other)
+	}
+}

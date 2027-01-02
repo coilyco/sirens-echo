@@ -16,7 +16,7 @@ shapes: `cheapest[].offers[]` rows and the category `forSale[]`, `wanted[]` and 
   unless a number precedes it, so "cheapest in reihtnog Credit" scopes a claim and "0.3 reihtnog Credit" is
   only a price unit. Only a sentence naming a shelf item claims a winner, so "no single cheapest exists" never refuses. The reply passes once its cheapest sentences cover two currencies, or any one is scoped
   to a currency. No exchange rate is invented. A named store limits the shelves read, and a claim naming an
-  item or category from the offers read keeps its own rule. The retry asks for the cheapest per currency.
+  item or category from the offers read keeps its own rule. The retry keeps the rest of the reply and replaces only the cheapest sentence with the cheapest per currency, so the item listing ships. A retry that still fails loses only the claim block.
 - **Pays the most** - refuses when the named store's buy price for the item is not the highest buy row read.
 - **Most stock** - refuses when the named store's `atStoreQuantity` is not the largest read for that item.
 - **Carries the most items** - needs `byStore` (distinct items per store). Without it the claim has no source and

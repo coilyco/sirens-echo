@@ -1,6 +1,9 @@
 package community
 
-import "errors"
+import (
+	"errors"
+	"strings"
+)
 
 // A rejected reply was attributable to the model rather than to the check that
 // refused it. See docs/sirens-echo-turn-stages.md.
@@ -186,12 +189,18 @@ func groundingRetryPrompt(refused error) string {
 			"and the member named a different store. Answer for the store in the member's own words, " +
 			"and say nothing about a name they did not write."
 	}
+	if errors.As(refused, &refusal) && refusal.rule == replyCheckSuperlative &&
+		strings.HasPrefix(refusal.reason, crossCurrencyReason) {
+		return "The reply names one cheapest item across a shelf priced in more than one currency (" +
+			refused.Error() + "). Keep the rest of the reply exactly as it is, every item line included, " +
+			"and replace only the cheapest sentence with the cheapest per currency, each named with its " +
+			"currency. Invent no exchange rate."
+	}
 	if errors.As(refused, &refusal) && refusal.rule == replyCheckSuperlative {
 		return "The reply makes a cheapest, most, highest or largest claim the tool results do not " +
 			"back (" + refused.Error() + "). Read the field that answers it: byStore for the most items, " +
 			"the lowest price row for cheapest, atStoreQuantity for stock at a store. Call find_trade " +
-			"again if that field was not read. A shelf priced in more than one currency has no single " +
-			"cheapest, so name the cheapest per currency. If it still does not show it, drop the claim."
+			"again if that field was not read. If it still does not show it, drop the claim."
 	}
 	if errors.As(refused, &refusal) && refusal.rule == replyCheckRateClaim {
 		return "The reply states a rate or percent that no tool result names (" + refused.Error() +
