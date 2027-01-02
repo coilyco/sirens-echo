@@ -1,6 +1,10 @@
 [files]
-# French, Spanish and German patterns read as misspellings of English words.
-extend-exclude = ["internal/community/validatorlanguages.go"]
+# French, Spanish and German patterns read as misspellings of English words. The voice skills are
+# generated upstream, so a spelling in them is fixed there and re-rendered.
+extend-exclude = [
+  "internal/community/validatorlanguages.go",
+  "agent/bundles/prod-manager/content/skills/coilyco-voice",
+]
 
 [default]
 # A hex id reads as prose to a spell checker: trace ids and short commit hashes.

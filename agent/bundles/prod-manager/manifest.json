@@ -17,7 +17,8 @@
     "personalities": []
   },
   "sources": [
-    "sirens-echo"
+    "sirens-echo",
+    "coilyco-voice"
   ],
   "content": []
 }
