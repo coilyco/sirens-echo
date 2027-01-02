@@ -10,6 +10,13 @@ shapes: `cheapest[].offers[]` rows and the category `forSale[]`, `wanted[]` and 
   Beet Campfire Salad 0.34") refuses when another item read, in the same currency, is cheaper (or dearer). A
   store named in the sentence limits the comparison to that store.
 - **Cheapest store for one item** - "cheapest Corn is at S" refuses when S holds a worse price than another store.
+- **One cheapest across currencies** (COI-6428) - a store-wide "cheapest" naming one winner refuses when a
+  `find_trade` shelf's `byStore` row lists more than one entry in `currencies`. Shelf rows carry no store or
+  side, so they are not offers and the same-currency rule never compares them. A currency reads as a scope
+  unless a number precedes it, so "cheapest in reihtnog Credit" scopes a claim and "0.3 reihtnog Credit" is
+  only a price unit. The reply passes once its cheapest sentences cover two currencies, or any one is scoped
+  to a currency. No exchange rate is invented. A named store limits the shelves read, and a claim naming an
+  item or category from the offers read keeps its own rule. The retry asks for the cheapest per currency.
 - **Pays the most** - refuses when the named store's buy price for the item is not the highest buy row read.
 - **Most stock** - refuses when the named store's `atStoreQuantity` is not the largest read for that item.
 - **Carries the most items** - needs `byStore` (distinct items per store). Without it the claim has no source and
@@ -17,7 +24,7 @@ shapes: `cheapest[].offers[]` rows and the category `forSale[]`, `wanted[]` and 
 
 ## What passes
 
-A claim the read cannot decide. No item or store named, one currency per side, or a store absent from the data.
+A claim the read cannot decide. No item or store named, one currency per side, a single-currency shelf, or a store absent from the data.
 The check refutes and never guesses, so a missing row never refuses a claim.
 
 ## What happens on a refusal
@@ -33,7 +40,8 @@ Refused and repaired drafts are logged: [draft snippets](sirens-echo-draft-snipp
 
 ## Known gaps
 
-Ranking claims ("second biggest", "Cod 956 followed by Wheat 1051") and get_market history presented as current
+A single reply that names one winner and also states the other currency's price in the same sentence
+passes, because the sentence covers both currencies. Ranking claims ("second biggest", "Cod 956 followed by Wheat 1051") and get_market history presented as current
 prices are not checked here.
 
 Rates stated without a source are refused: [rate claims](sirens-echo-rate-claims.md).
