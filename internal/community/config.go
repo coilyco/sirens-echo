@@ -351,6 +351,8 @@ var (
 	// briefReplyLimit caps a reply, in characters, in a brief room. Enforced in
 	// code before the send, so it holds whatever the model wrote.
 	briefReplyLimit int
+	// pagePublishTimeout bounds the one request that makes a short-link page.
+	pagePublishTimeout time.Duration
 	// mcpsReplyBudget leaves room under discordReplyLimit for /mcps's own
 	// truncation notice, so a long roster is cut with a line saying so.
 	mcpsReplyBudget int
@@ -678,6 +680,7 @@ func knobs() []knob {
 		overridable(&threadPrefillReads, "SIRENS_ECHO_THREAD_PREFILL_READS", 10),
 		overridable(&discordReplyLimit, "SIRENS_ECHO_REPLY_LIMIT", 1990),
 		overridable(&briefReplyLimit, "SIRENS_ECHO_BRIEF_REPLY_LIMIT", 200),
+		overridable(&pagePublishTimeout, "SIRENS_ECHO_PAGE_TIMEOUT", 5*time.Second),
 		overridable(&slackReplyLimit, "SIRENS_ECHO_SLACK_REPLY_LIMIT", 3500),
 		overridable(&slackNameCacheTTL, "SIRENS_ECHO_SLACK_NAME_TTL", time.Hour),
 		overridable(&slackConnectWait, "SIRENS_ECHO_SLACK_CONNECT_WAIT", 20*time.Second),
@@ -1137,6 +1140,10 @@ type Config struct {
 	// BriefChannelIDs are the brief rooms, from SIRENS_ECHO_BRIEF_CHANNEL_IDS.
 	// A thread counts as its parent. Empty keeps the ordinary pattern.
 	BriefChannelIDs []string
+	// PageURL and PageToken reach the page host (SIRENS_ECHO_PAGE_URL, _TOKEN).
+	// Either empty keeps long answers on the ellipsis cut.
+	PageURL   string
+	PageToken string
 	// AccessPolicyPath names the deployment's tracked allowlist file. Empty
 	// synthesizes the equivalent from the Discord environment variables.
 	AccessPolicyPath string
@@ -1342,6 +1349,8 @@ func LoadConfig() (Config, error) {
 	}
 	cfg.TopicHints = hints
 	cfg.BriefChannelIDs = splitList(os.Getenv("SIRENS_ECHO_BRIEF_CHANNEL_IDS"))
+	cfg.PageURL = strings.TrimSpace(os.Getenv("SIRENS_ECHO_PAGE_URL"))
+	cfg.PageToken = strings.TrimSpace(os.Getenv("SIRENS_ECHO_PAGE_TOKEN"))
 	snowflakes := append([]string{}, cfg.DiscordChannelIDs...)
 	snowflakes = append(snowflakes, cfg.BriefChannelIDs...)
 	snowflakes = append(snowflakes, cfg.DiscordGuildIDs...)
