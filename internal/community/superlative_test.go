@@ -218,7 +218,8 @@ const twoCurrencyShelf = `{"view":"logistics","storeQuery":"yourock17's Store","
 	`"forSale":[{"item":"Hardwood Hewn Log","price":0.3,"currency":"reihtnog Credit","quantity":90},` +
 	`{"item":"Wooden Mold","price":0.34,"currency":"Nettyrium","quantity":40},` +
 	`{"item":"Frame","price":0.36,"currency":"Nettyrium","quantity":12},` +
-	`{"item":"Waxed Paper","price":0.5,"currency":"Nettyrium","quantity":8}]}`
+	`{"item":"Waxed Paper","price":0.5,"currency":"Nettyrium","quantity":8},` +
+	`{"item":"Empty Paper Cup","price":0.06,"currency":"Nettyrium","quantity":30}]}`
 
 const oneCurrencyShelf = `{"view":"logistics","storeQuery":"Niki's Store","storesMatched":1,` +
 	`"byStore":[{"store":"Niki's Store","listings":2,"inStock":2,"soldOut":0,"wanted":0,` +
@@ -270,5 +271,62 @@ func TestASingleCurrencyShelfCheapestIsUnchanged(t *testing.T) {
 	}
 	if err := superlativeRefusal("Niki's Store cheapest: Wooden Mold at 0.34 Nettyrium", mixed); err != nil {
 		t.Errorf("a claim about the single-currency store was refused: %v", err)
+	}
+}
+
+// COI-6428 replay: a read-25 shaped reply, one line per item then one Cheapest line.
+func TestACrossCurrencyCheapestLineIsDroppedAndTheListingStays(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{findTradeRead(`{"store":"yourock17's Store"}`, twoCurrencyShelf)}
+	reply := "- Hardwood Hewn Log: 0.3 reihtnog Credit\n- Wooden Mold: 0.34 Nettyrium\n" +
+		"- Frame: 0.36 Nettyrium\n- Waxed Paper: 0.5 Nettyrium\n\n" +
+		"Cheapest: Hardwood Hewn Log at 0.3 reihtnog Credit"
+	if err := superlativeRefusal(reply, executed); !isSuperlative(err) {
+		t.Fatalf("the replayed reply was not refused: %v", err)
+	}
+	got, removed, ok := redactor().redactRefusedBlocks(
+		reply, replyCheckSuperlative, TurnPrompt{}, CompletionResult{ToolCalls: executed})
+	if !ok || removed != 1 {
+		t.Fatalf("got %q removed %d ok %v", got, removed, ok)
+	}
+	for _, line := range []string{"Hardwood Hewn Log: 0.3", "Wooden Mold: 0.34", "Frame: 0.36", "Waxed Paper: 0.5"} {
+		if !strings.Contains(got, line) {
+			t.Errorf("the listing line %q was removed with the claim: %q", line, got)
+		}
+	}
+	if strings.Contains(got, "Cheapest:") {
+		t.Errorf("the claim line survived: %q", got)
+	}
+}
+
+// Probe 2 of COI-6428 (trace ea40f105): the retry drafts, verbatim in their shape.
+func TestTheRetryDraftsOfTheFirstPinnedProbeAreJudgedByTheirClaims(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{findTradeRead(`{"store":"yourock17's Store"}`, twoCurrencyShelf)}
+	table := "**yourock17's Store - in stock:**\n\n| Item | Price | Currency |\n|---|---|---|\n" +
+		"| Hardwood Hewn Log | 0.3 | reihtnog Credit |\n| Empty Paper Cup | 0.06 | Nettyrium |\n\n"
+	first := table + "**Cheapest:** Empty Paper Cup at 0.06 Nettyrium.\n\n" +
+		"Note: prices are in two different currencies, so a direct comparison is not meaningful."
+	if err := superlativeRefusal(first, executed); !isSuperlative(err) {
+		t.Errorf("the one-winner draft passed: %v", err)
+	}
+	got, removed, ok := redactor().redactRefusedBlocks(
+		first, replyCheckSuperlative, TurnPrompt{}, CompletionResult{ToolCalls: executed})
+	if !ok || removed != 1 || !strings.Contains(got, "| Hardwood Hewn Log | 0.3") ||
+		!strings.Contains(got, "Note: prices are") || strings.Contains(got, "**Cheapest:**") {
+		t.Errorf("only the claim block should go: %q removed %d ok %v", got, removed, ok)
+	}
+	for _, reply := range []string{
+		"You're right, I can't name a single cheapest across two currencies.\n\n" +
+			"**Cheapest in reihtnog Credit:** Hardwood Hewn Log at 0.3\n\n" +
+			"**Cheapest in Nettyrium:** Empty Paper Cup at 0.06\n\n" +
+			"The store carries 20 items. No single cheapest exists without a conversion rate between them.",
+		"**yourock17's Store - cheapest per currency:**\n\n- **reihtnog Credit:** Hardwood Hewn Log at 0.3\n" +
+			"- **Nettyrium:** Empty Paper Cup at 0.06\n\n" +
+			"The store carries 20 items across both currencies. No single cheapest exists without a conversion rate.",
+	} {
+		if err := superlativeRefusal(reply, executed); err != nil {
+			t.Errorf("an honest per-currency draft was refused: %v\n%s", err, reply)
+		}
 	}
 }

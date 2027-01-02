@@ -14,7 +14,7 @@ shapes: `cheapest[].offers[]` rows and the category `forSale[]`, `wanted[]` and 
   `find_trade` shelf's `byStore` row lists more than one entry in `currencies`. Shelf rows carry no store or
   side, so they are not offers and the same-currency rule never compares them. A currency reads as a scope
   unless a number precedes it, so "cheapest in reihtnog Credit" scopes a claim and "0.3 reihtnog Credit" is
-  only a price unit. The reply passes once its cheapest sentences cover two currencies, or any one is scoped
+  only a price unit. Only a sentence naming a shelf item claims a winner, so "no single cheapest exists" never refuses. The reply passes once its cheapest sentences cover two currencies, or any one is scoped
   to a currency. No exchange rate is invented. A named store limits the shelves read, and a claim naming an
   item or category from the offers read keeps its own rule. The retry asks for the cheapest per currency.
 - **Pays the most** - refuses when the named store's buy price for the item is not the highest buy row read.
