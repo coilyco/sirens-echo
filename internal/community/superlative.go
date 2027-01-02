@@ -24,9 +24,16 @@ type storeCount struct {
 	forSale, wanted int
 }
 
+// shelfCurrencies is the currencies list a store-shelf byStore row carries.
+type shelfCurrencies struct {
+	store      string
+	currencies []string
+}
+
 type tradeRead struct {
 	offers   []tradeOffer
 	byStore  []storeCount
+	shelves  []shelfCurrencies
 	hasCount bool
 }
 
@@ -81,6 +88,16 @@ func collectTrade(node any, read *tradeRead) {
 			for _, row := range rows {
 				fields, _ := row.(map[string]any)
 				name := stringField(fields, "store")
+				if listed, ok := fields["currencies"].([]any); ok {
+					shelf := shelfCurrencies{store: strings.ToLower(plainName(name))}
+					for _, entry := range listed {
+						if currency, _ := entry.(string); currency != "" {
+							shelf.currencies = append(shelf.currencies, strings.ToLower(plainName(currency)))
+						}
+					}
+					shelf.currencies = distinct(shelf.currencies)
+					read.shelves = append(read.shelves, shelf)
+				}
 				forSale, okSale := fields["forSaleItems"].(float64)
 				wanted, okWanted := fields["wantedItems"].(float64)
 				if name != "" && okSale && okWanted {
@@ -115,6 +132,9 @@ var (
 		`\b(?:cheapest|lowest[- ]priced|least expensive|most expensive|priciest|highest[- ]priced)` +
 			`\s+(?:\w+\s+){0,2}?(?:foods?|meals?|dish(?:es)?|items?|things?|options?|ingredients?|` +
 			`snacks?|bites?|edibles?|crops?)\b`)
+	// genericScope is a cheapest claim whose noun names no category ("cheapest item").
+	genericScope = regexp.MustCompile(
+		`\b(?:cheapest|lowest[- ]priced|least expensive)\s+(?:items?|things?|options?)\b`)
 	paysMost = regexp.MustCompile(
 		`\b(?:pays? the most|paying the most|best[- ]paying|highest (?:buy|bid|offer|paying)|` +
 			`buys? (?:it |them )?for the most)`)
@@ -276,7 +296,54 @@ func superlativeRefusal(reply string, executed []ExecutedTool) error {
 			return checkRefusal{rule: rule, reason: reason}
 		}
 	}
+	if reason := crossCurrencyCheapest(reply, read, items); reason != "" {
+		return checkRefusal{rule: replyCheckSuperlative, reason: reason}
+	}
 	return nil
+}
+
+// crossCurrencyCheapest refuses one store-wide cheapest over a shelf priced in two
+// currencies. COI-6428. Shelf rows are no offers, so priceClaim never sees them.
+func crossCurrencyCheapest(reply string, read tradeRead, items []string) string {
+	var shelfStores []string
+	for _, shelf := range read.shelves {
+		shelfStores = append(shelfStores, shelf.store)
+	}
+	text := strings.ToLower(markup.Replace(reply))
+	named := storesNamed(text, shelfStores)
+	var currencies []string
+	for _, shelf := range read.shelves {
+		if len(shelf.currencies) > 1 && (len(named) == 0 || named[shelf.store]) {
+			currencies = append(currencies, shelf.currencies...)
+		}
+	}
+	currencies = distinct(currencies)
+	if len(currencies) < 2 {
+		return ""
+	}
+	covered, unscoped := map[string]bool{}, 0
+	for _, raw := range claimSentenceBreak.Split(reply, -1) {
+		sentence := strings.ToLower(markup.Replace(raw))
+		at := lowPrice.FindStringIndex(sentence)
+		if at == nil || categoryScope.MatchString(sentence) && !genericScope.MatchString(sentence) ||
+			nearestItem(sentence, at[0], items) != "" {
+			continue
+		}
+		scoped := false
+		for _, found := range mentionsOf(sentence, currencies) {
+			covered[found.name] = true
+			before := strings.TrimRight(sentence[:found.start], " ")
+			priceUnit := before != "" && before[len(before)-1] >= '0' && before[len(before)-1] <= '9'
+			scoped = scoped || !priceUnit
+		}
+		if !scoped {
+			unscoped++
+		}
+	}
+	if unscoped == 0 || len(covered) > 1 {
+		return ""
+	}
+	return fmt.Sprintf("model named one cheapest across a shelf priced in %d currencies", len(currencies))
 }
 
 func offersOf(read tradeRead, item string, sell bool) []tradeOffer {

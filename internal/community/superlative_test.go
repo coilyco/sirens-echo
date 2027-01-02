@@ -209,3 +209,66 @@ func TestAMostItemsClaimOverTruncatedReadsIsDroppedNotRetried(t *testing.T) {
 		t.Fatalf("the claim block was not the only thing dropped: %q removed %d ok %v", got, removed, ok)
 	}
 }
+
+// COI-6428, read 25 (b65fe392): 4 of 4 replies named a 0.3 reihtnog Credit row cheapest
+// beside 0.34 Nettyrium.
+const twoCurrencyShelf = `{"view":"logistics","storeQuery":"yourock17's Store","storesMatched":1,` +
+	`"byStore":[{"store":"yourock17's Store","listings":4,"inStock":4,"soldOut":0,"wanted":0,` +
+	`"currencies":["Nettyrium","reihtnog Credit"]}],` +
+	`"forSale":[{"item":"Hardwood Hewn Log","price":0.3,"currency":"reihtnog Credit","quantity":90},` +
+	`{"item":"Wooden Mold","price":0.34,"currency":"Nettyrium","quantity":40},` +
+	`{"item":"Frame","price":0.36,"currency":"Nettyrium","quantity":12},` +
+	`{"item":"Waxed Paper","price":0.5,"currency":"Nettyrium","quantity":8}]}`
+
+const oneCurrencyShelf = `{"view":"logistics","storeQuery":"Niki's Store","storesMatched":1,` +
+	`"byStore":[{"store":"Niki's Store","listings":2,"inStock":2,"soldOut":0,"wanted":0,` +
+	`"currencies":["Nettyrium"]}],` +
+	`"forSale":[{"item":"Wooden Mold","price":0.34,"currency":"Nettyrium","quantity":40},` +
+	`{"item":"Frame","price":0.36,"currency":"Nettyrium","quantity":12}]}`
+
+func TestAStoreWideCheapestAcrossTwoCurrenciesIsRefuted(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{findTradeRead(`{"store":"yourock17's Store"}`, twoCurrencyShelf)}
+	for _, reply := range []string{
+		"Cheapest: Hardwood Hewn Log at 0.3 reihtnog Credit",
+		"- Wooden Mold: 0.34 Nettyrium\n- Hardwood Hewn Log: 0.3 reihtnog Credit\n\n**Cheapest:** Hardwood Hewn Log at 0.3 reihtnog Credit",
+		"The cheapest item is Hardwood Hewn Log.",
+	} {
+		if err := superlativeRefusal(reply, executed); !isSuperlative(err) {
+			t.Errorf("%q passed over a two-currency shelf: %v", reply, err)
+		}
+	}
+	if !groundingRetryRefusal(superlativeRefusal("Cheapest: Hardwood Hewn Log at 0.3 reihtnog Credit", executed), executed) {
+		t.Error("the refusal should retry so the reply can name each currency")
+	}
+}
+
+func TestACheapestNamedPerCurrencyPasses(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{findTradeRead(`{"store":"yourock17's Store"}`, twoCurrencyShelf)}
+	for _, reply := range []string{
+		"Cheapest in Nettyrium: Wooden Mold at 0.34.\nCheapest in reihtnog Credit: Hardwood Hewn Log at 0.3.",
+		"Cheapest in reihtnog Credit is Hardwood Hewn Log at 0.3.",
+		"Cheapest: Wooden Mold at 0.34 Nettyrium.\nCheapest: Hardwood Hewn Log at 0.3 reihtnog Credit.",
+		"Every item costs under 1 credit.",
+	} {
+		if err := superlativeRefusal(reply, executed); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
+
+func TestASingleCurrencyShelfCheapestIsUnchanged(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{findTradeRead(`{"store":"Niki's Store"}`, oneCurrencyShelf)}
+	if err := superlativeRefusal("Cheapest: Wooden Mold at 0.34 Nettyrium", executed); err != nil {
+		t.Errorf("a single-currency cheapest was refused: %v", err)
+	}
+	mixed := []ExecutedTool{
+		findTradeRead(`{"store":"yourock17's Store"}`, twoCurrencyShelf),
+		findTradeRead(`{"store":"Niki's Store"}`, oneCurrencyShelf),
+	}
+	if err := superlativeRefusal("Niki's Store cheapest: Wooden Mold at 0.34 Nettyrium", mixed); err != nil {
+		t.Errorf("a claim about the single-currency store was refused: %v", err)
+	}
+}
