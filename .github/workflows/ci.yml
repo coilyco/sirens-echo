@@ -179,6 +179,26 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
         uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
+  publish-pin-image:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      startsWith(github.ref, 'refs/heads/pin/')
+    needs: [gate]
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: publish-echo-image-${{ github.ref }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Publish immutable Sirens Echo image for a pin branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/publish-image.sh
   publish-observed:
     if: >-
       !cancelled() &&
