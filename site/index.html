@@ -1,8 +1,105 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Sirens Discord</title></head>
-<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sirens Discord</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1b1d22; --dim: #50555f; --ground: #f6f6f3; --card: #ffffff; --line: #d6d6d0; --accent: #1f5f8b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #ecece8; --dim: #a8abb3; --ground: #14161a; --card: #1d2026; --line: #343841; --accent: #7fb6dd; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+  main { max-width: 52rem; margin: 0 auto; padding: 3rem 1rem 4rem; }
+  h1 { font-size: 2.25rem; line-height: 1.15; margin: 0 0 .5rem; }
+  h2 { font-size: 1.5rem; line-height: 1.2; margin: 3rem 0 .75rem; }
+  h3 { font-size: 1.15rem; line-height: 1.25; margin: 0 0 .25rem; }
+  p { margin: 0 0 1rem; max-width: 62ch; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, monospace; }
+  .lead { font-size: 1.15rem; color: var(--dim); }
+  .banner { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; margin: 0 0 1rem; }
+  .banner--eco { border-width: 2px; border-color: var(--accent); }
+  .banner__art { display: flex; flex-wrap: wrap; gap: .5rem; flex: 0 1 auto; }
+  .banner__art img { display: block; width: 100%; max-width: 460px; height: auto; border-radius: .25rem; }
+  .banner__art--pair img { max-width: 230px; }
+  .banner__text { flex: 1 1 14rem; min-width: 0; }
+  .banner__text p { margin: 0 0 .5rem; }
+  .small { font-size: .9rem; color: var(--dim); }
+  ul { padding-left: 1.25rem; max-width: 62ch; }
+  li { margin: 0 0 .5rem; }
+</style>
+</head>
+<body>
+<main>
 <h1>Sirens Discord</h1>
-<p>Nothing published here yet.</p>
+<p class="lead">Sirens is a Discord community that runs game servers for several games at once, beside general channels for news, media, polls and suggestions.</p>
+
+<h2>The games</h2>
+
+<section class="banner banner--eco" aria-labelledby="g-eco">
+  <div class="banner__art">
+    <a href="https://store.steampowered.com/app/382310/Eco/"><img src="https://cdn.cloudflare.steamstatic.com/steam/apps/382310/header.jpg" alt="Eco" width="460" height="215" loading="lazy"></a>
+  </div>
+  <div class="banner__text">
+    <h3 id="g-eco">Eco</h3>
+    <p>Eco has more channels here than any other game. Eco is by Strange Loop Games.</p>
+    <p>Live server pages and the price calculator: <a href="https://eco.coilyco.ai/">Eco server pages</a> and <a href="https://eco-gnome.coilyco.dev/">Eco price calculator</a>.</p>
+    <p class="small">Steam header for Eco by Strange Loop Games. Used here for attribution, not our artwork.</p>
+  </div>
+</section>
+
+<section class="banner" aria-labelledby="g-arpg">
+  <div class="banner__art banner__art--pair">
+    <a href="https://store.steampowered.com/app/1149460/ICARUS/"><img src="https://cdn.cloudflare.steamstatic.com/steam/apps/1149460/header.jpg" alt="ICARUS" width="460" height="215" loading="lazy"></a>
+    <a href="https://store.steampowered.com/app/1203620/Enshrouded/"><img src="https://cdn.cloudflare.steamstatic.com/steam/apps/1203620/header.jpg" alt="Enshrouded" width="460" height="215" loading="lazy"></a>
+  </div>
+  <div class="banner__text">
+    <h3 id="g-arpg">ARPGs: Icarus and Enshrouded</h3>
+    <p>Icarus is by RocketWerkz and Enshrouded is by Keen Games. Talk about both in #gaming-arpgs.</p>
+    <p class="small">Steam headers by RocketWerkz and Keen Games. Used here for attribution, not our artwork.</p>
+  </div>
+</section>
+
+<section class="banner" aria-labelledby="g-factory">
+  <div class="banner__art banner__art--pair">
+    <a href="https://store.steampowered.com/app/526870/Satisfactory/"><img src="https://cdn.cloudflare.steamstatic.com/steam/apps/526870/header.jpg" alt="Satisfactory" width="460" height="215" loading="lazy"></a>
+    <a href="https://store.steampowered.com/app/427520/Factorio/"><img src="https://cdn.cloudflare.steamstatic.com/steam/apps/427520/header.jpg" alt="Factorio" width="460" height="215" loading="lazy"></a>
+  </div>
+  <div class="banner__text">
+    <h3 id="g-factory">Factory Games: Satisfactory and Factorio</h3>
+    <p>Satisfactory is by Coffee Stain Studios and Factorio is by Wube Software.</p>
+    <p class="small">Steam headers by Coffee Stain Studios and Wube Software. Used here for attribution, not our artwork.</p>
+  </div>
+</section>
+
+<h2>Who runs what</h2>
+<ul>
+  <li><strong>Sirens Discord</strong> is the community. It runs the Discord server and the game servers behind it, and its staff are staff of Sirens Discord.</li>
+  <li><strong>coilyco Gaming</strong> is a separate organization, holding a staffing and product contract with Sirens Discord. The terms of that contract are not published.</li>
+  <li><strong>The Robotics Division</strong> is the part of coilyco Gaming that the contract is with. Sirens Echo is that Robotics Division.</li>
+</ul>
+
+<h2>The bots</h2>
+<ul>
+  <li><strong>Sirens Echo</strong> answers members' questions in Discord. It is a bot, not a person, and it is not staff. It handles one request at a time, does nothing between requests, and caps a reply at 1800 characters. It can be wrong, and it says so when asked.</li>
+  <li><strong>Tickets.</strong> To reach the admins, type <code>/new</code> followed by a few words in #tickets. Echo does not file tickets.</li>
+</ul>
+
+<h2>Privacy and Echo</h2>
+<p>This is what Echo does with a member's messages, taken from its own service documentation.</p>
+<ul>
+  <li><strong>What Echo sees.</strong> At most twelve recent channel messages come with a request, along with which games the member's server roles mark. There is no member profile and no earlier conversation.</li>
+  <li><strong>Where the model runs.</strong> Echo's replies are written by a model served by Ollama on a server tower. Its route lists ornith:9b first and ornith:35b as the fallback, both on that tower.</li>
+  <li><strong>What goes to an outside vendor.</strong> Before Echo answers, the text of the member's message is sent to a decision service run by an outside vendor, which helps choose how Echo answers. What that vendor keeps is not documented here.</li>
+  <li><strong>What Echo learns.</strong> A correction from a member does not change later answers.</li>
+  <li><strong>What Echo keeps.</strong> Where a deployment offers a scratchpad, it is text only and separate for each requester. It is erased by the next rollout and is never a backup.</li>
+  <li><strong>What the logs hold.</strong> Logs, traces and metrics record counts and identifiers, such as how many bytes a request was and whether it succeeded. Member messages, prompts, tool payloads and replies are never logged, apart from a short reason code when Echo refuses a request.</li>
+  <li><strong>What an error report holds.</strong> When a turn fails, a report may be sent to an error tracker, and it carries no error text.</li>
+</ul>
+<p class="small">Echo's source code is not public.</p>
+</main>
 </body>
 </html>
