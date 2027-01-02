@@ -38,6 +38,8 @@ type Agent struct {
 	// transportPrompt is the render for every transport that is not Discord.
 	transportPrompt string
 	telemetry       *Telemetry
+	// pageHost replaces the real page host in a test.
+	pageHost        pagePublisher
 	readinessClient *http.Client
 	// proxyHTTP is the traced client backend calls share. Nil in a bare test agent.
 	proxyHTTP         *http.Client
@@ -1571,7 +1573,7 @@ func (a *Agent) runTurn(
 	prompt.Context = memberLine + prompt.Context
 	hint := a.topicHintFor(turn)
 	prompt.Context = topicLine(hint) + prompt.Context
-	prompt.Context = briefLine(a.briefLimitFor(turn)) + prompt.Context
+	prompt.Context = briefLine(a.briefLimitFor(turn)) + a.pageLineFor(turn) + prompt.Context
 	a.telemetry.Info(
 		contextCtx,
 		"context.rendered",
@@ -1765,6 +1767,9 @@ func (a *Agent) runTurn(
 	// Service-authored, so it runs after the checks rather than through them.
 	// One step, one budget. See sirens-echo#413.
 	facts := serviceFacts{executed: result.ToolCalls, prefill: prefillNoteOf(turn)}
+	if a.briefLimitFor(turn) > 0 {
+		reply = a.publishPage(turnCtx, reply)
+	}
 	reply, whole := a.fitReply(turn, reply, facts)
 
 	// A line that just went up should be readable before the reply replaces it.

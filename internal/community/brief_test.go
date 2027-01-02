@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -191,5 +193,105 @@ func TestConfigReadsBriefChannelsAsSnowflakes(t *testing.T) {
 	cfg, err = LoadConfig()
 	if err != nil || len(cfg.BriefChannelIDs) != 0 {
 		t.Errorf("unset: channels = %v, err = %v, want none", cfg.BriefChannelIDs, err)
+	}
+}
+
+// fakePages stands in for the page host and records what it was asked for.
+type fakePages struct {
+	link       string
+	err        error
+	view, word string
+}
+
+func (f *fakePages) publish(_ context.Context, _ Config, view, word string) (string, error) {
+	f.view, f.word = view, word
+	return f.link, f.err
+}
+
+func pagedAgent(t *testing.T, host pagePublisher) *Agent {
+	t.Helper()
+	agent := briefAgent(t, topicTestChannel)
+	agent.cfg.PageURL, agent.cfg.PageToken = "https://pages.example/s", "token"
+	agent.pageHost = host
+	return agent
+}
+
+func TestALongAnswerBecomesAGistAndALinkOnItsOwnLine(t *testing.T) {
+	t.Parallel()
+	host := &fakePages{link: "https://eco.example/s/biowaste-recipes"}
+	got := pagedAgent(t, host).publishPage(
+		context.Background(), "Biowaste is made at a tailoring table. {{page:recipes:Biowaste}}")
+	want := "Biowaste is made at a tailoring table.\nhttps://eco.example/s/biowaste-recipes"
+	if got != want {
+		t.Errorf("reply = %q, want %q", got, want)
+	}
+	if host.view != "recipes" || host.word != "Biowaste" {
+		t.Errorf("asked for %q %q", host.view, host.word)
+	}
+}
+
+func TestTheLinkCountsAgainstTheCapAndIsNeverCut(t *testing.T) {
+	t.Parallel()
+	link := "https://eco.example/s/biowaste-recipes"
+	gist := strings.Repeat("word ", 80) + "{{page:price:Biowaste}}"
+	got := pagedAgent(t, &fakePages{link: link}).publishPage(context.Background(), gist)
+	if runeLen(got) > briefReplyLimit || !strings.HasSuffix(got, "\n"+link) {
+		t.Errorf("reply = %q (%d runes)", got, runeLen(got))
+	}
+}
+
+func TestAFailedPageFallsBackToTheGistAloneAndNeverFailsTheTurn(t *testing.T) {
+	t.Parallel()
+	failing := pagedAgent(t, &fakePages{err: errPageHostStatus})
+	got := failing.publishPage(context.Background(), "Loom needs wood. {{page:recipes:Loom}}")
+	if got != "Loom needs wood." {
+		t.Errorf("reply = %q", got)
+	}
+	plain := "Nothing to link."
+	if got := failing.publishPage(context.Background(), plain); got != plain {
+		t.Errorf("a reply with no invocation changed: %q", got)
+	}
+}
+
+func TestThePageInstructionNeedsAHostAndABriefRoom(t *testing.T) {
+	t.Parallel()
+	room := &briefRoomTurn{places: []topicPlace{{ID: topicTestChannel, Kind: topicKindChannel}}}
+	elsewhere := &briefRoomTurn{places: []topicPlace{{ID: topicTestOther, Kind: topicKindChannel}}}
+	paged := pagedAgent(t, &fakePages{})
+	if !strings.Contains(paged.pageLineFor(room), "{{page:") {
+		t.Error("a brief room with a host got no page instruction")
+	}
+	if paged.pageLineFor(elsewhere) != "" {
+		t.Error("another room got the page instruction")
+	}
+	if briefAgent(t, topicTestChannel).pageLineFor(room) != "" {
+		t.Error("no host still got the page instruction")
+	}
+}
+
+func TestTheHostClientSendsTheTokenAndKeepsOnlyAUsableLink(t *testing.T) {
+	t.Parallel()
+	answer := `{"url":"https://eco.example/s/x-price"}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer token" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(answer))
+	}))
+	t.Cleanup(server.Close)
+	cfg := Config{PageURL: server.URL, PageToken: "token"}
+	link, err := httpPagePublisher{}.publish(context.Background(), cfg, "price", "x")
+	if err != nil || link != "https://eco.example/s/x-price" {
+		t.Errorf("link = %q, err = %v", link, err)
+	}
+	cfg.PageToken = "wrong"
+	if _, err := (httpPagePublisher{}).publish(context.Background(), cfg, "price", "x"); err == nil {
+		t.Error("a refused page returned a link")
+	}
+	cfg.PageToken = "token"
+	answer = `{"url":"javascript:alert(1)"}`
+	if _, err := (httpPagePublisher{}).publish(context.Background(), cfg, "price", "x"); err == nil {
+		t.Error("a non-http link was accepted")
 	}
 }

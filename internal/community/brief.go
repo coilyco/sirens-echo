@@ -86,3 +86,11 @@ func (a *Agent) fitReply(turn turnIO, reply string, facts serviceFacts) (content
 	}
 	return fitWithOverflow(reply, limit, facts)
 }
+
+// pageLineFor is the page instruction for a brief room, else nothing.
+func (a *Agent) pageLineFor(turn turnIO) string {
+	if a.briefLimitFor(turn) <= 0 {
+		return ""
+	}
+	return a.cfg.pageLine()
+}
