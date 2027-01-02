@@ -351,7 +351,7 @@ func (a *Agent) finishWithDirectCards(ctx context.Context, turn turnIO, replies 
 		texts[index] = reply.Text
 	}
 	single, isSingle := turn.(singleReply)
-	if (isSingle && single.SingleReply()) || a.summaryTarget(turn) != "" {
+	if (isSingle && single.SingleReply()) || a.summaryTarget(turn) != "" || a.briefLimitFor(turn) > 0 {
 		texts, replies = []string{strings.Join(texts, "\n")}, nil
 	}
 	cards := a.priceCards(ctx, turn, replies)

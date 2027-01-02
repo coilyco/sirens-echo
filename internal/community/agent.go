@@ -1422,6 +1422,11 @@ type spanTagger interface {
 // progressFor gives a turn a progress line where its transport can narrate one.
 // Other transports answer synchronously, so there is nothing to narrate to.
 func (a *Agent) progressFor(turn turnIO) *turnProgress {
+	// A brief room shows the reaction alone: the mark on the member's message is
+	// the sign that work is going on. See brief.go.
+	if a.briefLimitFor(turn) > 0 {
+		return nil
+	}
 	provider, ok := turn.(progressSinkProvider)
 	if !ok {
 		return nil
@@ -1566,6 +1571,7 @@ func (a *Agent) runTurn(
 	prompt.Context = memberLine + prompt.Context
 	hint := a.topicHintFor(turn)
 	prompt.Context = topicLine(hint) + prompt.Context
+	prompt.Context = briefLine(a.briefLimitFor(turn)) + prompt.Context
 	a.telemetry.Info(
 		contextCtx,
 		"context.rendered",
@@ -1758,10 +1764,8 @@ func (a *Agent) runTurn(
 
 	// Service-authored, so it runs after the checks rather than through them.
 	// One step, one budget. See sirens-echo#413.
-	reply, whole := fitWithOverflow(reply, replyLimitOf(turn), serviceFacts{
-		executed: result.ToolCalls,
-		prefill:  prefillNoteOf(turn),
-	})
+	facts := serviceFacts{executed: result.ToolCalls, prefill: prefillNoteOf(turn)}
+	reply, whole := a.fitReply(turn, reply, facts)
 
 	// A line that just went up should be readable before the reply replaces it.
 	a.settleWithSpan(turnCtx, progress.settleDelay(), progress.Settle)
@@ -1966,6 +1970,13 @@ func (a *Agent) sendReply(ctx context.Context, turn turnIO, content, whole strin
 	if turn.Transport() == transportDiscord {
 		discordCtx, discordSpan := a.telemetry.StartSpan(replyCtx, "discord.reply")
 		content = bareTimestamps(content)
+		// The last word on a brief room's length, after every path that writes a
+		// reply. What it cuts is not attached.
+		if limit := a.briefLimitFor(turn); limit > 0 {
+			if capped := capBrief(content, limit); capped != content {
+				content, whole = capped, nothingWithheld
+			}
+		}
 		// A thread carrying a living answer revises it rather than adding to a
 		// run of replies. See docs/sirens-echo-threads.md.
 		if target := a.summaryTarget(turn); target != "" {
