@@ -306,6 +306,9 @@ func superlativeRefusal(reply string, executed []ExecutedTool) error {
 	return nil
 }
 
+// crossCurrencyReason opens the reason that routes a refusal to its own retry prompt.
+const crossCurrencyReason = "model named one cheapest across a shelf priced in"
+
 // crossCurrencyCheapest refuses one store-wide cheapest over a shelf priced in two
 // currencies. COI-6428. Only a sentence naming a shelf item claims a winner.
 func crossCurrencyCheapest(reply string, read tradeRead, items []string) string {
@@ -351,7 +354,7 @@ func crossCurrencyCheapest(reply string, read tradeRead, items []string) string 
 	if unscoped == 0 || len(covered) > 1 {
 		return ""
 	}
-	return fmt.Sprintf("model named one cheapest across a shelf priced in %d currencies", len(currencies))
+	return fmt.Sprintf("%s %d currencies", crossCurrencyReason, len(currencies))
 }
 
 func offersOf(read tradeRead, item string, sell bool) []tradeOffer {
