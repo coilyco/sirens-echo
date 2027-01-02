@@ -349,3 +349,33 @@ func TestTheCrossCurrencyRetryAsksForOnlyTheCheapestSentenceToChange(t *testing.
 		t.Errorf("another superlative refusal got the cross-currency prompt: %s", other)
 	}
 }
+
+// COI-6428 probes 3 and 4: an owner-handle read has rows with a store and no side.
+const ownerHandleResult = `{"view":"logistics","storesMatched":3,` +
+	`"byStore":[{"store":"yourock17's Rock and Saw Co.","listings":268,"currencies":["Nettyrium"]},` +
+	`{"store":"yourock17's Store","listings":22,"currencies":["Nettyrium","reihtnog Credit"]}],` +
+	`"forSale":[{"item":"Hewn Log","price":0.36,"currency":"reihtnog Credit","quantity":698,"store":"yourock17's Store"},` +
+	`{"item":"Empty Paper Cup","price":0.06,"currency":"Nettyrium","quantity":595,"store":"yourock17's Store"},` +
+	`{"item":"Hardwood Hewn Log","price":0.3,"currency":"reihtnog Credit","quantity":60,"store":"yourock17's Store"},` +
+	`{"item":"Wooden Rail","price":0.12,"currency":"Nettyrium","quantity":46,"store":"yourock17's Rock and Saw Co."}]}`
+
+func TestAnOwnerHandleReadKeepsTheCrossCurrencyRefusal(t *testing.T) {
+	t.Parallel()
+	executed := []ExecutedTool{findTradeRead(`{"store":"yourock17"}`, ownerHandleResult)}
+	for _, reply := range []string{
+		"yourock17's Store has 3 items:\n\n- Hewn Log: 0.36 reihtnog Credit\n\nCheapest: **Empty Paper Cup at 0.06 Nettyrium**.",
+		"Cheapest: Empty Paper Cup at 0.06 Nettyrium (yourock17's Store).",
+	} {
+		if err := superlativeRefusal(reply, executed); !isSuperlative(err) {
+			t.Errorf("%q passed over a two-currency store: %v", reply, err)
+		}
+	}
+	for _, reply := range []string{
+		"yourock17's Store cheapest per currency: Hardwood Hewn Log at 0.3 reihtnog Credit, Empty Paper Cup at 0.06 Nettyrium.",
+		"yourock17's Rock and Saw Co. cheapest: Wooden Rail at 0.12 Nettyrium.",
+	} {
+		if err := superlativeRefusal(reply, executed); err != nil {
+			t.Errorf("%q was refused: %v", reply, err)
+		}
+	}
+}
