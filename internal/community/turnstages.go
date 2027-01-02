@@ -190,7 +190,8 @@ func groundingRetryPrompt(refused error) string {
 		return "The reply makes a cheapest, most, highest or largest claim the tool results do not " +
 			"back (" + refused.Error() + "). Read the field that answers it: byStore for the most items, " +
 			"the lowest price row for cheapest, atStoreQuantity for stock at a store. Call find_trade " +
-			"again if that field was not read. If it still does not show it, drop the claim."
+			"again if that field was not read. A shelf priced in more than one currency has no single " +
+			"cheapest, so name the cheapest per currency. If it still does not show it, drop the claim."
 	}
 	if errors.As(refused, &refusal) && refusal.rule == replyCheckRateClaim {
 		return "The reply states a rate or percent that no tool result names (" + refused.Error() +
